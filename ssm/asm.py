@@ -191,7 +191,7 @@ def linked(unit, va, symbols, resolver=None):
             continue
         base = None
         if isinstance(target, str):
-            key = target
+            key = resolver._key(unit, kind, target) if hasattr(resolver, "_key") else target   # an imported variable: its slot
         elif target.virtual:
             key = target.name
         else:

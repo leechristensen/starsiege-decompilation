@@ -7,7 +7,9 @@ VARIANT is one of VARIANTS: the originals to compare with and the flags that bui
 differ in one file's flags (`file_flags`), so every other object is the same and the object cache
 serves both.  One config serves every release the tree builds: `exe` is the variant's 1.003, and each
 entry of ssm.json's `builds` (`bin/ssm --build 1004`, or SSM_BUILD=1004) gets the variant's original of
-that release.  The config is written in the repository's root (ssm takes the root from the config's
+that release; a build that is another program (`mstrsvr`, the master server) keeps its own original,
+its libraries' /path/to/BC5 is replaced as the default build's, and its empty `file_flags` keeps the
+variant's flags out of it, so it is the same build whichever variant's config is used.  The config is written in the repository's root (ssm takes the root from the config's
 directory; ssm.*.json is ignored by git), ssm.<VARIANT>.json unless --out says otherwise; point
 SSM_CONFIG at it.  It also downloads the prebuilt engine libraries the link needs
 (scripts/fetch_libs.py).  Used by the CI workflow and the Dockerfile's ssm-config.
@@ -51,7 +53,10 @@ def main():
         c = json.load(f)
     c["exe"] = exe
     for release, b in c.get("builds", {}).items():
-        b["exe"] = original(release, a.variant)
+        if b.get("exe") == original(release, "ssp"):      # a release of the game; another target keeps its exe
+            b["exe"] = original(release, a.variant)
+        if "libs" in b:
+            b["libs"] = [p.replace("/path/to/BC5", bc) for p in b["libs"]]
     c["bc"] = bc
     c["libs"] = [p.replace("/path/to/BC5", bc) for p in c["libs"]]
     fetch_libs.fetch()

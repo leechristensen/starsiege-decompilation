@@ -343,7 +343,7 @@ def why_data(cfg, exe, key, segs=SEGS, out=None):
     out = out or sys.stdout
     w = out.write
     out_dir = os.path.dirname(os.path.abspath(exe))
-    rows, bases, _ = imagemod._layout(cfg, out_dir, os.path.join(out_dir, link.MAP))
+    rows, bases, _ = imagemod._layout(cfg, out_dir, link.map_path(cfg, out_dir))
     g, ig = imagemod.PE(cfg.exe), pe.Image(cfg.exe)
     ev, lay = collect(cfg, out_dir, ig, g, {s: [r[2] for r in rows[s]] for s in SEGS})
     if key not in lay:

@@ -57,7 +57,7 @@ def places(cfg, out_dir, objs):
     segment at its module's place in the map (its own `_TEXT` first, then the virtual code segments it
     owns, `link.emitted`), each data piece where `link.data_layout` puts it."""
     from . import image
-    mapfile = os.path.join(out_dir, link.MAP)
+    mapfile = link.map_path(cfg, out_dir)
     rows, _, _ = image._layout(cfg, out_dir, mapfile)
     em = link.emitted(cfg, out_dir)
     lay = link.data_layout(cfg, out_dir, objs)
@@ -217,7 +217,7 @@ def runtime_members(cfg, out_dir):
     """[(module key, [Obj])] of the runtime library's members the last link pulled (ilink32 searches
     the runtime by itself, so link.tsv does not name them): every module of the map that no token names."""
     from . import image
-    rows, _, _ = image._layout(cfg, out_dir, os.path.join(out_dir, link.MAP))
+    rows, _, _ = image._layout(cfg, out_dir, link.map_path(cfg, out_dir))
     known = {k for k, _, _ in link.read_tokens(out_dir)}
     want = []
     for seg in ("_TEXT", "_DATA", "_BSS"):
@@ -301,7 +301,7 @@ def segments(cfg, out_dir, objs=None, exe=None):
                     have.add(s.name)
     # the _INIT_/_EXIT_ records at the head of .data: each class's segments in link order, unaligned
     # (`_INIT_` .. `_INITEND_`, then `_EXIT_` .. `_EXITEND_`)
-    segrows, bases = link.read_map(os.path.join(out_dir, link.MAP))
+    segrows, bases = link.read_map(link.map_path(cfg, out_dir))
     va = bases["_DATA"][0]
     for cls in ("INITDATA", "EXITDATA"):
         for end in (False, True):

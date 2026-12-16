@@ -17,6 +17,7 @@ import re
 import struct
 from collections import Counter, defaultdict
 
+from . import pe
 from .omf import ABS, REL, TLS
 
 MATCH, REF, DIFF, LOST, EXTRA = "MATCH", "REF", "DIFF", "LOST", "EXTRA"
@@ -306,22 +307,34 @@ class Resolver:
         names = image.thunk_names() if hasattr(image, "thunk_names") else {}
         self.thunk_at = names                     # linker name -> import thunk va, from the image's import directory
         self.thunks = set(names.values())
+        # IAT_KEY + linker name -> the import's address table slot: what an imported variable's operand
+        # points at (`_key`)
+        self.slot_at = image.slot_names() if hasattr(image, "slot_names") else {}
         self._defset = None
 
     def _defined(self):
         """Every name the linked objects define (their publics), and the image's imports."""
         if self._defset is None:
-            d = set(self.thunk_at)
+            d = set(self.thunk_at) | set(self.slot_at)
             objs = getattr(self, "all_objs", None) or {id(u.obj): u.obj for u in self.units}.values()
             for o in objs:
                 d.update(o.publics)
             self._defset = d
         return self._defset
 
-    def _target_key(self, unit, target, addend):
+    def _key(self, unit, kind, name):
+        """The vote key of an operand naming an external: the name, or for the absolute operand of a
+        variable its object declares imported (`cout` under -D_RTLDLL; omf.Obj.import_flags) and the image
+        imports, the slot's key (pe.IAT_KEY + name): ilink32 points it at the import address table slot,
+        a call or an address taken at the thunk."""
+        if kind == ABS and unit.obj.import_flags.get(name, 0) & 1 and pe.IAT_KEY + name in self.slot_at:
+            return pe.IAT_KEY + name
+        return name
+
+    def _target_key(self, unit, target, addend, kind=None):
         """(vote key, unit or None) for a fixup target."""
         if isinstance(target, str):
-            return target, None
+            return self._key(unit, kind, target), None
         if target.virtual:
             return target.name, None
         if target.is_code:
@@ -357,7 +370,7 @@ class Resolver:
                     if kind == ABS and u.is_code and target.cls != "BSS":
                         self._table(u, target, addend, (v + addend) & 0xFFFFFFFF)
                 continue
-            key = target if isinstance(target, str) else target.name
+            key = self._key(u, kind, target) if isinstance(target, str) else target.name
             if u.sec.virtual:
                 # A template or inline function is emitted into every module that uses it: its copies
                 # are one witness, not one each.  (Identical instances for other types sit elsewhere in
@@ -446,7 +459,11 @@ class Resolver:
         """Addresses worth testing for an unplaced unit: what its referrers say, then what its placed
         neighbours in the module imply (a module's code is contiguous in the image)."""
         denied = self._denied.get(u.key, ()) if u.sec.virtual else ()
-        out = [va for va, _ in self._voted(u).most_common(3 + len(denied)) if va not in denied][:3]
+        # an import thunk is the linker's, never a unit's: a call to a name the image imports says nothing
+        # of a library member that defines it too (cw32mti.lib's __strchr.ASM beside its IMPDEF for
+        # strchr: ilink32 takes the import, and the member is not linked)
+        voted = [va for va, _ in self._voted(u).most_common(3 + len(denied)) if va not in self.thunks]
+        out = [va for va in voted if va not in denied][:3]
         if neighbours and not u.sec.virtual:
             row = self.text_units[(u.obj.label, u.sec.index)]
             k = self.row_pos[id(u)]
@@ -796,6 +813,7 @@ class Resolver:
             if c:
                 sym[k] = c.most_common(1)[0][0]
         sym.update(self.thunk_at)                      # the image names its import thunks: no vote decides them
+        sym.update(self.slot_at)                       # and the slots its imported variables are read through
         for u in matched:
             want = sym.get(u.key)
             if want is not None and want != u.va:
@@ -823,7 +841,7 @@ class Resolver:
             if u.sec.virtual:
                 # an address where another template's instance matches is that instance's, not this one's
                 g = [va for va in g if not held.get(va, set()) - {u.key}]
-            if not g and u.names and u.names[0] in sym:
+            if not g and u.names and u.names[0] in sym and sym[u.names[0]] not in self.thunks:
                 g = [sym[u.names[0]]]
             if not g:
                 # A neighbour only suggests an address.  It is believed for a function that does not
@@ -941,7 +959,7 @@ class Resolver:
             if kind not in (ABS, REL):
                 continue
             v = implied(img, u, u.va, f)
-            key, t = self._target_key(u, target, addend)
+            key, t = self._target_key(u, target, addend, kind)
             if key is None:
                 if not isinstance(target, str) and not target.virtual and target.is_code:
                     # a reference into the middle of a function (jump table): it must be our own body

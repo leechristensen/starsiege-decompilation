@@ -1,0 +1,19 @@
+## The original's module order, for `ssm link`: one module per line, in link order.
+##   path.cpp / path.asm / path.obj    a source or prebuilt object under src/
+##   LIB:MEMBER                         a member of a prebuilt library (staged as an object), or of the
+##                                      runtime library (not staged: the line says where the original has it)
+## Written by `ssm link --derive-order` from state/: each module at the start of its principal run of
+## functions in the original's .text (trailing `# 0xVA`).  Lines starting `##` and the trailing
+## `# 0xVA` / `# no address` are rewritten on every derive; any other line or comment is kept after
+## the module line it follows, so a module moved by hand with a comment of its own stays where it is.
+## A module state/ has no address for stays where a hand put it among the placed ones (`# no address`).
+c0x32.obj                                                # 0x00401000
+MasterServer/code/mstrsvr.cpp                            # 0x00401108
+MasterServer/code/servcmd.cpp                            # 0x00402580
+MasterServer/code/servlist.cpp                           # 0x00402690
+MasterServer/code/servlog.cpp                            # 0x00402bac
+cw32mti.lib:XXV.CPP                                      # 0x00402d54
+cw32mti.lib:XXA.CPP                                      # 0x00402fcc
+cw32mti.lib:MATHERR.C                                    # 0x00403008
+cw32mti.lib:MATHERRL.C                                   # 0x00403034
+cw32mti.lib:SETARGV2.C                                   # by hand: 38 bytes, too short to search for; after MATHERRL.C as ilink32 pulls it

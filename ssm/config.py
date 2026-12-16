@@ -46,9 +46,12 @@ class Config:
         match.DEFINES = dict((f[2:].split("=", 1) + ["1"])[:2] for f in self.flags if f.startswith("-D"))   # which `#if` branch a `#line` pin sits in
         self.bc = x(c["bc"])
         from . import pe
-        pe.IMPORT_LIB = os.path.join(self.bc, "LIB", "import32.lib")     # the names import thunks are called by
         self.wine_template = x(c["wine_template"])
         self.libs = [x(p) for p in c.get("libs", [])]
+        # the names imports are called by: import32.lib's, and those of a build's import library
+        # (cw32mti.lib, the runtime DLL's); the other libraries have no IMPDEF records and add none
+        pe.IMPORT_LIBS = [os.path.join(self.bc, "LIB", "import32.lib")] + [
+            p for p in self.libs if p.lower().endswith(".lib")]
         self.exclude = c.get("exclude", [])
         # "after": {FILE: PRED} (paths under src): FILE is compiled in one bcc32 run after PRED (bcc.chain)
         self.after = {x(os.path.join(c["src"], k)): x(os.path.join(c["src"], v))

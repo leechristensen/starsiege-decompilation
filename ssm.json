@@ -50,7 +50,8 @@
   "game/code/ssActiveArray.cpp": "game/code/ssGuiChatController.cpp"
  },
  "exclude": [
-  "ssTest"
+  "ssTest",
+  "Tools/MasterServer"
  ],
  "state": "state",
  "functions": "ghidra_functions.txt",
@@ -61,6 +62,31 @@
    "state": "builds/1004/state",
    "functions": "",
    "order": "builds/1004/link.order"
+  },
+  "mstrsvr": {
+   "exe": "reference/mstrsvr/mstrsvr.exe",
+   "src": "src/engine/Tools",
+   "include": [
+    "MasterServer/inc"
+   ],
+   "flags": "-5 -O2 -a4 -f- -ff -k- -x- -pr -Jg -v -V -P -tWE -DBORLAND -DSTRICT -DEXPORT= -DWIN32 -D_RTLDLL -Jg -x -vi",
+   "libs": [
+    "/path/to/BC5/LIB/cw32mti.lib",
+    "/path/to/BC5/LIB/c0x32.obj"
+   ],
+   "resources": [],
+   "after": {},
+   "file_flags": {},
+   "exclude": [],
+   "state": "builds/mstrsvr/state",
+   "functions": "",
+   "order": "builds/mstrsvr/link.order",
+   "link": {
+    "flags": "-c -Tpe -ap -V4.0 -m -s",
+    "startup": "c0x32.obj",
+    "output": "mstrsvr.exe",
+    "libs": ["import32.lib", "cw32mti.lib"]
+   }
   }
  }
 }

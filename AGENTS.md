@@ -10,7 +10,8 @@ work on `src/`.
 `bin/ssm --build 1004 CMD` is the same command against 1.004's original, with its own state (`builds/1004/`),
 and what 1.004 changed is written under `#if STARSIEGE_VERSION >= 1004`. `rounds/build-1004.md` has the rules;
 a change must leave both builds exactly as they are (`bin/ssm scan --check` and `bin/ssm --build 1004 scan
---check`: 0 open, +0, -0).
+--check`: 0 open, +0, -0). A third build, `--build mstrsvr`, is another program: the studio's master server,
+`src/engine/Tools/MasterServer` (README.md, "The master server").
 
 ## Your loop
 

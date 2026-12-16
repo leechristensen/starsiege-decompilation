@@ -63,6 +63,11 @@ class Obj:
         self.proctypes = {}       # (Section, offset) -> the type index of the function there, from the -v records
         self.exact = None         # True: boundaries are the compiler's; False: its debug twin differed; None: no record
         self.prebuilt = False     # a member of a prebuilt library: set by the loader (scan._load)
+        # external name -> bcc32's import flags (COMENT class 0xFB): 1, a variable declared `__import`
+        # (`cout` under -D_RTLDLL), 2, a function declared so.  ilink32 points a flag-1 variable's absolute
+        # operand at its import address table slot (`mov eax,[slot]`: the slot holds the variable's
+        # address); everything else that names an import, a call or an address taken, at its thunk.
+        self.import_flags = {}
 
     @property
     def label(self):
@@ -122,6 +127,7 @@ def parse(data, path="?", member=None, start=0):
     last = None                   # (Section, base offset) of the preceding LEDATA/LIDATA
     written = collections.defaultdict(list)       # id(Section) -> [(offset, end)] of its LEDATA records
     threads = {}
+    impflags = {}                 # external index -> bcc32's import flags (COMENT 0xFB)
     curfile = None
     i = start
     n = len(data)
@@ -148,6 +154,12 @@ def parse(data, path="?", member=None, start=0):
             cls = b[1] if len(b) > 1 else 0
             if cls == 0xE9 and len(b) > 7:
                 o.deps.append(_name(b, 6)[0])
+            elif cls == 0xFB and len(b) > 2 and b[2] == 0:
+                j = 3                                    # (external index, 32-bit flags) pairs
+                while j + 5 <= len(b):
+                    xi, j = _index(b, j)
+                    impflags[xi] = struct.unpack_from("<I", b, j)[0]
+                    j += 4
         elif t in (0x96, 0xCA):
             j = 0
             while j < len(b):
@@ -271,6 +283,7 @@ def parse(data, path="?", member=None, start=0):
         elif t in (0x8A, 0x8B):
             break
     o.externals = exts[1:]
+    o.import_flags = {exts[k]: v for k, v in impflags.items() if 0 < k < len(exts) and isinstance(exts[k], str)}
     for s in o.sections:
         s.records = tuple(s.fixups)
         s.fixups.sort(key=lambda f: f[0])

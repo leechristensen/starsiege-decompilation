@@ -10,7 +10,10 @@ resolver holds a call into one to OUR symbol.
 - `TheTeamDelegate::onNewContentControl` (ssTheTeamDelegate.cpp, calls GetTickCount) judged alone with
   seeds that know no thunk: MATCH, its call settled at the GetTickCount thunk by the image;
 - its call renamed in the loaded object to another import (GetVersion): REF, the thunk is another
-  entry's; renamed to a name no import has: REF (before: MATCH, the call voted the name onto the thunk)."""
+  entry's; renamed to a name no import has: REF (before: MATCH, the call voted the name onto the thunk);
+- the master server (`--build mstrsvr`), which imports the runtime: cw32mti.lib names its entries, `_cout` and
+  `__argc` are read through their import address table slots (`mov eax,[slot]`: the objects' import flags) and
+  `_main` MATCHes; with the flag taken off the object, REF (the operand is the slot, the name's thunk is not)."""
 import os
 import sys
 
@@ -79,6 +82,34 @@ def main():
     u, r = judge(cfg, image, obj, src, bare, "_ssmNotAnImport")
     check(u.status == REF and any(b[1] == "_ssmNotAnImport" and b[2] == names["GetTickCount"] for b in u.badrefs),
           "the call renamed to no import's name: %s %s" % (u.status, u.badrefs))
+
+    os.environ["SSM_BUILD"] = "mstrsvr"
+    cfg = Config()
+    image = scanmod.pe.Image(cfg.exe)
+    slots = image.slot_names()
+    check(image.thunk_names().get("_cout") == 0x00403184 and slots.get("__imp__cout") == 0x004071f4
+          and slots.get("__imp___argc") == 0x004071d4, "mstrsvr: _cout's thunk 0x00403184, its slot 0x004071f4")
+    src = os.path.join(cfg.src, "MasterServer/code/mstrsvr.cpp")
+    built = bcc.build(cfg, [src])
+    obj = built[src][0]
+    assert obj, built[src][1]
+    for drop in (False, True):
+        scanmod._IMG, scanmod._ROOT, scanmod._SOURCES = image, cfg.obj, {label_of(cfg, src): src}
+        _, err, loaded = scanmod._load(obj)
+        assert err is None, err
+        units = [u for _, us in loaded for u in us]
+        if drop:
+            for o, _ in loaded:
+                o.import_flags.pop("_cout", None)
+        r = Resolver(image, units, dict(load_symbols(cfg)), None)
+        r.placed = {}
+        r.run()
+        u = next(u for u in units if "_main" in u.names)
+        if drop:
+            check(u.status == REF and any(b[1] == "_cout" and b[2] == 0x004071f4 for b in u.badrefs),
+                  "mstrsvr: _main without _cout's import flag: %s %s" % (u.status, u.badrefs[:1]))
+        else:
+            check(u.status == MATCH and u.va == 0x00401108, "mstrsvr: _main %s at %s" % (u.status, hex(u.va or 0)))
     print("FAILED %d" % bad if bad else "all passed")
     return 1 if bad else 0
 

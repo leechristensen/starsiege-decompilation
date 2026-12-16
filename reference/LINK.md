@@ -8,7 +8,8 @@ from `README.md`.
 (stale ones compiled first), the `.asm` sources assembled with TASM32 into the same cache, the
 prebuilt objects under `src/`, and the members of the prebuilt libraries that `link.order` names
 (the engine's six from `.tools/darkstar/`, `scripts/fetch_libs.py`),
-with `ilink32 -c -Tpe -aa -V4.0` (no `.def`), `c0w32.obj` first, then `import32.lib cw32mt.lib`.
+with `ilink32 -c -Tpe -aa -V4.0` (no `.def`), `c0w32.obj` first, then `cw32mt.lib import32.lib` (another
+program's build says its own in `ssm.json`'s `link`: "Another program's link" below).
 Objects are staged under fixed-width names (ilink32's object order depends on the length of the
 names it is given) in a private wine prefix, and the exe (`xrBStarsiege.exe`), map and log go to the
 checkout's scratch. The output is named `xrBStarsiege.exe` because ilink32 writes the output file
@@ -16,6 +17,22 @@ name as the export directory's module name, and the original's is that: the stri
 directory's size and what follows it come out as the original's without patching. It reports the
 unresolved externals and duplicate publics (ilink32 still writes the exe), library members pulled
 that `link.order` does not name, and whether the staged order held.
+
+**Another program's link.** A build of another program (the master server, `--build mstrsvr`; README.md,
+"The master server") gives its own link in `ssm.json`'s `link` key: `flags` (`-c -Tpe -ap -V4.0 -m -s`: a
+console program), `startup` (`c0x32.obj`, under `bc`'s `LIB`; also its `link.order` key), `output`
+(`mstrsvr.exe`; the map is named after it) and `libs`, the libraries in ilink32's order (a name of one of the
+build's `libs`, else `bc`'s `LIB`): `import32.lib cw32mti.lib`, as its make file gave them. The order decides
+the import directory's: each DLL's descriptor comes in the order of the first library that imports from it
+(KERNEL32 and WSOCK32, then cw3230mt.DLL). Its runtime is imported from that DLL: `cw32mti.lib` names its
+entries (`pe.IMPORT_LIBS`: import32.lib's and those of every `.lib` among the build's `libs`), and a variable
+bcc32 declares imported (`cout`, `_argc`; COMENT 0xFB flag 1, `omf.Obj.import_flags`) is read through its
+import address table slot, `mov eax,[slot]`, where a call or an address taken goes to the thunk
+(`scripts/test_imports.py`). An import thunk is never taken as a library member's address: of the
+library's own code members XXV.CPP, XXA.CPP, MATHERR.C, MATHERRL.C and SETARGV2.C are linked, its string
+members (`__strchr.ASM`, ..) never are, the import of the same name being found first. SETARGV2.C is too
+short to search for and is placed by a hand line in `builds/mstrsvr/link.order`. None of the six engine
+libraries takes part.
 
 **The stamp.** The final file is to be the original, byte for byte, so nothing is masked: the fields
 ilink32 does not take from its input are set to the original's values after the link (`ssm/stamp.py`;

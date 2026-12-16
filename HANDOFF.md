@@ -44,6 +44,17 @@ The counts in the dated sections below are those the work was measured with, aga
 engine libraries: 16522 for 1.003 and 16844 for 1.004 there are 16531 and 16694 with the libraries this
 repository links (`scripts/fetch_libs.py`).
 
+**2026-12-15: the master server, `mstrsvr.exe`, is its original too** (`bin/ssm --build mstrsvr scan`: 53 MATCH, 0
+open; `link`, `image`: `file: identical (17920 bytes, sha256 d356d75c...8a6f)`; README.md, "The master server"). Its
+sources are the studio's later ones taken back to the binary's revision (`reference/mstrsvr/README.md`); the tool
+learned what a second program needs: a build's own link (`link` in `ssm.json`: options, startup object, output name,
+the libraries' order; `reference/LINK.md`, "Another program's link"), the runtime imported from its DLL
+(cw32mti.lib's names; a variable bcc32 declares imported, COMENT 0xFB flag 1, read through its import address table
+slot, not its thunk; `scripts/test_imports.py`), and an import thunk never taken as a library member's address
+(cw32mti.lib's `__strchr.ASM` beside the import of the same name). SETARGV2.C is placed by a hand line in its
+`link.order`. It links none of the engine libraries, and it is the same build from either variant's config (its
+entry in `builds` keeps its own `exe` and an empty `file_flags`).
+
 **2026-12-09: the built and linked file is the original, byte for byte.** The last steps that day: two more unit
 merges and a generated constructor read from the relocation table's order, the seventeen server settings as one
 object `gServerSettings` (`reference/image/README.md`, "The relocation table's order"), and the maintainer's rulings on

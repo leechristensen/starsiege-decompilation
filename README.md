@@ -22,6 +22,7 @@ came from). As of 2026-12-15:
 | 1.004, Dynamix | `Starsiege_1004_dynamix.exe` | **identical**, byte for byte: that build with `-DSTARSIEGE_DYNAMIX`; CI checks it |
 | 1.002, Dynamix | `Starsiege_1002_dynamix.exe` | not started |
 | 1.000, Dynamix (retail) | `Starsiege_1000_dynamix.exe` | not started |
+| the master server (`reference/mstrsvr/`) | `mstrsvr.exe` | **identical**, byte for byte: `src/engine/Tools/MasterServer` (`bin/ssm --build mstrsvr`), 53 of 53 functions match; CI checks it ("The master server" below) |
 
 ## Quick start
 
@@ -198,6 +199,27 @@ Dynamix's own 1.004 (`Starsiege_1004_dynamix.exe`, sha256 `a77e83e2...52c1`) com
 from the `dynamix` config (`scripts/ssm_config.py dynamix`), as its 1.003 does: each config names
 the variant's original of every release.
 
+## The master server
+
+A third target: the studio's master server, `mstrsvr.exe` (17,920 bytes, a console program; the original is
+`reference/mstrsvr/mstrsvr.exe`, sha256 `d356d75c...8a6f`), from the four files of
+`src/engine/Tools/MasterServer` (which the game's build excludes; where the original comes from and what
+revision of the source it is: `reference/mstrsvr/README.md`). It is `--build mstrsvr`, with its own state
+(`builds/mstrsvr/state/`), link order (`builds/mstrsvr/link.order`) and scratch:
+
+    bin/ssm --build mstrsvr scan --check   # functions: 53 MATCH  0 REF  0 DIFF  0 LOST  0 EXTRA  (0 open)
+    bin/ssm --build mstrsvr link
+    bin/ssm --build mstrsvr image          # file: identical (17920 bytes, sha256 d356d75cdbc91e4e1c3e75a69d81792602fa57a54ac831d9026689aea00c8a6f)
+
+It has no variants: either config (`ssp` or `dynamix`) builds the same file, since the build keeps its own
+`exe` and an empty `file_flags` (`scripts/ssm_config.py`). It links none of the engine libraries. It is
+compiled with the studio's flags for it (`-D_RTLDLL -x`: the runtime DLL, exceptions on) and linked as its make
+file did, `ilink32 -c -Tpe -ap -V4.0 c0x32.obj + mstrsvr.obj servcmd.obj servlist.obj servlog.obj, mstrsvr.exe, ,
+import32.lib cw32mti.lib`: the build's `link` key in `ssm.json` gives the options, the startup object, the output
+name and the libraries' order (`reference/LINK.md`, "Another program's link"). The linked file is `mstrsvr.exe`
+in the directory the `PE written:` line names. In a container: `docker build --output out --build-arg
+VERSION=mstrsvr .`; CI builds and checks it in a job of its own (artifact `mstrsvr`).
+
 ## Commands
 
     bin/ssm scan                       # build everything, verify, write state/  (~60 s cold, ~25 s warm)
@@ -211,6 +233,7 @@ the variant's original of every release.
     bin/ssm image [EXE]                # the linked executable beside the original, every byte  (~45 s)
     bin/ssm stop                       # stop the background wineservers
     bin/ssm --build 1004 CMD ...       # any command against the 1.004 build
+    bin/ssm --build mstrsvr CMD ...    # any command against the master server
 
 `reference/COMMANDS.md` lists every command and option (`try`, `live`, `alloc`, `similar`, `outline`,
 `move`, `sweep`, ...).
@@ -271,6 +294,8 @@ first. These are the files the build runs or links, with their SHA-256 (measured
     92db24c843f09bc02dd9b5dce2be7798393088ba2cb16ee4a40fdf648c3681fc  LIB/c0w32.obj       the startup object, linked first
     52e8e79adb7076d5a740225b2fc1ac947102556705c56ab94104248527404a8b  LIB/cw32mt.lib      the runtime library
     4450063685ac8df621cb913cecc9ebed1f12fc33d68a490ba3c92cfdadaa61ff  LIB/import32.lib    the import library
+    ecec6c8579417911f3c54f2250ebbb7c4882ca6dca2934192fc809f44c382800  LIB/c0x32.obj       the master server's startup object
+    f288358264b62ef9c7903cb154fc29e1219ac18c68fe94d913c77790b4611911  LIB/cw32mti.lib     the master server's runtime: the DLL's import library
 
 under the `tasm` directory:
 
@@ -345,9 +370,10 @@ the next (`reference/BCC32-ALLOCATOR.md`, "The `after` key"). Workers do not add
       cli.py         the commands
       config.py      ssm.json
     ssm.json       paths, include order, compiler flags, libraries, the files compiled after a predecessor (`after`),
-                   the other builds of the same sources (`builds`)
+                   the other builds (`builds`: 1004, mstrsvr) and a build's own link (`link`)
     link.order     the original's module order for `ssm link` (`ssm link --derive-order` rewrites it from state/)
     builds/1004/   the 1.004 build's own state/ and link.order (`ssm.json`'s `builds`; `bin/ssm --build 1004`)
+    builds/mstrsvr/  the master server's state/ and link.order (`bin/ssm --build mstrsvr`)
     src/           the reimplementation (engine/, game/)
     state/         written by `ssm scan`; never edited by hand
       functions.tsv  address, status, size, module, symbol[, why EXTRA or what is known of a LOST one] -- one row per function, keyed by address

@@ -228,4 +228,5 @@ The full listing, every option, moved here from `README.md` (which keeps the eve
                                                   # "accept" when something gets better and nothing worse (--write: ssm.json)
     bin/ssm stop                                  # stop the background wineservers when done
     bin/ssm --build 1004 CMD ...                  # any command against another build's original (ssm.json `builds`):
-                                                  # its own state (builds/1004/), link order, scratch, `//@1004 0xVA` markers
+                                                  # its own state (builds/1004/), link order, scratch, `//@1004 0xVA` markers;
+                                                  # `--build mstrsvr`: the master server, another program

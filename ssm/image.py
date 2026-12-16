@@ -528,7 +528,7 @@ def compare(cfg, exe, full=False, functions=True):
         return None if k is None else "a" if k in dset or k not in paired else "b"
     stamped = "unknown"                                 # what link.json next to it says: "yes", "no-stamp"
     rep = os.path.join(out_dir, link.REPORT)
-    if os.path.exists(rep) and os.path.basename(exe) == link.EXE:
+    if os.path.exists(rep) and os.path.basename(exe) == link.exe_name(cfg):
         with open(rep) as f:
             j = json.load(f)
         if "stamp" in j:
@@ -602,7 +602,7 @@ def compare(cfg, exe, full=False, functions=True):
                    "entries": sum(len(e) for e in rl_o.values()), "entries_original": sum(len(e) for e in rl_g.values())}
     # the entries' ORDER inside each block: what the original's says about its objects (ssm/relocs.py)
     r["relocs"]["order"] = None
-    if os.path.exists(os.path.join(out_dir, link.MAP)) and os.path.exists(os.path.join(out_dir, link.TOKENS)):
+    if os.path.exists(link.map_path(cfg, out_dir)) and os.path.exists(os.path.join(out_dir, link.TOKENS)):
         at, defined = relocs.sites(cfg, out_dir)
         to, tg = relocs.table(o), relocs.table(g)
         res = relocs.analyse(to, tg, at, relocs.segments(cfg, out_dir, exe=exe), relocs.symbol_addrs(cfg))
@@ -612,7 +612,7 @@ def compare(cfg, exe, full=False, functions=True):
     # modules, from the map
     mapfile = os.path.splitext(exe)[0] + ".map"
     if not os.path.exists(mapfile):
-        mapfile = os.path.join(out_dir, link.MAP)
+        mapfile = link.map_path(cfg, out_dir)
     r["modules"] = None
     if os.path.exists(mapfile):
         rows, bases, have_tokens = _layout(cfg, out_dir, mapfile)
@@ -857,7 +857,7 @@ def why(cfg, exe, what, out=None):
     out = out or sys.stdout
     w = out.write
     out_dir = os.path.dirname(os.path.abspath(exe))
-    mapfile = os.path.join(out_dir, link.MAP)
+    mapfile = link.map_path(cfg, out_dir)
     if not os.path.exists(mapfile):
         w("ssm image --why: no map next to %s; run `ssm link`\n" % exe)
         return 2
@@ -1155,7 +1155,7 @@ def cmd_functions(cfg, a, exe):
     module, with its cause and fix; tree-wide the totals per cause and the byte accounts, and a TSV."""
     from . import place
     out_dir = os.path.dirname(os.path.abspath(exe))
-    mapfile = os.path.join(out_dir, link.MAP)
+    mapfile = link.map_path(cfg, out_dir)
     if not os.path.exists(mapfile):
         print("ssm image --functions: no map next to %s; run `ssm link`" % exe)
         return 2
@@ -1222,7 +1222,7 @@ def read_distance(cfg):
     """The last `ssm image` of the checkout's link (`distance`), or None when there is none or the PE
     beside it is not the one it measured."""
     out_dir = link.link_dir(cfg)
-    exe = os.path.join(out_dir, link.EXE)
+    exe = os.path.join(out_dir, link.exe_name(cfg))
     try:
         with open(os.path.join(out_dir, DISTANCE)) as f:
             d = json.load(f)
@@ -1275,17 +1275,17 @@ def cmd_image(cfg, a):
     if getattr(a, "state", None):
         cfg.state = os.path.abspath(a.state)
     if getattr(a, "relocs", False):
-        return cmd_relocs(cfg, a, os.path.join(link.link_dir(cfg), link.EXE))
+        return cmd_relocs(cfg, a, os.path.join(link.link_dir(cfg), link.exe_name(cfg)))
     if getattr(a, "functions", False):
         if a.exe and a.exe.lower().endswith(".exe"):           # a linked PE (its map beside it), not a module
             exe, a.exe = os.path.abspath(a.exe), None
             return cmd_functions(cfg, a, exe)
-        return cmd_functions(cfg, a, os.path.join(link.link_dir(cfg), link.EXE))
+        return cmd_functions(cfg, a, os.path.join(link.link_dir(cfg), link.exe_name(cfg)))
     if getattr(a, "why", False):
         if not a.exe:
             print("ssm image --why: name a module (a source path or a link.order key)")
             return 2
-        exe = os.path.join(link.link_dir(cfg), link.EXE)
+        exe = os.path.join(link.link_dir(cfg), link.exe_name(cfg))
         segs = [a.seg] if getattr(a, "seg", None) else ["_TEXT", "_DATA", "_BSS"]
         rc = 0
         if "_TEXT" in segs:
@@ -1302,7 +1302,7 @@ def cmd_image(cfg, a):
                   (not os.path.isabs(a.exe) and not os.path.isfile(a.exe) and os.path.exists(os.path.join(cfg.src, a.exe)))):
         print("ssm image: %s is a module, not a PE; `ssm image %s --why` accounts for its size" % (a.exe, a.exe))
         return 2
-    exe = a.exe or os.path.join(link.link_dir(cfg), link.EXE)
+    exe = a.exe or os.path.join(link.link_dir(cfg), link.exe_name(cfg))
     if not os.path.exists(exe):
         print("ssm image: no %s; run `ssm link` first or name a PE" % exe)
         return 2

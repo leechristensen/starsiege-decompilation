@@ -125,7 +125,7 @@ def whole(cfg, objs, jobs=None, image=None, sources=None):
     extra, left = link.order_objects(cfg)
     pathkey = {os.path.normpath(cfg.obj_for(s)): link._rel(cfg, s) for s in cfg.sources()}
     pathkey.update({os.path.normpath(p): k for k, p in extra.items()})
-    pathkey[os.path.normpath(link.startup(cfg))] = "c0w32.obj"
+    pathkey[os.path.normpath(link.startup(cfg))] = link.startup_key(cfg)
     paths, seen = [], set()
     for p in list(objs) + sorted(extra.values()) + cfg.libs:
         if os.path.normpath(p) not in seen:

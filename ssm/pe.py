@@ -6,10 +6,25 @@ never has to be guessed at: a site is an address if and only if the linker recor
 import os
 import struct
 
-# The import library whose IMPDEF records give each imported entry the name our objects call it by
-# (config.Config sets it: BC5/LIB/import32.lib).  Without it an import is named by its entry name.
-IMPORT_LIB = None
+# The libraries whose IMPDEF records give each imported entry the name our objects call it by
+# (config.Config sets them: BC5/LIB/import32.lib, then the build's own libraries, of which those that
+# import, cw32mti.lib for the runtime DLL, give names and the rest none).  Without them an import is named
+# by its entry name.
+IMPORT_LIBS = []
 _IMPDEFS = {}
+
+
+def _impdefs(path):
+    if path not in _IMPDEFS:
+        from .omf import impdefs
+        _IMPDEFS[path] = impdefs(path) if os.path.exists(path) else {}
+    return _IMPDEFS[path]
+
+
+# The key an operand pointing at an import's address table slot is judged by: the linker name with this
+# prefix (`__imp__cout`), apart from the name's thunk, which a call or an address taken points at.
+IAT_KEY = "__imp_"
+
 
 class Image:
     def __init__(self, path):
@@ -38,6 +53,7 @@ class Image:
         self.text = (sec[".text"][1], sec[".text"][1] + sec[".text"][2])
         self.import_dir = struct.unpack_from("<I", raw, opt + 96 + 8)[0]   # data directory 1: the imports
         self._thunks = None
+        self._names = None
         self.data = (sec[".data"][1], sec[".data"][1] + sec[".data"][2])
         # relocation sites: a byte flag per image byte and a prefix count for O(1) range queries
         flag = bytearray(hi)
@@ -103,22 +119,33 @@ class Image:
             d += 20
         return out
 
+    def import_names(self):
+        """{IAT slot va: (DLL, entry, [linker names])}: the names the import libraries give each entry
+        (`SearchPathA`; `_wsprintfA` for USER32's wsprintfA), first the one equal to the entry, then the
+        entry name itself: the names our objects' references carry, so both sides print alike."""
+        if self._names is not None:
+            return self._names
+        names = {}
+        for lib in IMPORT_LIBS:
+            for internal, (dll, entry) in _impdefs(lib).items():
+                k = names.setdefault((dll.lower(), entry), [])
+                if internal not in k:
+                    k.append(internal)
+        out = {}
+        for slot, (dll, entry) in self.imports().items():
+            known = sorted(names.get((dll.lower(), entry), []), key=lambda n: (n != entry, n))
+            if entry not in known and not entry.startswith("#"):
+                known.append(entry)                # an object naming the entry itself (a .asm source's `wsprintfA`)
+            out[slot] = (dll, entry, known)
+        self._names = out
+        return out
+
     def import_thunks(self):
         """{thunk va: (DLL, entry, [linker names])}: each `jmp dword ptr [IAT slot]` in .text whose operand is a
-        relocation site holding an IAT slot (ilink32 emits one per imported entry).  The linker names are
-        those the import library gives the entry (`SearchPathA`; `_wsprintfA` for USER32's wsprintfA), first
-        the one equal to the entry, then the entry name itself: the names our objects' calls carry, so both
-        sides print alike."""
+        relocation site holding an IAT slot (ilink32 emits one per imported entry), named as `import_names`."""
         if self._thunks is not None:
             return self._thunks
-        iat = self.imports()
-        names = {}
-        if IMPORT_LIB and os.path.exists(IMPORT_LIB):
-            if IMPORT_LIB not in _IMPDEFS:
-                from .omf import impdefs
-                _IMPDEFS[IMPORT_LIB] = impdefs(IMPORT_LIB)
-            for internal, (dll, entry) in _IMPDEFS[IMPORT_LIB].items():
-                names.setdefault((dll.lower(), entry), []).append(internal)
+        iat = self.import_names()
         out = {}
         lo, hi = self.text
         mem, base = self.mem, self.base
@@ -126,14 +153,15 @@ class Image:
         while i >= 0:
             slot = struct.unpack_from("<I", mem, i + 2)[0]
             if self.reloc[i + 2] and slot in iat:
-                dll, entry = iat[slot]
-                known = sorted(names.get((dll.lower(), entry), []), key=lambda n: (n != entry, n))
-                if entry not in known and not entry.startswith("#"):
-                    known.append(entry)            # an object naming the entry itself (a .asm source's `wsprintfA`)
-                out[base + i] = (dll, entry, known)
+                out[base + i] = iat[slot]
             i = mem.find(b"\xff\x25", i + 1, hi - base)
         self._thunks = out
         return out
+
+    def slot_names(self):
+        """{IAT_KEY + linker name: IAT slot va}: where a variable imported from a DLL (`cout`, declared
+        `__import`) is read through, for the operands ilink32 points at the slot (omf.Obj.import_flags)."""
+        return {IAT_KEY + n: va for va, (_, _, ns) in self.import_names().items() for n in ns}
 
     def thunk_names(self):
         """{linker name: thunk va} for every import thunk (several names may share one thunk)."""

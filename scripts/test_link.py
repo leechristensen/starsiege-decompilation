@@ -87,7 +87,7 @@ def test_data(cfg, exe, r, check):
     base among the original's initialised data (as ssHudMtrChatRecieve's and ssPlayDelegate's were,
     which made pairs of about +-300000) is set aside and listed, and makes no pair."""
     out_dir = os.path.dirname(exe)
-    segs, bases = link.read_map(os.path.join(out_dir, link.MAP))
+    segs, bases = link.read_map(link.map_path(cfg, out_dir))
     _, bystem = link.member_index(cfg)
     names = link.Names(link.read_tokens(out_dir), bystem)
     lay = link.data_layout(cfg, out_dir)
@@ -166,7 +166,7 @@ def test_stamp(cfg, out, exe, stamped, check):
     # the unwritten bytes of the assembled modules' _DATA: each run is bytes no record of ours writes
     # (place.unwritten), and the three modules the original holds buffer copies in are paired
     from ssm import place
-    rows, _, _ = image._layout(cfg, out, os.path.join(out, link.MAP))
+    rows, _, _ = image._layout(cfg, out, link.map_path(cfg, out))
     blank = place.unwritten(cfg, out, rows)
     io = pe.Image(exe)
     buf = [(f, h) for f, h in pairs if f.key.startswith("unwritten ")]
@@ -184,7 +184,7 @@ def test_stamp(cfg, out, exe, stamped, check):
     raw = os.path.join(out, "no-stamp")
     shutil.rmtree(raw, ignore_errors=True)
     rc, text = run("link", "--out", raw, "--no-stamp")
-    unst = os.path.join(raw, link.EXE)
+    unst = os.path.join(raw, link.exe_name(cfg))
     check(rc == 0 and os.path.exists(unst) and "stamp: skipped (--no-stamp)" in text, "ssm link --no-stamp writes a PE")
     if os.path.exists(unst):
         with open(unst, "rb") as f:
@@ -297,11 +297,11 @@ def test_placement(cfg, out, exe, r, itext, check):
         check(a is not None and a == b, "%s: the check with no link lists what the link lists (%s)" % (k, b))
 
 
-def link_va(out, name):
+def link_va(cfg, out, name):
     """A public's address in a link's map."""
-    _, bases = link.read_map(os.path.join(out, link.MAP))
+    _, bases = link.read_map(link.map_path(cfg, out))
     text = bases["_TEXT"][0] if "_TEXT" in bases else None
-    with open(os.path.join(out, link.MAP), errors="replace") as f:
+    with open(link.map_path(cfg, out), errors="replace") as f:
         for line in f:
             m = re.match(r"\s*0001:([0-9A-F]{8})\s+(\S+)\s*$", line)
             if m and m.group(2) == name:
@@ -351,7 +351,7 @@ def test_scan_claims(cfg, out, exe, check):
         got = {(u.va, u.status) for u in units if u.name == name}
         check(got == {(va, match.MATCH)}, "%s MATCHes at 0x%08x, where the link has it (%s)" % (
             name, va, sorted((hex(v or 0), s) for v, s in got)))
-    rows, _, _ = image._layout(cfg, out, os.path.join(out, link.MAP))
+    rows, _, _ = image._layout(cfg, out, link.map_path(cfg, out))
     io_, ig = pe.Image(exe), pe.Image(cfg.exe)
     mp = place.Mapper(rows, place.thunk_span(io_, ig))
     order_placed = [u for u in units if u.how == "order"]
@@ -504,7 +504,7 @@ def main():
             fails.append(what)
 
     rc, text1 = run("link", "--out", out)
-    exe = os.path.join(out, link.EXE)
+    exe = os.path.join(out, link.exe_name(cfg))
     check(rc == 0 and os.path.exists(exe), "ssm link exits 0 and writes a PE")
     if fails:
         print(text1)
@@ -572,7 +572,7 @@ def main():
           "RAND.C's _TEXT has one range no LEDATA gives, 0x1a..0x1c, 87 db by LIDATA (%s)" % (text.unwritten,))
     check(match._gaps(srand)[-1][1] == 0x1a and match.check(pe.Image(cfg.exe), srand, 0x006c1038),
           "_srand's compared bytes stop at its LIDATA pad, and it matches at 0x006c1038")
-    check(bytes(pe.Image(exe).bytes_at(link_va(out, "_srand") + 0x1a, 2)) == b"\0\0",
+    check(bytes(pe.Image(exe).bytes_at(link_va(cfg, out, "_srand") + 0x1a, 2)) == b"\0\0",
           "our link leaves 00 00 where the object's LIDATA says 87 db")
     # data: g_timer.asm's _DATA has one LEDATA record (4 bytes) of 176; the original holds "Noise" at +0x64
     gt = [o for o in omf.load([p for p in cfg.libs if os.path.basename(p) == "rbgfx.lib"][0]) if o.member == "g_timer.asm"][0]

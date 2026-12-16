@@ -7,9 +7,11 @@
 #     docker build --output out --build-arg VARIANT=dynamix .    # Dynamix's own 1.003 (-DSTARSIEGE_DYNAMIX)
 #     docker build --output out --build-arg VERSION=1004 .       # Starsiege Players' 1.004
 #     docker build --output out --build-arg VERSION=1004 --build-arg VARIANT=dynamix .   # Dynamix's own 1.004
+#     docker build --output out --build-arg VERSION=mstrsvr .    # the master server (no variants)
 #
 # The build fails unless the linked executable is its original in reference/exe byte for byte; then
-# out/ holds xrBStarsiege.exe, Starsiege.map, ilink32.log and the link's records.
+# out/ holds xrBStarsiege.exe, Starsiege.map, ilink32.log and the link's records (the master server:
+# mstrsvr.exe and mstrsvr.map, checked against reference/mstrsvr/mstrsvr.exe).
 #
 # The environment alone, for the other `ssm` commands on a checkout mounted at /src:
 #
@@ -95,11 +97,11 @@ CMD ["bash"]
 
 FROM tools AS build
 ARG VARIANT=ssp
-# the release: 1003 (ssm.json's own build) or a key of its `builds` (1004)
+# the release: 1003 (ssm.json's own build) or a key of its `builds` (1004; mstrsvr, the master server)
 ARG VERSION=1003
 COPY . .
 # The scratch (wine prefixes, objects) stays in RAM and out of the layer. The scan is checked
-# against the build's state in the build context (state/, builds/1004/state/): .git is not in it
+# against the build's state in the build context (state/, builds/<VERSION>/state/): .git is not in it
 # (.dockerignore).
 RUN --mount=type=tmpfs,target=/var/tmp/ssm <<'EOF'
 set -eu
@@ -107,8 +109,13 @@ ssm-config "$VARIANT"
 [ "$VERSION" = 1003 ] || export SSM_BUILD="$VERSION"
 bin/ssm scan --check
 bin/ssm link --out /out
-bin/ssm image /out/xrBStarsiege.exe
-python3 reference/exe/verify.py --version "$VERSION" --target "$VARIANT" /out/xrBStarsiege.exe
+if [ "$VERSION" = mstrsvr ]; then
+  bin/ssm image /out/mstrsvr.exe
+  cmp /out/mstrsvr.exe reference/mstrsvr/mstrsvr.exe
+else
+  bin/ssm image /out/xrBStarsiege.exe
+  python3 reference/exe/verify.py --version "$VERSION" --target "$VARIANT" /out/xrBStarsiege.exe
+fi
 bin/ssm stop
 EOF
 

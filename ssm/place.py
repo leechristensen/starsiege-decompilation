@@ -193,7 +193,7 @@ def analyse(cfg, out_dir, keys=None, rows=None):
     layout (`image._layout`) when the caller has it."""
     from . import image
     if rows is None:
-        rows, _, _ = image._layout(cfg, out_dir, os.path.join(out_dir, link.MAP))
+        rows, _, _ = image._layout(cfg, out_dir, link.map_path(cfg, out_dir))
     text = rows["_TEXT"]
     placed = sorted(r[3] for r in text if r[3] is not None)
     srcs = {link._rel(cfg, s) for s in cfg.sources()}

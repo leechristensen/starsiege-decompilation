@@ -195,7 +195,7 @@ def buffer_pairs(cfg, exe, original):
     import os
     from . import link
     out_dir = os.path.dirname(os.path.abspath(exe))
-    mapfile = os.path.join(out_dir, link.MAP)
+    mapfile = link.map_path(cfg, out_dir)
     if not os.path.exists(mapfile) or not os.path.exists(os.path.join(out_dir, link.TOKENS)):
         return []
     rows, _, _ = image._layout(cfg, out_dir, mapfile)

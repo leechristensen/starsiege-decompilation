@@ -2,7 +2,7 @@
 
 The order comes from `link.order` at the repository root: one module per line, in link order.
 
-    c0w32.obj                     the startup object (BC5/LIB), always first
+    c0w32.obj                     the startup object (BC5/LIB; another build's `link.startup`), always first
     game/code/main.cpp            a source under src/: its cached object (compiled first if stale)
     game/code/stdlib.asm          an assembly source under src/: assembled with TASM32 into the same cache
     engine/Ml/obj/rbobj/x.obj     a prebuilt object under src/, as it is
@@ -37,11 +37,15 @@ import time
 from . import bcc, omf
 
 ORDER = "link.order"
+# The game's link; a build of another program sets its own in ssm.json (`link`: {"flags", "startup",
+# "output", "libs"}; the master server: a console program, `-ap`, c0x32.obj, mstrsvr.exe, import32.lib
+# before cw32mti.lib).
 FLAGS = ["-c", "-Tpe", "-aa", "-V4.0", "-m", "-s"]
 ASM_FLAGS = ["/ml", "/m9"]             # case-sensitive publics, up to nine passes (the old project's recipe)
 EXE = "xrBStarsiege.exe"               # ilink32 writes the output name as the export directory's module
                                        # name: the original's is this, so its length and place follow too
 MAP = "Starsiege.map"
+STARTUP = "c0w32.obj"                  # the startup object (BC5/LIB), linked first; its link.order key
 LOG = "ilink32.log"
 TOKENS = "link.tsv"                    # staged name, module key, what it is, host path
 REPORT = "link.json"
@@ -112,8 +116,52 @@ def libraries(cfg):
     return [(p, os.path.normpath(p).startswith(bc)) for p in cfg.libs if p.lower().endswith(".lib")]
 
 
+def _link_key(cfg, k, default):
+    return (cfg.raw.get("link") or {}).get(k) or default
+
+
+def flags(cfg):
+    """ilink32's options: the build's `link.flags`, else the game's."""
+    f = _link_key(cfg, "flags", FLAGS)
+    return f.split() if isinstance(f, str) else list(f)
+
+
+def exe_name(cfg):
+    """The output's name, which ilink32 also writes as the export directory's module name."""
+    return _link_key(cfg, "output", EXE)
+
+
+def map_name(cfg):
+    """The map's name: the game's `Starsiege.map`, another build's after its output."""
+    o = exe_name(cfg)
+    return MAP if o == EXE else os.path.splitext(o)[0] + ".map"
+
+
+def map_path(cfg, out_dir):
+    return os.path.join(out_dir, map_name(cfg))
+
+
+def startup_key(cfg):
+    """The startup object's name under BC5/LIB, which is also its link.order key and its module."""
+    return _link_key(cfg, "startup", STARTUP)
+
+
 def startup(cfg):
-    return os.path.join(cfg.bc, "LIB", "c0w32.obj")
+    return os.path.join(cfg.bc, "LIB", startup_key(cfg))
+
+
+def link_libs(cfg):
+    """The libraries given to ilink32, in its order (host paths): the build's `link.libs` (names: one of
+    ssm.json's `libs`, else BC5/LIB's), else the game's, ssm.json's libraries then import32.lib.  The
+    order decides the import directory's: each DLL's descriptor comes in the order of the first library
+    that imports from it (the master server's make file gives import32.lib before cw32mti.lib, and
+    KERNEL32 and WSOCK32 come before the runtime DLL)."""
+    mine = [p for p, _ in libraries(cfg)]
+    names = _link_key(cfg, "libs", None)
+    if names is None:
+        return mine + [os.path.join(cfg.bc, "LIB", "import32.lib")]
+    by = {os.path.basename(p).lower(): p for p in mine}
+    return [by.get(n.lower()) or os.path.join(cfg.bc, "LIB", n) for n in names]
 
 
 # ---------------------------------------------------------------------------------------- assembling
@@ -170,7 +218,7 @@ def freshness(cfg, objs, out_dir=None):
     if os.path.exists(p) and rep.get("order") != file_sha1(p):
         return False, "link.order changed since the last link"
     changed = [k for k, path in objs.items() if k not in have or not os.path.exists(path) or file_sha1(path) != have[k]]
-    gone = [k for k in have if k not in objs and k != "c0w32.obj"]
+    gone = [k for k in have if k not in objs and k != startup_key(cfg)]
     if changed or gone:
         return False, "%d object%s changed since the last link (%s)" % (
             len(changed) + len(gone), "" if len(changed) + len(gone) == 1 else "s", ", ".join((changed + gone)[:3]))
@@ -188,7 +236,7 @@ def order_objects(cfg):
         return {}, []
     out, left, asm = {}, [], []
     for key, _, _ in parse_order(p):
-        if not key or ":" in key or key == "c0w32.obj":            # library members, the startup object
+        if not key or ":" in key or key == startup_key(cfg):       # library members, the startup object
             continue
         ext = os.path.splitext(key)[1].lower()
         path = os.path.join(cfg.src, *key.split("/"))
@@ -519,7 +567,7 @@ def original_places(cfg, extra=None):
             r = line.rstrip("\n").split("\t")
             if not r[0].startswith("0x") or r[1] in ("COPY", "LOST", "EXTRA"):
                 continue
-            if "/" not in r[3] and r[3] not in ("-", "c0w32.obj") and r[1] not in ("MATCH", "REF"):
+            if "/" not in r[3] and r[3] not in ("-", startup_key(cfg)) and r[1] not in ("MATCH", "REF"):
                 continue
             byaddr[int(r[0], 16)].append((r[1] != "MATCH", "/" not in r[3], r[3], int(r[2])))
     runs = []
@@ -546,7 +594,7 @@ def original_places(cfg, extra=None):
     for mod, va in first.items():
         if mod in srcrel:
             places[srcrel[mod]] = va
-        elif mod == "c0w32.obj":
+        elif mod == startup_key(cfg):
             places[mod] = va
         elif mod in members:
             places["%s:%s" % (os.path.basename(members[mod][0]), mod)] = va
@@ -802,7 +850,7 @@ def derive(cfg, path, asm_objs):
 
 
 def _kind(cfg, key, members):
-    if key == "c0w32.obj":
+    if key == startup_key(cfg):
         return "startup"
     if ":" in key:
         return "runtime" if members.get(key.split(":", 1)[1], (None, False))[1] else "library member"
@@ -810,7 +858,7 @@ def _kind(cfg, key, members):
 
 
 def _exists(cfg, key, members):
-    if key == "c0w32.obj":
+    if key == startup_key(cfg):
         return True
     if ":" in key:
         return key.split(":", 1)[1] in members
@@ -893,7 +941,7 @@ def emitted(cfg, out_dir):
     own segments, directly or through other instances); each starts 4-aligned after the module's
     own code.  A reference from a discarded copy reaches nothing.  Checked against the map: the module extents.
     -> {module key: [(instance, size)] in layout order}, cached next to the link by the exe's stamp."""
-    exe = os.path.join(out_dir, EXE)
+    exe = os.path.join(out_dir, exe_name(cfg))
     st = os.stat(exe)
     stamp = [st.st_size, st.st_mtime_ns, 2]               # 2: discarded copies reach nothing
     cp = os.path.join(out_dir, EMITTED)
@@ -1124,8 +1172,8 @@ def cmd_link(cfg, a):
                     blobs.setdefault("%s:%s" % (os.path.basename(lib), name), blob)
         srcs = {_rel(cfg, s): s for s in sources}
         tokens, named, problems = [], set(), []
-        tokens.append(("c0w32.obj", "startup", startup(cfg)))
-        named.add("c0w32.obj")
+        tokens.append((startup_key(cfg), "startup", startup(cfg)))
+        named.add(startup_key(cfg))
         mdir = os.path.join(link_dir(cfg), "members")
         shutil.rmtree(mdir, ignore_errors=True)
         for key, comment, line in parse_order(order_path):
@@ -1179,15 +1227,18 @@ def cmd_link(cfg, a):
             if what != "library member":
                 hashes[key] = file_sha1(p)
         libs = []
-        for lib, _ in libraries(cfg):
-            shutil.copy(lib, os.path.join(stage, os.path.basename(lib)))
-            libs.append("c:\\l\\" + os.path.basename(lib))
-        libs.append("c:\\BC5\\LIB\\import32.lib")
+        for lib in link_libs(cfg):
+            if os.path.normpath(lib).startswith(os.path.normpath(cfg.bc) + os.sep) and lib not in dict(libraries(cfg)):
+                libs.append("c:\\BC5\\" + os.path.relpath(lib, cfg.bc).replace(os.sep, "\\"))
+            else:
+                shutil.copy(lib, os.path.join(stage, os.path.basename(lib)))
+                libs.append("c:\\l\\" + os.path.basename(lib))
         res = []
         for i, (key, path) in enumerate((k, rc_built[k][0]) for k, _, _ in res_entries if rc_built[k][0]):
             shutil.copy(path, os.path.join(stage, "r%03d.res" % i))
             res.append("c:\\l\\r%03d.res" % i)
-        rsp = (" ".join(FLAGS) + " -Lc:\\BC5\\LIB " + " +\r\n".join(names) + ", c:\\l\\%s, c:\\l\\%s, " % (EXE, MAP)
+        EXE_, MAP_ = exe_name(cfg), map_name(cfg)
+        rsp = (" ".join(flags(cfg)) + " -Lc:\\BC5\\LIB " + " +\r\n".join(names) + ", c:\\l\\%s, c:\\l\\%s, " % (EXE_, MAP_)
                + " +\r\n".join(libs) + ", , " + " +\r\n".join(res) + "\r\n")
         with open(os.path.join(stage, "ilink.rsp"), "w") as f:
             f.write(rsp)
@@ -1197,7 +1248,7 @@ def cmd_link(cfg, a):
         t4 = time.time()
         with open(os.path.join(out, LOG), "w") as f:
             f.write(r.stdout + r.stderr)
-        for n in (EXE, MAP):
+        for n in (EXE_, MAP_):
             p = os.path.join(stage, n)
             if os.path.exists(os.path.join(out, n)):
                 os.unlink(os.path.join(out, n))
@@ -1210,7 +1261,7 @@ def cmd_link(cfg, a):
         shutil.rmtree(stage, ignore_errors=True)
         shutil.rmtree(os.path.join(link_dir(cfg), "members"), ignore_errors=True)
         prefix_down(cfg)
-    exe = os.path.join(out, EXE)
+    exe = os.path.join(out, exe_name(cfg))
     ok = os.path.exists(exe) and os.path.getsize(exe) > 0
     # the stamp: the fields ilink32 fills with the link time or buffer contents, set to the original's
     # (stamp.py); nothing else is written
@@ -1226,8 +1277,8 @@ def cmd_link(cfg, a):
     names_ = Names(tokens, bystem)
     unres, dups, other = read_log(os.path.join(out, LOG), names_)
     pulled, held, nbad = [], True, 0
-    if os.path.exists(os.path.join(out, MAP)):
-        segs, _ = read_map(os.path.join(out, MAP))
+    if os.path.exists(map_path(cfg, out)):
+        segs, _ = read_map(map_path(cfg, out))
         seen = set()
         for seg in ("_TEXT", "_DATA", "_BSS"):
             for va, ln, m in segs.get(seg, []):
