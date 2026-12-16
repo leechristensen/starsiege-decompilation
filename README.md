@@ -294,7 +294,7 @@ first. These are the files the build runs or links, with their SHA-256 (measured
     92db24c843f09bc02dd9b5dce2be7798393088ba2cb16ee4a40fdf648c3681fc  LIB/c0w32.obj       the startup object, linked first
     52e8e79adb7076d5a740225b2fc1ac947102556705c56ab94104248527404a8b  LIB/cw32mt.lib      the runtime library
     4450063685ac8df621cb913cecc9ebed1f12fc33d68a490ba3c92cfdadaa61ff  LIB/import32.lib    the import library
-    ecec6c8579417911f3c54f2250ebbb7c4882ca6dca2934192fc809f44c382800  LIB/c0x32.obj       the master server's startup object
+    ecec6c8579417911f3c54f2250ebbb7c4882ca6dca2934192fc809f44c382800  LIB/c0x32.obj       the master server's startup object (measured 2026-12-15, as the next)
     f288358264b62ef9c7903cb154fc29e1219ac18c68fe94d913c77790b4611911  LIB/cw32mti.lib     the master server's runtime: the DLL's import library
 
 under the `tasm` directory:
