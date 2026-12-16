@@ -757,6 +757,9 @@ bool ITRCollision::collide(const Box3F& box)
 
 	m_mul(Point3F(0,0,1.0f),(RMat3F&)*transform,&stepVector);
 	stepHeight = 0;
+#if STARSIEGE_VERSION >= 1004
+	hitSolidNode = false;
+#endif
 
 	collisionList->contained = false;
 	collisionList->stepVector.set(0,0,0);
@@ -772,11 +775,25 @@ bool ITRCollision::collide(const Box3F& box)
 			return true;
 		}
 
-		// Test the box against the BSP tree.  The step height is posted whether or not a surface was hit, and the
-		// result is "any surface collected" (no Tribes solid-node containment).
+		// Test the box against the BSP tree.  1.003 posts the step height whether or not a surface was hit, and
+		// the result is "any surface collected"; 1.004 adds Tribes' solid-node containment (hitSolidNode).
 		polyBSP.box(*transform,box);
+#if STARSIEGE_VERSION >= 1004
+		if (!collisionList->size()) {
+			if (hitSolidNode) {
+				// Hit a solid node, but no planes on the solid were
+				// intersected, must be contained.
+				collisionList->contained = true;
+				return true;
+			}
+			return false;
+		}
+		collisionList->stepVector.set(0,0,stepHeight);
+		return true;
+#else
 		collisionList->stepVector.set(0,0,stepHeight);
 		return collisionList->size() != 0;
+#endif
 	}
 	return false;
 }
@@ -834,6 +851,9 @@ ITRCollision::ITRPolyBSPClip::Node* ITRCollision::collideBox(int nodeIndex)
 void ITRCollision::ITRPolyBSPClip::collide(const Node* pnode,const Stack& poly)
 {
 	// Collide with all the faces
+#if STARSIEGE_VERSION >= 1004
+	cptr->hitSolidNode = true;
+#endif
 	for (int i = poly.start; i < poly.end; i++) {
 		Edge& edge = (*poly.edge)[i];
 		for (int f = 0; f < 2; f++) {

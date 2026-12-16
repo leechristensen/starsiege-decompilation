@@ -8,7 +8,11 @@
 #include "console.h"
 #include "simGame.h"
 #include "simconsoleevent.h"
-#include "terrdata.h"
+
+#if STARSIEGE_VERSION >= 1004
+#include "terrData.h"
+bool SimTed::dataChanged = false;
+#endif
 
 static SimTerrain::Visibility DefTerrainVisibility =
 {
@@ -35,7 +39,11 @@ static const char * stripPath( const char* fname )
 
 //@WRITTEN 0x00660a5c SimTed::SimTed
 SimTed::SimTed() :
-   scaleShift( 0 ), blockShift( 0 ), mouseHandler( NULL ), mouseStartPt( 0.0, 0.0, 0.0 ), mouseDirection( 0.0, 0.0, 0.0 ), terrain( NULL ), landscaper( NULL ), focused( false ), surface( NULL ),
+   scaleShift( 0 ), blockShift( 0 ), mouseHandler( NULL ), mouseStartPt( 0.0, 0.0, 0.0 ), mouseDirection( 0.0, 0.0, 0.0 ), terrain( NULL ),
+#if STARSIEGE_VERSION >= 1004
+   ghostTerrain( NULL ),
+#endif
+   landscaper( NULL ), focused( false ), surface( NULL ),
    pointArray( NULL ), currentUndo( NULL ), size( -1, -1 ), regionSelect( false ), selectStartPnt( -1, -1 ), selectCanceled( false ), selectLastPnt( -1, -1 ), mouseLButtonAction( -1 ),
    mouseRButtonAction( -1 ), mouseProcessAction( -1 ), feather( true ), snap( true ), brushPos( 0, 0 ), brushDetail( 0 ), hilightFillColor( 8 ), hilightFrameColor( 2 ), selectFillColor( 4 ),
    selectFrameColor( 3 ), shadowFillColor( 12 ), shadowFrameColor( 6 ), heightVal( 200.0 ), adjustVal( 5.0 ), materialIndex( 0 ), flagVal( set ), pasteVal( Material | Height ), smoothVal( 0.5 ),
@@ -1145,7 +1153,13 @@ void SimTed::flagAction( SimTed::BrushAction action, Selection & sel,
             
          }
 
-         // (no TerrainFile in Starsiege: no dirty-block rebuild here)
+#if STARSIEGE_VERSION >= 1004
+         // 1.004: at the end of the stroke the client terrain's file rebuilds its dirty blocks
+         if( action == end && ghostTerrain && ghostTerrain->getTerrainFile() )
+            ghostTerrain->getTerrainFile()->rebuildDirty();
+#else
+         // (no TerrainFile in 1.003: no dirty-block rebuild here)
+#endif
 
          // flush them textures
          flushTextures();
@@ -1995,22 +2009,56 @@ bool SimTed::processAction( const char * name )
    if( !currentSel.points.getSize() )
       return( true );
    
-   // create an undo selection
-   Selection * undo = new Selection;
-   
+#if STARSIEGE_VERSION >= 1004
+   // 1.004 builds the undo selection in the currentUndo member (deleting any left there) and
+   // clears the member after
+   if( currentUndo )
+   {
+      delete currentUndo;
+      currentUndo = NULL;
+   }
+   currentUndo = new Selection;
+
    // save the brush detail size
    int detail = getBrushDetail();
-   
+
    // go into detail mode 0 for this
    setBrushDetail( 0 );
-   
+
+   // call the callback twice ( begin then end )
+   ( this->*actions[actionIndex]->callback )( begin, currentSel, *currentUndo );
+   ( this->*actions[actionIndex]->callback )( end, currentSel, *currentUndo );
+
+   // reset the detail mode
+   setBrushDetail( detail );
+
+   // do the undo stuff
+   if( currentUndo->points.getSize() )
+   {
+      // add to the undo stack and remove the redo stack
+      undoStack.push( currentUndo );
+      redoStack.clear();
+   }
+   else
+      delete currentUndo;
+   currentUndo = NULL;
+#else
+   // create an undo selection
+   Selection * undo = new Selection;
+
+   // save the brush detail size
+   int detail = getBrushDetail();
+
+   // go into detail mode 0 for this
+   setBrushDetail( 0 );
+
    // call the callback twice ( begin then end )
    ( this->*actions[actionIndex]->callback )( begin, currentSel, *undo );
    ( this->*actions[actionIndex]->callback )( end, currentSel, *undo );
-   
+
    // reset the detail mode
    setBrushDetail( detail );
-   
+
    // do the undo stuff
    if( undo->points.getSize() )
    {
@@ -2020,6 +2068,7 @@ bool SimTed::processAction( const char * name )
    }
    else
       delete undo;
+#endif
 
    dataChanged = true;
    
@@ -3000,6 +3049,11 @@ bool SimTed::setHeight( const Point2I& pos, const float& ht )
 {
    //this method assumes coords are already shifted down by scale
    // and that setVars was called prior
+#if STARSIEGE_VERSION >= 1004
+   // 1.004: the client terrain's file gets the height too
+   if( ghostTerrain && ghostTerrain->getTerrainFile() )
+      ghostTerrain->getTerrainFile()->setHeight( pos, ht );
+#endif
    GridBlock::Height h;
    h.height = ht;
 	bool success = false;
@@ -3061,6 +3115,11 @@ bool SimTed::setHeight( const Point2I& pos, const float& ht )
 //@WRITTEN 0x00666a58 SimTed::setMaterial
 bool SimTed::setMaterial( const Point2I& pos, const GridBlock::Material & material )
 {
+#if STARSIEGE_VERSION >= 1004
+   // 1.004: the client terrain's file gets the material too
+   if( ghostTerrain && ghostTerrain->getTerrainFile() )
+      ghostTerrain->getTerrainFile()->setMaterial( pos, &material );
+#endif
    Point2I bpos;
    bpos.x = pos.x >> blockShift;
    bpos.y = pos.y >> blockShift;
@@ -3280,7 +3339,15 @@ bool SimTed::attachToTerrain( const char * terrainName )
          if( ( terr = dynamic_cast< SimTerrain * >( * i ) ) != 0 )
             break;
    }
-   
+
+#if STARSIEGE_VERSION >= 1004
+   // 1.004: also find the client's terrain (the one that renders)
+   SimManager * clientManager = SimGame::get()->getManager(SimGame::CLIENT);
+   for( SimSetIterator c( clientManager ); *c; ++c )
+      if( ( ghostTerrain = dynamic_cast< SimTerrain * >( * c ) ) != 0 )
+         break;
+#endif
+
    if( terr )
    {
       // check if attaching a new terain			
@@ -3415,9 +3482,16 @@ void SimTed::initTerrainFromName( const char * name )
    landscaper->flushCommands();
    Console->evaluate( execCmd, true );
    Console->evaluate( "appendSearchPath();", true );
+#if STARSIEGE_VERSION >= 1004
+   // 1.004 sets the rules after the grid file is created
+   Console->evaluate( createCmd, true );
+   Console->evaluate( "appendSearchPath();", true );
+   Console->evaluate( rulesCmd, true );
+#else
    Console->evaluate( rulesCmd, true );
    Console->evaluate( createCmd, true );
    Console->evaluate( "appendSearchPath();", true );
+#endif
    landscaper->setTextures( matList, gridFile );
 }
 
@@ -3446,10 +3520,21 @@ bool SimTed::loadMatList( const char * matListName )
       {
          // delete the string and recreate
          delete [] const_cast<char *>( rname );
+#if STARSIEGE_VERSION >= 1004
+         // 1.004 takes the bare terrain name and runs its console setTypes and setRules instead
+         rname = fixName( matListName, "" );
+
+         char cmd[256];
+         sprintf( cmd, "Terrain::%s::setTypes();", rname );
+         Console->evaluate( cmd, true );
+         sprintf( cmd, "Terrain::%s::setRules();", rname );
+         Console->evaluate( cmd, true );
+#else
          rname = fixName( matListName, ".rules.dat" );
-      
+
          // attempt load as a dat file
          landscaper->setRules( rname );
+#endif
       }
    }
 

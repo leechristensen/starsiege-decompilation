@@ -28,7 +28,9 @@
 struct GFXLightMap;
 class  GFXSurface;
 class  ITRGeometry;
-class ITRRender;
+#if STARSIEGE_VERSION >= 1004
+class  ITRLightMapManager;
+#endif
 
 // class  ITRDynamicLight;
 
@@ -48,7 +50,6 @@ struct ITRLightRegistryEntry {
 
 class ITRInstance
 {
-   friend class ITRRender;
 
    class InstanceKeyServer
    {
@@ -152,9 +153,11 @@ class ITRInstance
 
    Vector< Resource<ITRLighting> >        m_lightingResources;
    Vector< Resource<ITRMissionLighting> > m_missionLightingResources;
-   // Starsiege has no lightmap sheet packing: the Tribes m_sheetLists, m_sheetBlockId and surfacesPrecached
-   // members are absent.  The constructor sets m_pShape and m_currentState; the destructor frees only the
-   // resource vectors and m_lightThreadList.
+#if STARSIEGE_VERSION >= 1004
+   friend class ITRRender;       // its OpenGL renderers look the lightmaps up in the pages
+   Vector< Vector<UInt32>* > m_lightMapLists;
+   Int32                     m_lightMapKey;
+#endif
 
 
   private:
@@ -274,6 +277,9 @@ class ITRInstance
 
    void startRender ( TSRenderContext & rc );
    GFXLightMap* buildLightMap(GFXSurface* gfxSurface, int surface, float texScale );
+#if STARSIEGE_VERSION >= 1004
+   void         buildLightMapRGB(int surface, UInt8* pDest, float texScale);
+#endif
 
    int          getLightScale();
 
@@ -298,6 +304,12 @@ class ITRInstance
    UInt32         getLinkableFaces()      const;
    const Point3F& getLowestCenterPt()     const { return m_centerPoint; }
    float          getLowestRadius()       const { return m_lowestRadius; }
+
+#if STARSIEGE_VERSION >= 1004
+   void registerLightMaps(ITRLightMapManager* pManager);
+   void releaseLightMaps(ITRLightMapManager* pManager);
+   int  getNumSurfaces() const { return m_surfaceList.size(); }
+#endif
 
    //-------------------------------------- new LightThread functionality
   protected:

@@ -96,13 +96,20 @@ private:
    GFXLightMap**         pSubLightmaps;
    GFXBitmap::CacheInfo* pSubLMCacheInfo;
    UInt32                subLightmapSide;
+#if STARSIEGE_VERSION >= 1004
+   GFXBitmap*            m_pCoverBitmap;   // 1.004 adds Tribes' cover bitmap: the ctor clears 0xe8, the dtor deletes it, materialList moves 4
+#endif
 
-   // Original GridBlock is sizeof 0x10c with dirtyFlag: the ctor
+   // Original GridBlock (1.003) is sizeof 0x10c with dirtyFlag: the ctor
    // zeroes four members and sets one, the dtor frees no cover
    // bitmap, and scanBlock writes materialList.  The Tribes OpenGL
    // m_pCoverBitmap / buildCoverBitmap / getCoverBitmap are not in the original class.
+   // 1.004 has all three (buildCoverBitmap follows buildSubLightmaps; scanBlock calls it).
    void deleteSubLightmaps();
    void buildSubLightmaps();
+#if STARSIEGE_VERSION >= 1004
+   void buildCoverBitmap();
+#endif
 
 	// Data only valid during rendering...
 	// MaterialList is also set before calls to getSurfaceInfo
@@ -134,7 +141,11 @@ public:
 	bool isSquarePinned(int detail, const Point2I& pos);
    
    GridHrlmList * getHRLMList(){ return( &hrLightMaps ); };
-   
+#if STARSIEGE_VERSION >= 1004
+   GFXBitmap* getCoverBitmap() { return m_pCoverBitmap; }
+#endif
+
+
    // callback structure used for undo/redo in ted
    struct pinCallbackInfo
    {

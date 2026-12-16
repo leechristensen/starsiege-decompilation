@@ -21,6 +21,9 @@
 #include "gOGLSfc.h"
 #include "gOGLTx.h"
 #include "m_base.h"
+#if STARSIEGE_VERSION >= 1004
+#include "itrlightmapmanager.h"
+#endif
 
 //----------------------------------------------------------------------------
 ITRBitVector ITRRender::surfaceSet;
@@ -35,6 +38,15 @@ void
 externCheckCache(OpenGL::Surface* pSurface);
 
 }
+
+#if STARSIEGE_VERSION >= 1004
+// gOGLFn.cpp: the texture and lightmap coordinate transforms of the two-pass
+//  interior mode
+extern Point2F g_coordScale;
+extern Point2F g_coordTrans;
+extern Point2F g_lmapScale;
+extern Point2F g_lmapTrans;
+#endif
 
 
 namespace {
@@ -163,9 +175,23 @@ void ITRRender::render(TSRenderContext& rc,
    if (dynamic_cast<OpenGL::Surface*>(gfxSurface) == NULL) {
       renderSurfaces();
    } else {
+#if STARSIEGE_VERSION >= 1004
+      // 1.004: the lightmap pages are bound behind the cache's back; one pass
+      //  with ARB_multitexture, else the two-pass renderer
+      OpenGL::Surface* pSurface = (OpenGL::Surface*) gfxSurface;
+      OpenGL::Surface::TextureCache* pCache = pSurface->getTextureCache();
+      pCache->m_currentTexName[0] = -1;
+      pCache->m_currentTexName[1] = -1;
+      if (pSurface->getTextureCache()->supportsARBMultiTexture() == true)
+         renderSurfacesOGLMultiTex();
+      else
+         renderSurfacesOGL2Pass();
+      OpenGL::externCheckCache((OpenGL::Surface*) gfxSurface);
+#else
       renderSurfacesOGL(false);
       renderSurfacesOGL(true);
       OpenGL::externCheckCache(dynamic_cast<OpenGL::Surface*>(gfxSurface));
+#endif
    }
 }
 
@@ -419,6 +445,7 @@ void ITRRender::renderSurfaces()
    }
 }
 
+#if STARSIEGE_VERSION < 1004
 //----------------------------------------------------------------------------
 // OpenGL surfaces.  render() runs this twice: both passes walk the visible
 // surfaces through the same texture-handle / light-map / texture-map cache
@@ -520,3 +547,264 @@ void ITRRender::renderSurfacesOGL(bool drawPass)
       }
    }
 }
+#else
+//----------------------------------------------------------------------------
+// OpenGL surfaces with ARB_multitexture.  The lightmaps live in the lightmap
+// manager's pages: the first pass downloads every stale lightmap into its
+// page, the second binds texture and page through setTextureLightmapHACK and
+// draws the polygon in one pass.
+//
+//@1004 0x0061cf88
+void ITRRender::renderSurfacesOGLMultiTex()
+{
+   OpenGL::Surface* pSurface = (OpenGL::Surface*) gfxSurface;
+
+   gfxSurface->setFillMode(GFX_FILL_HACKINTERIOROGLMODE);
+   gfxSurface->setShadeSource(GFX_SHADE_NONE);
+   gfxSurface->setAlphaSource(GFX_ALPHA_NONE);
+   gfxSurface->setTransparency(false);
+
+   static float textureScaleTable[ 1 << ITRGeometry::Surface::textureScaleBits ];
+
+   // generate the scale table
+   int size = 1 << ( ITRGeometry::Surface::textureScaleBits - 1 );
+   for( int i = 0; i < size; i++ ) {
+      textureScaleTable[ i + size ] = textureScale * ( 1 << i );
+      textureScaleTable[ i ]        = textureScale / ( 1 << i );
+   }
+
+   instance->startRender ( *renderContext );
+
+   Vector<UInt32>* pList = instance->m_lightMapLists[instance->getDetailLevel()];
+   ITRLightMapManager* pManager = ITRLightMapManager::get();
+   OpenGL::Surface::TextureCache* pCache = pSurface->getTextureCache();
+
+   // Download the stale lightmaps into their pages
+   UInt8* pBuffer = new UInt8[0x30000];
+   for (ITRBitVector::iterator itr(surfaceSet); ++itr; ) {
+      ITRGeometry::Surface& surface = geometry->surfaceList[*itr];
+      ITRInstance::Surface& isurface = *instance->getSurface(*itr);
+      if (!isurface.isLightMapValid()) {
+         ITRLightMapManager::LightMap* pLightMap = pManager->getLightMap((*pList)[*itr]);
+         GLuint glName = pManager->getPageGLName(pLightMap->page);
+         instance->buildLightMapRGB(*itr, pBuffer,
+                                    textureScaleTable[ surface.textureScaleShift ]);
+         pCache->setTexture(glName, 0);
+         glTexSubImage2D(GL_TEXTURE_2D, 0,
+                         pLightMap->x, pLightMap->y,
+                         pLightMap->width, pLightMap->height,
+                         GL_RGB, GL_UNSIGNED_BYTE, pBuffer);
+         pSurface->getTextureCache()->m_currentTexName[0] = -1;
+      }
+   }
+   delete [] pBuffer;
+
+   for (ITRBitVector::iterator itr2(surfaceSet); ++itr2; ) {
+      ITRGeometry::Surface& surface  = geometry->surfaceList[*itr2];
+      ITRLighting::Surface& lsurface = lighting->surfaceList[*itr2];
+      const GFXBitmap* pBitmap = (*materialList)[surface.material].getTextureMap();
+
+      ITRLightMapManager::LightMap* pLightMap = pManager->getLightMap((*pList)[*itr2]);
+      GLuint glName = pManager->getPageGLName(pLightMap->page);
+      UInt32 dim    = pManager->getPageDim(pLightMap->page);
+
+      int maxMip = geometry->highestMipLevel;
+      pSurface->setTextureLightmapHACK(pBitmap,
+         (surface.textureSize.x+1) << maxMip,
+         (surface.textureSize.y+1) << maxMip,
+         surface.textureOffset.x, surface.textureOffset.y,
+         instance->getLightScale(),
+         glName, dim,
+         pLightMap->x, pLightMap->y,
+         lsurface.mapOffset.x, lsurface.mapOffset.y);
+
+      static TS::VertexIndexPair ilist[200];
+      if (surface.vertexCount >= 200)
+         continue;
+
+      ITRGeometry::Vertex* vertex = &geometry->vertexList[surface.vertexIndex];
+      TS::TransformedVertex* va = &pointArray->getTransformedVertex(0);
+
+      // Build list of vertices for 3Space
+      float distance = 1.0E20f;
+      int clipAnd = TS::ClipMask;
+      int clipOr = 0;
+      for (int i = 0; i < surface.vertexCount; i++) {
+         register ITRGeometry::Vertex& vp = vertex[i];
+         register PointM& pm = pointMap[vp.pointIndex];
+         ilist[i].fTextureIndex = vp.textureIndex;
+         ilist[i].fVertexIndex = pm.index;
+
+         if (pm.distance < distance)
+            distance = pm.distance;
+
+         register int status = va[pm.index].fStatus;
+         clipOr |= status;
+         clipAnd &= status;
+      }
+
+      // Early out testing and clip flags for 3Space
+      if (clipAnd)
+         continue;
+      pointArray->setVisibility(clipOr);
+
+      ITRMetrics.render.incPolys();
+      pointArray->drawPoly(surface.vertexCount,ilist,0);
+   }
+}
+
+//----------------------------------------------------------------------------
+// OpenGL surfaces without multitexture.  The stale lightmaps are downloaded
+// into their pages as above; then the polygons are drawn twice, first with
+// their textures (g_coordScale/g_coordTrans map the texture coordinates onto
+// the bitmap), then with the lightmap pages (g_lmapScale/g_lmapTrans map them
+// into the surface's lightmap inside its page).
+//
+//@1004 0x0061d3d8
+void ITRRender::renderSurfacesOGL2Pass()
+{
+   OpenGL::Surface* pSurface = (OpenGL::Surface*) gfxSurface;
+
+   gfxSurface->setFillMode(GFX_FILL_TEXTUREP1);
+
+   static float textureScaleTable[ 1 << ITRGeometry::Surface::textureScaleBits ];
+
+   // generate the scale table
+   int size = 1 << ( ITRGeometry::Surface::textureScaleBits - 1 );
+   for( int i = 0; i < size; i++ ) {
+      textureScaleTable[ i + size ] = textureScale * ( 1 << i );
+      textureScaleTable[ i ]        = textureScale / ( 1 << i );
+   }
+
+   instance->startRender ( *renderContext );
+
+   OpenGL::Surface::TextureCache* pCache = pSurface->getTextureCache();
+   Vector<UInt32>* pList = instance->m_lightMapLists[instance->getDetailLevel()];
+   ITRLightMapManager* pManager = ITRLightMapManager::get();
+
+   // Download the stale lightmaps into their pages
+   UInt8* pBuffer = new UInt8[0x30000];
+   for (ITRBitVector::iterator itr(surfaceSet); ++itr; ) {
+      ITRGeometry::Surface& surface = geometry->surfaceList[*itr];
+      ITRInstance::Surface& isurface = *instance->getSurface(*itr);
+      if (!isurface.isLightMapValid()) {
+         ITRLightMapManager::LightMap* pLightMap = pManager->getLightMap((*pList)[*itr]);
+         GLuint glName = pManager->getPageGLName(pLightMap->page);
+         instance->buildLightMapRGB(*itr, pBuffer,
+                                    textureScaleTable[ surface.textureScaleShift ]);
+         pCache->setTexture(glName, 0);
+         glTexSubImage2D(GL_TEXTURE_2D, 0,
+                         pLightMap->x, pLightMap->y,
+                         pLightMap->width, pLightMap->height,
+                         GL_RGB, GL_UNSIGNED_BYTE, pBuffer);
+         pSurface->getTextureCache()->m_currentTexName[0] = -1;
+      }
+   }
+   delete [] pBuffer;
+
+   // First pass: the textures
+   for (ITRBitVector::iterator itr2(surfaceSet); ++itr2; ) {
+      ITRGeometry::Surface& surface = geometry->surfaceList[*itr2];
+      const GFXBitmap* pBitmap = (*materialList)[surface.material].getTextureMap();
+
+      if (pCache->setTexture(pBitmap->getCacheInfo(), 0) == false)
+         pCache->cacheBitmap(pBitmap, pBitmap->getCacheInfo(), 0, false);
+
+      int maxMip = geometry->highestMipLevel;
+      g_coordScale.set(float((surface.textureSize.x+1) << maxMip) / float(pBitmap->getWidth()),
+                       float((surface.textureSize.y+1) << maxMip) / float(pBitmap->getHeight()));
+      g_coordTrans.set(float(surface.textureOffset.x) / float(pBitmap->getWidth()),
+                       float(surface.textureOffset.y) / float(pBitmap->getHeight()));
+
+      static TS::VertexIndexPair ilist[200];
+      if (surface.vertexCount >= 200)
+         continue;
+
+      ITRGeometry::Vertex* vertex = &geometry->vertexList[surface.vertexIndex];
+      TS::TransformedVertex* va = &pointArray->getTransformedVertex(0);
+
+      // Build list of vertices for 3Space
+      float distance = 1.0E20f;
+      int clipAnd = TS::ClipMask;
+      int clipOr = 0;
+      for (int i = 0; i < surface.vertexCount; i++) {
+         register ITRGeometry::Vertex& vp = vertex[i];
+         register PointM& pm = pointMap[vp.pointIndex];
+         ilist[i].fTextureIndex = vp.textureIndex;
+         ilist[i].fVertexIndex = pm.index;
+
+         if (pm.distance < distance)
+            distance = pm.distance;
+
+         register int status = va[pm.index].fStatus;
+         clipOr |= status;
+         clipAnd &= status;
+      }
+
+      // Early out testing and clip flags for 3Space
+      if (clipAnd)
+         continue;
+      pointArray->setVisibility(clipOr);
+
+      pointArray->drawPoly(surface.vertexCount,ilist,0);
+   }
+
+   // Second pass: the lightmaps
+   gfxSurface->setFillMode(GFX_FILL_LIGHTMAP);
+   gfxSurface->setHazeSource(GFX_HAZE_NONE);
+   for (ITRBitVector::iterator itr3(surfaceSet); ++itr3; ) {
+      ITRGeometry::Surface& surface  = geometry->surfaceList[*itr3];
+      ITRLighting::Surface& lsurface = lighting->surfaceList[*itr3];
+
+      ITRLightMapManager::LightMap* pLightMap = pManager->getLightMap((*pList)[*itr3]);
+      GLuint glName = pManager->getPageGLName(pLightMap->page);
+      UInt32 dim    = pManager->getPageDim(pLightMap->page);
+      pCache->setTexture(glName, 0);
+
+      int maxMip = geometry->highestMipLevel;
+      float sizeX = float((surface.textureSize.x+1) << maxMip) / float(1 << instance->getLightScale());
+      float sizeY = float((surface.textureSize.y+1) << maxMip) / float(1 << instance->getLightScale());
+      float fDim  = float(dim);
+      float halfX = 0.5f / fDim;
+      float halfY = 0.5f / fDim;
+
+      g_lmapScale.set(sizeX / fDim, sizeY / fDim);
+      g_lmapTrans.set(float(lsurface.mapOffset.x) * g_lmapScale.x / float((surface.textureSize.x+1) << maxMip) +
+                         halfX + float(pLightMap->x) / fDim,
+                      float(lsurface.mapOffset.y) * g_lmapScale.y / float((surface.textureSize.y+1) << maxMip) +
+                         halfY + float(pLightMap->y) / fDim);
+
+      static TS::VertexIndexPair ilist[200];
+      if (surface.vertexCount >= 200)
+         continue;
+
+      ITRGeometry::Vertex* vertex = &geometry->vertexList[surface.vertexIndex];
+      TS::TransformedVertex* va = &pointArray->getTransformedVertex(0);
+
+      // Build list of vertices for 3Space
+      float distance = 1.0E20f;
+      int clipAnd = TS::ClipMask;
+      int clipOr = 0;
+      for (int i = 0; i < surface.vertexCount; i++) {
+         register ITRGeometry::Vertex& vp = vertex[i];
+         register PointM& pm = pointMap[vp.pointIndex];
+         ilist[i].fTextureIndex = vp.textureIndex;
+         ilist[i].fVertexIndex = pm.index;
+
+         if (pm.distance < distance)
+            distance = pm.distance;
+
+         register int status = va[pm.index].fStatus;
+         clipOr |= status;
+         clipAnd &= status;
+      }
+
+      // Early out testing and clip flags for 3Space
+      if (clipAnd)
+         continue;
+      pointArray->setVisibility(clipOr);
+
+      pointArray->drawPoly(surface.vertexCount,ilist,0);
+   }
+}
+#endif

@@ -40,7 +40,7 @@ class DLLAPI AbstractClass
 
    //---------------------------------------------------------------
    // to mangle class names for compiler independence:
-   static char *  convertClassName( char const *rawClassName, 
+   static char *   convertClassName( char const *rawClassName,
                                             char *className );
 
   protected:
@@ -80,12 +80,6 @@ class DLLAPI AbstractTaggedClass : public AbstractClass
    // the shipped 0x0057341c, the form Base::store calls: also hands back the registered name
    static Bool lookupClass( char const *rawClassName, int *tag, char const **className );
    static const char *lookupClassName(int tag);
-
-   // TEMPORARY DIAGNOSTIC.  The registry's list is protected, so an outside caller cannot walk it;
-   // this hands each entry to a callback instead.  Added because SimSky resolves to a registered
-   // entry with an EMPTY name, and the only way to see whether a correctly-named SimSky entry also
-   // exists -- or whether something else is squatting on its tags -- is to look at every entry.
-   static void dumpAll( void (*emit)( int tag, int tag2, const char *name ) );
 
    struct Field
    {

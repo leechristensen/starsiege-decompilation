@@ -38,6 +38,11 @@ public:
    VectorPtr<ChatEvent *> recentTextEvents;
    VectorPtr<ChatChannel *> channels;
    bool playerPscDeleteNotifyRegistered;
+#if STARSIEGE_VERSION >= 1004
+   // 1.004's "ignorePlayer" command ("ignore '%s' (%d) ON/OFF"): the constructor builds a Vector<SimObjectId>
+   // at 0x70, and scheduleChatEvent drops an event whose sender a search of it finds (0x0047bfa8).
+   Vector<SimObjectId> ignoredPlayers;
+#endif
 
 private:
    friend class PlayerPacketStreamClient;
@@ -55,6 +60,19 @@ public:
    ~ChatScheduler();
    DECLARE_PERSISTENT( ChatScheduler );
    bool scheduleChatEvent( const ChatEvent *event );
+#if STARSIEGE_VERSION >= 1004
+   void ignorePlayer( SimObjectId playerId, bool ignore );         // 1.004: the "ignorePlayer" command's work
+   void stopChannelSounds();                                 // 1.004
+   // 1.004: scheduleChatEvent's test.  The loop keeps bcc32 from inlining it: the image has it once,
+   // out of line, at 0x0047bfa8.
+   bool isIgnored( SimObjectId playerId )
+   {
+      for( Vector<SimObjectId>::iterator itr = ignoredPlayers.begin(); itr != ignoredPlayers.end(); itr++ )
+         if( *itr == playerId )
+            return true;
+      return false;
+   }
+#endif
 
    virtual bool processEvent( const SimEvent *event );
    virtual void onRemove();

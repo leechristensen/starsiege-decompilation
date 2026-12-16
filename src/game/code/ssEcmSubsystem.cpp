@@ -106,7 +106,7 @@ void SSEnabledRecord::setEcmEnabledState( UInt8 state, Reactor *context )
       context->addCallbackEntry( &rec->drainAccumulator,
                           &rec->drainSatisfied,
                           1.0e11f,
-                          ( (const SSEcmTypeRow *) rec->typeRow )->drainRate );
+                          ( (const ECMDefinition *) rec->typeRow )->drainRate );
 
       // Set after the call, not before, and the constructor has already set it to 1
       // once -- so this is a re-assert, not the only writer.  See SS_ENABLE_REGISTERED.
@@ -117,8 +117,8 @@ void SSEnabledRecord::setEcmEnabledState( UInt8 state, Reactor *context )
    *(UInt8 *) &rec->enabled = state;   // a byte copy, not a bool assignment (which would normalise the value to 0 or 1)
 }
 
-class SSEcmTypeRow;
-VectorPtr<SSEcmTypeRow*> gSsEcmRegistry;   // newECM's rows (ecmFindOrCreate)
+class ECMDefinition;
+VectorPtr<ECMDefinition*> gSsEcmRegistry;   // newECM's rows (ecmFindOrCreate)
 Random gSSEcmProximityRandom;    // updateEcmProximity
 
 //---------------------------------------------------------------------------------------------
@@ -128,9 +128,9 @@ Random gSSEcmProximityRandom;    // updateEcmProximity
 // enable function, the definition byte and the generator.
 //---------------------------------------------------------------------------------------------
 // The bound type rows of the two proximity records, re-read through the record at every use.
-static inline const SSEcmTypeRow *ecmRow( const SSEnabledRecord *rec )
+static inline const ECMDefinition *ecmRow( const SSEnabledRecord *rec )
 {
-   return (const SSEcmTypeRow *) rec->typeRow;
+   return (const ECMDefinition *) rec->typeRow;
 }
 
 void SSEnabledRecord::updateEcmProximity( const Point3F *position, SimContainer *peer,
@@ -206,7 +206,7 @@ void *ecmFindOrCreate( Int32 key )
       if( key == gSsEcmRegistry[ i ]->id )
          return gSsEcmRegistry[ i ];
 
-   SSEcmTypeRow *rec = new SSEcmTypeRow;
+   ECMDefinition *rec = new ECMDefinition;
    gSsEcmRegistry.push_back( rec );
    return rec;
 }

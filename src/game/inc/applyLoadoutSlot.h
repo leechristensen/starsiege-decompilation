@@ -57,7 +57,7 @@ UInt32 findMountableTypeByName( const char *name );    // the type bit of a moun
 
 // The armour registry, filled by newArmor (via
 // the find-or-create); records are 0x160 bytes, key.  gSsArmorRegistry itself is a
-// VectorPtr<SSArmorTypeRow *> declared where it is read (ssLoadoutSlot.cpp, PlayerManager.cpp).
+// VectorPtr<ArmorDefinition *> declared where it is read (ssLoadoutSlot.cpp, PlayerManager.cpp).
 extern "C" void       *armorFindOrCreate( Int32 key );
 extern "C" const void *ssArmorRecordByKey( Int32 key );                 // lookup only, no create
 

@@ -53,5 +53,14 @@
   "ssTest"
  ],
  "state": "state",
- "functions": "ghidra_functions.txt"
+ "functions": "ghidra_functions.txt",
+ "builds": {
+  "1004": {
+   "exe": "reference/exe/Starsiege_1004_ssp.exe",
+   "flags+": "-DSTARSIEGE_VERSION=1004",
+   "state": "builds/1004/state",
+   "functions": "",
+   "order": "builds/1004/link.order"
+  }
+ }
 }

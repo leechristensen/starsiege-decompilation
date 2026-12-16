@@ -161,7 +161,7 @@ void GuiHeadAnimate::applyWorldPalette()
       Resource<GFXPalette> palette = SimGame::get()->getWorld( SimGame::FOCUSED )->getPalette();
       if( (bool)palette )
       {
-         const u8 *rgb = smk->Palette;
+         const UInt8 *rgb = smk->Palette;
          PALETTEENTRY *entry = &palette->palette[ 0 ].color[ palStart ];
          for( Int32 i = 0; i < palColors; i++, entry++ )
          {

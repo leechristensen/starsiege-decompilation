@@ -105,6 +105,10 @@ void HudMtrCommand::setCanvasMeetsMinimumResolution(Int32 resolution)
       extent.x = profiles[m_canvasMeetsMinimumResolution].minimumWidth;
       for (i = 0; i < orders.size(); ++i) {
          Int32 width = m_resourceSets[m_canvasMeetsMinimumResolution].font->getStrWidth(orders[i].label) +
+#if STARSIEGE_VERSION >= 1004
+                       // 1.004 leaves room for the item's number ("8 " in its data)
+                       m_resourceSets[m_canvasMeetsMinimumResolution].font->getStrWidth("8 ") +
+#endif
                        profiles[m_canvasMeetsMinimumResolution].padding.x * 2;
          if (extent.x < width) extent.x = width;
       }

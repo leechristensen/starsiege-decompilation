@@ -254,18 +254,29 @@ void CSDelegate::onConnectionRequested(DNet::VC *vc, BYTE *data, int datalen)
 
    // some default behavior here...
    if(isServer)
+#if STARSIEGE_VERSION >= 1004
+      acceptConnection(vc, 0);
+#else
       acceptConnection(vc);
+#endif
    else
       vc->reject(NULL, 0);
 }
 
 //------------------------------------------------------------------------------
 
+#if STARSIEGE_VERSION >= 1004
+PacketStreamClient *CSDelegate::addStreamClients(PacketStream *ps)
+#else
 void CSDelegate::addStreamClients(PacketStream *ps)
+#endif
 {
    EventManager *em = new EventManager;
    manager->addObject(em);
    ps->addObject(em);
+#if STARSIEGE_VERSION >= 1004
+   return NULL;
+#endif
 }
 
 //------------------------------------------------------------------------------
@@ -289,8 +300,14 @@ void CSDelegate::simDisconnect()
 
 //------------------------------------------------------------------------------
 
+#if STARSIEGE_VERSION >= 1004
+void CSDelegate::acceptConnection(DNet::VC *vc, UInt32 clientVersion)
+{
+   clientVersion;
+#else
 void CSDelegate::acceptConnection(DNet::VC *vc)
 {
+#endif
    PacketStream *pstream = new PacketStream(vc, PacketStream::ReplyMode, NULL);
 
    int id = managerIdGenerator.alloc();

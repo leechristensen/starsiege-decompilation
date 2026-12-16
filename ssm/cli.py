@@ -123,11 +123,17 @@ def state_copies(cfg, label):
             own.append((name, va))
     res = Copies((va, _pick(m)) for va, m in out.items())
     res.names = {name: (va, res[va]) for name, va in own if va in res}
+    # `.placed`: symbol -> va for this file's DIFF and REF functions that the last whole scan gave an address
+    # nobody else matches.  Checked alone such a function can be LOST (the scan placed it by a caller in
+    # another file, by resemblance, or among neighbours this file's own code does not pin): `tu` says where
+    # the scan had it and `diff` and `try` compare it there.
+    res.placed = {name: va for name, va in own if va not in res}
     return res
 
 
 class Copies(dict):
     names = {}
+    placed = {}
 
 
 def load_symbols(cfg):
@@ -199,11 +205,16 @@ def label_of(cfg, source):
     return os.path.splitext(os.path.relpath(os.path.abspath(source), cfg.src))[0]
 
 
-def rows(units):
-    """One row per distinct function: the best copy of each (a template lives in many objects)."""
+def rows(units, kept=None):
+    """One row per distinct function: the best copy of each (a template lives in many objects).
+    `kept` (a whole scan with a link order: `Resolver.kept`): of a virtual segment's copies only the one
+    the link lays out, the first definition in link order, speaks: a library member's copy of an inline
+    that our source replaces can MATCH where the copy linked does not (HazeTriCache::emitFan, 1.004)."""
     best = {}
     for u in units:
         if not u.is_code or (u.sec.virtual and u.sec.name.startswith("@$xt$")):
+            continue
+        if kept and u.sec.virtual and kept.get(u.sec.name, u.sec) is not u.sec:
             continue
         k = u.key
         if k not in best or RANK[u.status] > RANK[best[k].status]:
@@ -230,6 +241,11 @@ def print_units(units, show_all=False, out=sys.stdout, copies=None):
             va, mod = copies.names[u.name]
             out.write("%-5s %s %5d  %s  (the last scan put it at 0x%08x; %s)\n" % (
                 u.status, "    ?     ", u.size, asm.pretty(u.name), va, copy_note(mod)))
+            continue
+        if u.status == LOST and u.name in copies.placed:
+            out.write("%-5s %s %5d  %s  (no address when checked alone; the last scan put it at 0x%08x and "
+                      "`ssm diff` compares it there)\n" % (u.status, "    ?     ", u.size, asm.pretty(u.name),
+                                                          copies.placed[u.name]))
             continue
         if u.status == LOST and u.how:
             out.write("%-5s %s %5d  %s  (%s)\n" % (u.status, "    ?     ", u.size, asm.pretty(u.name), u.how))
@@ -384,6 +400,10 @@ def cmd_diff(cfg, a):
             print("%s: no address when checked alone; the last scan put it at 0x%08x: %s"
                   % (asm.pretty(u.name), copies.names[u.name][0], copy_note(copies.names[u.name][1])))
             va = copies.names[u.name][0]
+        if va is None and u.name in copies.placed:
+            va = copies.placed[u.name]
+            print("%s: no address when checked alone; compared where the last scan put it, 0x%08x (--at 0xVA for "
+                  "another place)" % (asm.pretty(u.name), va))
         if va is None:
             if u.sec.virtual:
                 print("%s: no address known -- pass --at 0xVA%s" % (asm.pretty(u.name), " (%s)" % u.how if u.how else
@@ -659,7 +679,8 @@ def cmd_try(cfg, a):
         accessors = {n: info for n, b, info in got}
         bodies += [(n, b, "") for n, b, info in got]
         print("--probe-accessor: %d sites (the first %d in source order: reads, stores, element reads of another "
-              "object's scalar or pointer members)" % (len(got), trial.ACCESSOR_CAP))
+              "object's scalar or pointer members; then the first %d calls with arguments on another object)"
+              % (len(got), trial.ACCESSOR_CAP, trial.CALL_CAP))
     if a.each:
         got = trial.each(text, a.each[0], a.each[1], span[0], span[1])
         if not got:
@@ -1272,7 +1293,7 @@ def cmd_scan(cfg, a):
     res, left_out = scanmod.whole(cfg, objs, a.jobs, image=image, sources=srcmap)
     t2 = time.time()
     r = res["resolver"]
-    best = rows(res["units"])
+    best = rows(res["units"], r.kept)
     os.makedirs(cfg.state, exist_ok=True)
     fp = os.path.join(cfg.state, "functions.tsv")
     old = by_key(_git_state(cfg, a.base) if a.base else read_state(fp))
@@ -1567,19 +1588,28 @@ def data_report(cfg, label, res, image, show_all=False, size=64):
         if not refs:
             continue
         bases = Counter(v for _, v, _ in refs)
-        base = bases.most_common(1)[0][0]
-        say("%s: %d bytes, %d references; base 0x%08x by %d of them" % (sec.name, sec.size, len(refs), base, bases[base]))
+        most = bases.most_common(1)[0][0]
+        # runs of consecutive references (by offset) that agree on a base
+        runs = []
+        for off, v, by in refs:
+            if runs and runs[-1][0] == v:
+                runs[-1][2] = off
+            else:
+                runs.append([v, off, off, by])
+        # Where the data STARTS is what its first references say, not what most say: when the original has four
+        # bytes more after the file's first static, every reference past it implies a base four higher, and
+        # that majority is not the start (simTed.cpp against 1.004, 2026-12-12: 174 of 185 said 0x7370e4, the
+        # data is at 0x7370e0 and a static was missing at +0x10).  A lone stray reference is no start: the
+        # first run whose base two references share, else the majority's.
+        base = next((v for v, lo, hi, by in runs if bases[v] >= 2), most)
+        say("%s: %d bytes, %d references; starts at 0x%08x by its first references (%d of all agree)%s"
+            % (sec.name, sec.size, len(refs), base, bases[base],
+               "" if most == base else "; most (%d) imply 0x%08x, %+d: from +0x%04x on the layout differs, see below"
+               % (bases[most], most, most - base, next(lo for v, lo, hi, by in runs if v == most))))
         for v in bases:
             for line in _owners(dmap, v, v + sec.size, label)[:6]:
                 say("  base 0x%08x: the original's data there is also claimed by %s" % (v, line))
         if len(bases) > 1:
-            # runs of consecutive references (by offset) that agree on a base
-            runs = []
-            for off, v, by in refs:
-                if runs and runs[-1][0] == v:
-                    runs[-1][2] = off
-                else:
-                    runs.append([v, off, off, by])
             say("  the references do not agree on where this data starts:")
             for v, lo, hi, by in runs[:24]:
                 say("    +0x%04x..+0x%04x  base 0x%08x (%+d)   first: %s" % (lo, hi, v, v - base, asm.pretty(by)))
@@ -1587,16 +1617,22 @@ def data_report(cfg, label, res, image, show_all=False, size=64):
                     for line in _owners(dmap, v + lo, v + hi + 1, label)[:3]:
                         say("        the original has that at 0x%08x, in the data of %s: it may belong in that file"
                               % (v + lo, line))
-            say("  a shift of +N from some offset on: the original has N more bytes before it (a static or a literal we lack);"
-                  "\n  -N: we have N bytes the original has not.  The first offset of each run is where to look.")
+            say("  (+N) against the start: from that offset on the original has N more bytes before it (a static or a "
+                "literal we lack);\n  (-N): we have N bytes the original has not.  The first offset of each run is "
+                "where to look.  The bytes below are compared run by run, each at its own base.")
         if sec.cls == "BSS" or not any(sec.data):
             continue
         ours = bytes(sec.data)
         shown = 0
         for row in range(0, len(ours), 16):
             mine = ours[row:row + 16]
-            theirs = bytes(image.bytes_at(base + row, len(mine))) if image.in_image(base + row) else b""
-            reloc = any(image.is_reloc(base + row + k) for k in range(len(mine)))
+            # each row at the base of the run it lies in (a lone stray reference moves nothing)
+            at = base
+            for v, lo, hi, by in runs:
+                if lo <= row and bases[v] >= 2:
+                    at = v
+            theirs = bytes(image.bytes_at(at + row, len(mine))) if image.in_image(at + row) else b""
+            reloc = any(image.is_reloc(at + row + k) for k in range(len(mine)))
             if (mine == theirs or reloc) and not show_all:
                 continue
             txt = lambda b: "".join(chr(c) if 32 <= c < 127 else "." for c in b)
@@ -1696,6 +1732,9 @@ def join_dash_values(argv):
 def main(argv=None):
     ap = argparse.ArgumentParser(prog="ssm", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--config")
+    ap.add_argument("--build", metavar="NAME", help="the build of the game to measure against, a key of ssm.json's "
+                    "`builds` (1004): its original, state directory, link order, scratch and `//@NAME 0xVA` markers; "
+                    "default: SSM_BUILD, else the default build")
     sub = ap.add_subparsers(dest="cmd", required=True)
     p = sub.add_parser("tu"); p.add_argument("file"); p.add_argument("--watch", action="store_true")
     p.add_argument("--all", action="store_true", help="list matching functions too")
@@ -2000,6 +2039,8 @@ def main(argv=None):
     p.add_argument("file"); p.add_argument("pred")
     p.add_argument("--write", action="store_true", help="add the pair to ssm.json's `after` when the rule accepts it")
     a = ap.parse_args(join_dash_values(sys.argv[1:] if argv is None else argv))
+    if a.build:
+        os.environ["SSM_BUILD"] = a.build              # the pools' processes read it as this one does
     cfg = Config(a.config)
     from . import units, link, image
     # a source named from src/ (`game/code/main.cpp`) is the file under src/; a name that is neither a

@@ -1,13 +1,11 @@
-#ifndef _INC_MISSIONOBJECTLIST
-#define _INC_MISSIONOBJECTLIST
+#ifndef _MISSIONOBJECTLIST_H_
+#define _MISSIONOBJECTLIST_H_
 
 #include "simGuiTextList.h"
 #include "simGuiTextEdit.h"
 #include "simGuiTestButton.h"
 #include "simGuiTestCheck.h"
 #include "simGuiTestRadial.h"
-#include "simGuiArrayCtrl.h"
-#include "fearGuiShellPal.h"
 #include "simGuiScrollCtrl.h"
 
 //------------------------------------------------------------------
@@ -16,7 +14,10 @@ class METextList : public SimGui::TextList
 {
    typedef SimGui::TextList Parent;
 public:
+   void setCellSize( Point2I & size ){ cellSize = size; }
+   void getCellSize( Point2I & size ){ size = cellSize; }
    bool onAdd();
+   void onPreRender(void);
    bool becomeFirstResponder();
    DECLARE_PERSISTENT(METextList);
 };
@@ -42,12 +43,12 @@ class MEPopup : public SimGui::SimpleText
       char buf[256];
       int id;
    };
-   static bool consoleFunctionsAdded;
 
    Vector<Entry> entries;
    int selIndex;
    int width;
    METextList *tl;
+   static bool consoleFunctionsAdded;
 public:
    bool onAdd();
    bool becomeFirstResponder();
@@ -65,8 +66,6 @@ public:
    DECLARE_PERSISTENT(MEPopup);
 };
 
-//------------------------------------------------------------------
-
 class MEPopupBkgnd : public SimGui::Control
 {
    typedef SimGui::Control Parent;
@@ -76,6 +75,27 @@ public:
    void onDeleteNotify(SimObject *obj);
    void onMouseDown(const SimGui::Event &event);
    DWORD onMessage(SimObject *, DWORD msg);
+};
+
+//------------------------------------------------------------------
+
+class MEPopupButton : public MEPopup
+{
+      typedef MEPopup Parent;
+      bool  mCurrent;
+
+   public:
+      MEPopupButton() : mCurrent( false ){}
+      void setCurrent( bool b ){ mCurrent = b; }
+      bool isCurrent(){ return( mCurrent ); }
+      void makeCurrent();
+      void onRightMouseDown( const SimGui::Event & event );
+      void onRightMouseUp( const SimGui::Event & event );
+      void onRightAction();
+      void onAction();
+      bool onAdd();
+      void onRender(GFXSurface *sfc, Point2I offset, const Box2I & box);
+      DECLARE_PERSISTENT(MEPopupButton);
 };
 
 //------------------------------------------------------------------
@@ -192,34 +212,34 @@ class MEObjectList : public SimGui::ArrayCtrl
 	enum BitmapIndices
 	{
 		BmpNone = -1,
-		BmpChildAbove,         
-		BmpChildBelow,         
+		BmpChildAbove,
+		BmpChildBelow,
 		BmpChildBetween,
-		       
+
 		BmpParentOpen,
-		BmpParentOpenAbove,    
-		BmpParentOpenBelow,    
-		BmpParentOpenBetween,  
-		         
+		BmpParentOpenAbove,
+		BmpParentOpenBelow,
+		BmpParentOpenBetween,
+
 		BmpParentClosed,
-		BmpParentClosedAbove,  
-		BmpParentClosedBelow,  
+		BmpParentClosedAbove,
+		BmpParentClosedBelow,
 		BmpParentClosedBetween,
-		       
+
 		BmpParentContinue,
-		       
+
 		BmpCount,
 	};
-   
+
 public:
    MEObjectList();
    ~MEObjectList();
    bool onAdd();
    void onWake();
-   
+
 	bool becomeFirstResponder() { return FALSE; }
    void onMouseDown(const SimGui::Event &event);
-   
+
    void addDisplayGroup(int world, SimGroup *group);
    void buildObjectDisplayList(SimGroup *, int, int);
    void onPreRender();
@@ -242,6 +262,5 @@ public:
 
    DECLARE_PERSISTENT(MEObjectList);
 };
-
 
 #endif

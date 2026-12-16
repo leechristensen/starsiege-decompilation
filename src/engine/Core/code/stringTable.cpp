@@ -27,16 +27,12 @@ DataChunker::DataChunker(int size)
    curBlock->curIndex = 0;
 }
 
-// Calls freeBlocks and nothing else: the Borland build makes no heapcheck() call
-// here (the tree's heap-check preamble is not in the original bytes).
 //@WRITTEN 0x0056bfe8 DataChunker::~DataChunker
 DataChunker::~DataChunker()
 {
-#ifdef _MSC_VER
-   int hc = _heapchk();
-   AssertFatal((hc == _HEAPOK) || (hc == _HEAPEMPTY), "Heap error.");
-#endif
+   AssertFatal(heapcheck() != _HEAPCORRUPT, "Heap error.");
    freeBlocks();
+   AssertFatal(heapcheck() != _HEAPCORRUPT, "Heap corrupt");
 }
 
 void *DataChunker::alloc(int size)
@@ -104,16 +100,12 @@ StringTable::StringTable()
 	itemCount = 0;
 }
 
-// ~StringTable frees the string block and destroys the DataChunker, StringTable's buckets and mempool;
-// it makes no heapcheck() call.
 //@WRITTEN 0x0056c134 StringTable::~StringTable
 StringTable::~StringTable()
 {
-#ifdef _MSC_VER
-   int hc = _heapchk();
-   AssertFatal((hc == _HEAPOK) || (hc == _HEAPEMPTY), "Heap error.");
-#endif
+   AssertFatal(heapcheck() != _HEAPCORRUPT, "Heap error.");
    free(buckets);
+   AssertFatal(heapcheck() != _HEAPCORRUPT, "Heap corrupt");
 }
 
 StringTableEntry StringTable::insert(const char * val, bool caseSens)

@@ -71,7 +71,7 @@ void SSScaledRecord::clampReserveToCapacity()
       * rec->typeRow->capacity;
 }
 
-VectorPtr<SSCapacitorTypeRow*> gSsCapacitorRegistry;                    // newCapacitor's rows (capacitorFindOrCreate)
+VectorPtr<CapacitorDefinition*> gSsCapacitorRegistry;                    // newCapacitor's rows (capacitorFindOrCreate)
 
 //---------------------------------------------------------------------------------------------
 // The three file-STATIC generators.  Each is a Random built by a static initialiser with the seed
@@ -162,7 +162,7 @@ bool SSScaledRecord::drawFromSubsystemReserve( float *levelSlot, Vehicle *vehicl
 float SSScaledRecord::drawSubsystemGaugeIfActive()
 {
    SSScaledRecord *rec = this;
-   const SSCapacitorTypeRow *def = rec->typeRow;
+   const CapacitorDefinition *def = rec->typeRow;
 
    // Both refusals fall into the same exit AND return 0.0f.  Note
    // this one branches on equality with 0.0f where the twin guard branches on inequality:
@@ -204,7 +204,7 @@ void *capacitorFindOrCreate( Int32 key )
       if( key == gSsCapacitorRegistry[ i ]->id )
          return gSsCapacitorRegistry[ i ];
 
-   SSCapacitorTypeRow *rec = new SSCapacitorTypeRow;                      // size 0xc0
+   CapacitorDefinition *rec = new CapacitorDefinition;                      // size 0xc0
    gSsCapacitorRegistry.push_back( rec );
    return rec;
 }

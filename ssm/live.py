@@ -62,7 +62,7 @@ def listing(cfg, source, text=None, options=None):
     out its variants) to assembly in scratch; returns (listing or None, compiler log).  `options`: more
     compiler options (`-O-S`: the scheduler off, the code generator's own order)."""
     source = os.path.abspath(source)
-    root = os.path.join(cfg.work, "live" if not bcc.lane() else "live-%d" % bcc.lane())
+    root = os.path.join(cfg.work, "live" if not bcc.lane(cfg) else "live-%d" % bcc.lane())
     shutil.rmtree(root, ignore_errors=True)
     out = os.path.join(root, "asm")
     os.makedirs(out)
@@ -1722,7 +1722,7 @@ def aligned(cfg, src, fn, text=None, arms=None):
     from . import asm, cli, scan as scanmod
     from .match import MATCH, REF
     label = cli.label_of(cfg, src)
-    base = os.path.join(cfg.work, "live" if not bcc.lane() else "live-%d" % bcc.lane(), "obj")
+    base = os.path.join(cfg.work, "live" if not bcc.lane(cfg) else "live-%d" % bcc.lane(), "obj")
     at, copy, root = None, src, base
     out = os.path.join(base, label + ".obj")             # the scan names an object by its path below root
     if text is not None:                       # a variant: its copy's `//@` markers place it, as in `ssm try`
@@ -2556,7 +2556,8 @@ def marked(text, va):
     from . import units
     if not text:
         return None
-    pat = re.compile(r"^\s*//@(?:WRITTEN)?\s+0x0*%x\b" % va, re.I)
+    from . import match
+    pat = re.compile(r"^\s*//@%s\s+0x0*%x\b" % (re.escape(match.MARK_TAG) if match.MARK_TAG else "(?:WRITTEN)?", va), re.I)
     lines = text.split("\n")
     for it in units.items(text):
         if it.kind != "func" or not it.name:

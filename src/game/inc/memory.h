@@ -87,12 +87,10 @@ public:
 };
 
 //---------------------------------------------------------------------------
-// Memory object used to overrided the standard library
 // functions.
 
 extern Memory	Malloc;
 
-void* operator new(unsigned int,Memory&);
 
 //---------------------------------------------------------------------------
 

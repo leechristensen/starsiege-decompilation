@@ -152,11 +152,11 @@ StreamIO::read(String* out_pStr)
 
 //---------------------------------------------------------------------------
 
-// Clamps the length to 255 and has no maxLen parameter, so the virtual takes one argument.
 //@WRITTEN 0x00570be4 StreamIO::writeString
 void StreamIO::writeString(const char *string)
 {
    int len = string ? strlen(string) : 0;
+   AssertWarn(len < 256, "String too long in StreamIO::writeString");
    if(len > 255)
       len = 255;
 

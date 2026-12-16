@@ -30,10 +30,19 @@ with `state/` committed so each commit shows what it gained or lost.
 
 ## State
 
-    functions: 16522 MATCH  0 REF  0 DIFF  0 LOST  0 EXTRA  (0 open)   (195 COPY, 676 UNUSED)
+    functions: 16531 MATCH  0 REF  0 DIFF  0 LOST  0 EXTRA  (0 open)   (180 COPY, 669 UNUSED)
     .text: 2908160 of 2908160 bytes are ours (100.00%): functions 2881734, padding 21378, import thunks 1900, section fill 3148
     image (the last link, current): .text 0 and .data 0 bytes differ; as linked .text 0, .data 0; the file is identical
     ssm image: file: identical (3545600 bytes, sha256 7dde1c9cfbdd71839d2b2fdd689b93c01fd8b1ce988c11a837f71ed33a6c185b)
+
+**2026-12-15: the 1.004 build is its original, byte for byte, from the same tree** (`bin/ssm --build 1004 scan`:
+16694 MATCH, 0 open; `link`, `image`: `file: identical (3615232 bytes, sha256 59f6d94e...2e37)`). "2026-12-15:
+1.004 closed" below has what the last steps were. Both releases also come out as Dynamix's own with the
+`dynamix` config (`scripts/ssm_config.py`; README.md, "Status").
+
+The counts in the dated sections below are those the work was measured with, against other copies of the six
+engine libraries: 16522 for 1.003 and 16844 for 1.004 there are 16531 and 16694 with the libraries this
+repository links (`scripts/fetch_libs.py`).
 
 **2026-12-09: the built and linked file is the original, byte for byte.** The last steps that day: two more unit
 merges and a generated constructor read from the relocation table's order, the seventeen server settings as one
@@ -80,7 +89,7 @@ addresses.
 
 No function is EXTRA now. No matched address regressed at any step, and the matched byte count
 did not change.
-- 247 were deleted by script (commit `239ff01`, about 7,100 lines in 52 files), and 19 more that
+- 247 were deleted by script (commit `3258ad0`, about 7,100 lines in 52 files), and 19 more that
   became EXTRA once `PlayerManager.cpp`'s boundaries were exact.
 - The old project's link-pull mechanism went as a whole: about 40 one-byte `ss_force_*` stubs,
   their declarations, their calls from `main.cpp` and the pull pointers in `ssJoinEvents.cpp`.
@@ -1081,7 +1090,7 @@ comparison (gaps 3, 4, 6).
 - **Shape kinds** `boollocal` (an int read only as a truth value against `bool`; colCollisionImpulse with
   `earlyret`), `shadowdecl` (`x = e;` in a loop as a fresh `T x = e;`; buildDamageRegionNodeTables) and
   `guardpullunsafe` (in UNSAFE: the statements after `if( c ) x = k;` pulled into its arm; SimPlanet::load).
-  On the pre-merge text (`--text fbda8c2`): SimPlanet::load MATCH from guardpullunsafe alone;
+  On the pre-merge text (`--text 0f99618`): SimPlanet::load MATCH from guardpullunsafe alone;
   colCollisionImpulse MATCH from boollocal + earlyret at depth 2 (boollocal alone lowers it, 132 of 345);
   buildDamageRegionNodeTables 339/349 layout, the round's result. Over every function of src/ (no compile):
   292 boollocal, 93 shadowdecl, 487 guardpullunsafe variants, every one parses back.
@@ -1104,7 +1113,7 @@ comparison (gaps 3, 4, 6).
   other module's MATCH/REF code (nor another run placed in the same step) overlaps the range.  Each is then judged
   by the ordinary rules (`Resolver._judge`, the loop `_settle` ran, factored out); a run function a weaker rule had
   pinned elsewhere (`_lookalikes` had put both `ssEcmEnabledAndPositive` and `ssThermalEnabledAndPositive` at
-  0x00516b20) takes the walked address instead.  Full scan against 0ef08f0, every row that changed: the ten
+  0x00516b20) takes the walked address instead.  Full scan against d3556e5, every row that changed: the ten
   (`ssArmorQueryValue` 0x00516af0 .. `SSRunTimer::elapsed` 0x00516bc8) LOST/DIFF -> MATCH, two of them moved
   (`ssThermalEnabledAndPositive` 0x00516b20 -> 0x00516b64); nothing else, symbols.tsv and data.tsv unchanged.
   `scripts/test_series.py`: the radar series placed and MATCH, one byte changed in the first, a middle and the
@@ -1118,17 +1127,17 @@ comparison (gaps 3, 4, 6).
   matches the same address, now COPY (`Glide::plugCallback` 0x00637030 and `_STCON0_` 0x0063a110 of glidesfc.cpp,
   `IRCClient::Channel::Channel` 0x0067a298).
 - **Shape kinds** `callargs` (two or more once-used locals inlined together into the one call they are arguments
-  of; onRender MATCH from it alone on `--text fce73f5~1`), `condternary` (a flag set by if/else or ?: and read once
+  of; onRender MATCH from it alone on `--text 1a9b5bd~1`), `condternary` (a flag set by if/else or ?: and read once
   in the next if, as `( c ? A : B )` there; scheduleChatEvent MATCH with `forwhile` at depth 2 on `--text
-  4f12c68~1`), `namedtemp` (a value-class temporary argument against a local named before the statement, the name
-  from the callee's parameter, and back; on `--text e8a5c93~1` the birth-date resize is the best of seven, +2
+  823021e~1`), `namedtemp` (a value-class temporary argument against a local named before the statement, the name
+  from the callee's parameter, and back; on `--text 2625869~1` the birth-date resize is the best of seven, +2
   layout), `retlocal` (a same-file inline's `return T( a );` against `T r( a ); return r;`: the first kind that
   edits outside the measured function; its reverse on today's esDropPointGroup.cpp drops the MATCH to 151/233, and
   its forward on that text gives the matched file back exactly).  A rewrite above the function moves its lines, so
   the climb now finds the function by its outline name when its first line moved (`Search.fname`).  Over every
   function of src/ (no compile): callargs 6, condternary 5, namedtemp 315, retlocal 5 variants, every one parses
   back.  Found on the way, in src/ (not fixed, src is not the tool's): `GuiPilotSummaryCtrl::load`'s
-  `Point2I position( wrap->position.x, y );` (e8a5c93) shadows the member `position`, so the later `resize(
+  `Point2I position( wrap->position.x, y );` (2625869) shadows the member `position`, so the later `resize(
   position, newExtent );` (0x004dc5bd) passes the local where the original passes the control's own position.
 - **`--flow` and pool strings.** An operand into the file's own `_DATA` was linked to the base matched code
   implies plus our offset; where our string pool is laid out otherwise (a DIFF function in a file whose data
@@ -1138,7 +1147,7 @@ comparison (gaps 3, 4, 6).
   (state/data.tsv) where the original has that string at a string start; none or several: left as it was.
   `reference/flow/flow-2026-12-01d.tsv` against the same table without it: one row changed, buildMapObjectList
   25/17 -> 20/12 features (still `differs`: a data table at 0x6f1bd0 against ours at 0x6f1bfc, not a string).
-- Totals of the scan with all of it (`--check --base 0ef08f0`): 16454 MATCH 88 REF 102 DIFF 1 LOST 0 EXTRA (195
+- Totals of the scan with all of it (`--check --base d3556e5`): 16454 MATCH 88 REF 102 DIFF 1 LOST 0 EXTRA (195
   COPY), +10 addresses, -0 regressed.  The one LOST left is the template instance `Resource<TS::MaterialList>::unlock`.
 - Note for anyone measuring an older `ssm` copy: `python3 -m ssm.cli` puts the current directory first on the
   path, so run it from outside the checkout (with `SSM_CONFIG`) or the checkout's `ssm` is what runs.  And
@@ -1175,7 +1184,7 @@ comparison (gaps 3, 4, 6).
   x += e` was there, labelled as `x = x + e`).  Over every function of src/ (no compile): sharedcounter 117 counter
   joins, 67 helper declarations, 145 counters split; nest gates 3, reverse 108; commuted compounds 2,294 new (`x += e` ->
   `x = e + x` 1,844, `*` 450: the bulk of the new variants; the forward, already there, 319); every one parses back.  On the pre-merge text of `buildShapeNodeAndSequenceLists`
-  (`--text 8257c6d~1`, 55/78 of 176): sharedcounter alone 124/131, then compound 128/135 (from a seed: the
+  (`--text 105b649~1`, 55/78 of 176): sharedcounter alone 124/131, then compound 128/135 (from a seed: the
   function is under 70% layout-blind, so the climb takes single rewrites only); the nest gate is generated
   exactly as the matched source writes it but does not raise the score on its own: the rest of the match was
   `new Damage::Configuration`, which no kind writes.  On columnAtPoint's pre-fix text the two `right`s give the
@@ -1200,7 +1209,7 @@ comparison (gaps 3, 4, 6).
   old rule back for measuring. Agreement of the model's order with the compiler's sorted table on the rows of
   `reference/alloc/solve-2026-12-01.tsv` (29 give a table today; pairs of named candidates with a positive priority
   in both): first 20, 79.5% of pairs and 2 of 20 full orders before, 85.1% and 2 of 20 after (else alone 80.6%, ?:/&&
-  alone 79.6%, switch alone 83.0%); all 29, 81.2% / 5 to 86.5% / 5. The 89% / 9 of 20 recorded with 5545ef9 was
+  alone 79.6%, switch alone 83.0%); all 29, 81.2% / 5 to 86.5% / 5. The 89% / 9 of 20 recorded with 5fd79c5 was
   another set and count, not kept; this one is in the scratch of the session that did it, not the repository.
 - **Shape kinds.** `casesink` (the work after a switch ending a loop body into the one arm that breaks, `default:
   continue;` dropped or kept, and back), `getterlocal` / `getterlocalunsafe` (a getter a `?:` calls twice as a pointer
@@ -1208,14 +1217,14 @@ comparison (gaps 3, 4, 6).
   locals then both uses, is unsafe when the second read moves past calls), and `earlyret` inside the function's last
   arm, before a closing `return;`/`return K;`, and with K&R braces (`body_lines` takes `if (c) {` .. `}` now: the
   onRender site was refused as "not on lines of its own", not for its nesting). On the pre-fix texts: populateDisplayModeLists
-  (`--text 13ee06e`) casesink alone 173 -> 198 of 229, getterlocal alone 175, the pair alone 161 (lower), onceuse
+  (`--text c2bd8f6`) casesink alone 173 -> 198 of 229, getterlocal alone 175, the pair alone 161 (lower), onceuse
   174; `--shapes casesink,getterlocalunsafe,onceuse --climb --beam 3` MATCH in 3 steps (9 compiles: casesink first,
   after which the pair raises 198 -> 220, then onceuse), and `--shapes all,getterlocalunsafe --climb --beam 3` too
   (247 compiles, 37 s). `--depth 2` does not find it: it pairs only the singles that raise on their own. So the climb
   does compound a kind that loses alone, when another step first makes it pay; depth does not. onRender (`--text
-  0fbc1e7^`) earlyret 196 -> 290 of 390 (the worker's 298 adds `+= step`). Over every function of src/ (no compile):
+  856b43e^`) earlyret 196 -> 290 of 390 (the worker's 298 adds `+= step`). Over every function of src/ (no compile):
   earlyret 6,970 -> 8,083 variants, casesink 14, getterlocal 0 (its one site is fixed), every one parses back.
-- `scripts/test_live.py`'s one-to-one case is skipped since 0387cba: `playingAnimationsChanged` keeps `changed` in
+- `scripts/test_live.py`'s one-to-one case is skipped since 2427795: `playingAnimationsChanged` keeps `changed` in
   EAX now, as the original, so there is no slot to pair (it failed at HEAD already). `scripts/test_sweep.py scores`
   fails when another `ssm try` runs in the same checkout at the same time; alone it passes.
 
@@ -2213,6 +2222,62 @@ runtime DIFF rows, 16 uncovered ranges and 99.01%.  Each row, in the link:
   verdict is ONE ENTRY FEWER (`merge_candidates(.., fewer=)`); the hint file feeds them to samereg first.
 - The five open functions, `--shapes samereg,splitcounter --climb --beam 3`: no step in any (only SPMainDelegate::
   onNewContentControl generates variants, 5 samereg pairs, none a counter pair).
+
+### 2026-12-12: a second build (1.004), and what its first round showed in the tool
+
+The tree that builds 1.003 is being taken to 1.004 from the same sources (`rounds/build-1004.md`).
+`ssm.json`'s `builds` names another original: `bin/ssm --build 1004 CMD` (or `SSM_BUILD=1004`) is every command
+against `reference/exe/Starsiege_1004_ssp.exe`, compiled with `-DSTARSIEGE_VERSION=1004` (the build's `flags+`),
+with its own state (`builds/1004/state/`), link order (`builds/1004/link.order`, a copy of 1.003's so far: nothing
+derives or links it yet), scratch (`<checkout tag>-1004`) and address markers (`//@1004 0xVA`; a plain `//@ 0xVA`
+is the default build's and is skipped: `match.mark_for`). It has no function-start list (`"functions": ""`):
+one derived from call targets and relocated pointers put 1,154 starts inside known functions on 1.003 and was
+dropped; a Ghidra analysis of the 1.004 image is the source to use. `scripts/build_changes.py` sorts a build's
+DIFF functions into `layout` (only numbers differ: a class changed) and `code`, and lists the number pairs by
+source line (`builds/1004/changes.tsv`, `pairs.tsv`). `rounds/merge.sh` gates every build and rewrites those
+tables; it fails when ANY build regresses.
+
+State of 1.004 after the layout round: 16428 MATCH, 23 REF, 109 DIFF, 27 LOST (159 open), 91.72% of `.text`
+(from 15001 MATCH, 1567 open: nine classes' new members cleared 1,427 addresses). Open: 107 functions whose
+code changed, `rbterr.lib` (1.004 links a rebuilt terrain library; ours is 1.003's), then the link order, the
+data and the image.
+
+Two defects the round met, fixed and reproduced the same day:
+
+- **A function the whole scan placed had no address when its file was checked alone** (`diff`: "no address
+  known"; `tu`: LOST; `try`: no score), unless another module matched there. The scan places some DIFF
+  functions by a caller in another file or by resemblance. `state_copies` now also gives `.placed` (this file's
+  DIFF and REF rows at an address nobody else matches): `tu` says where the scan had it, `diff` and `try`
+  compare it there (`MERadio::onAdd`, `ssEcmEnabledAndPositive` under `--build 1004`).
+- **`ssm data FILE` called the majority's base the data's start.** When the original has bytes more after the
+  file's first static, every later reference implies a higher base: simTed.cpp against 1.004 read "base
+  0x7370e4 by 174" with its head at (-4), "we have 4 bytes the original has not", when the data starts at
+  0x7370e0 and a 4-byte static was missing at +0x10. The start is now the first run's base that two references
+  share, the majority is named beside it when it differs, shifts are against the start, and the bytes are
+  compared run by run, each at its own base.
+
+### 2026-12-15: 1.004 closed
+
+1.004 is 16844 MATCH, 0 open, and its linked file is the original (README.md, "The 1.004 build"). What it took
+after the layout round: the functions whose code changed (worker rounds of five), the OpenGL light map manager
+and the Interior's two renderers (`itrlightmapmanager.cpp`, `itrrender.cpp`), and the new terrain as source
+(`src/engine/Terrain2/code/terrData.cpp`, `gridToTerr.cpp`, `terrRender.cpp`: 1.003's image has none of it, and
+`rbterr.lib`'s members are a build close to 1.004's, read for names and types). `builds/1004/link.order` is
+derived from the 1.004 state (`bin/ssm --build 1004 link --derive-order`). The last differences, each found by
+`ssm --build 1004 image` after the scan read 0 open:
+
+- **One unit where the tree had two.** 1.004's string pool has unpackVehicleState's literals between the header
+  literals and `TaggedClass::dump`'s format, after `Vehicle::t`: `ssVehiclePersist.cpp` was part of
+  `ssVehicleNet.cpp`'s unit. `image FILE --why` named it (a virtual table and a type descriptor "outside this
+  module's range", literals "the original has no room for here"). The merged unit links 1.003 identically too.
+- **An empty function the scan had no row for**: `TerrainRender::renderWaterBlock(bool)` is one `ret` at
+  0x0060562c (`.text: 2973692 of 2973696 bytes`; `image --functions`: "the original's room 488").
+- **A discarded copy's MATCH stood for the linked copy** (`HazeTriCache::emitFan`, `if (hazed == true)` against
+  `if (hazed)`: 42 bytes): `rbgfx.lib`'s member of the same inline matched at the address, ours, the one linked,
+  did not. A whole scan's row for a virtual segment is now the verdict of the copy the link lays out
+  (`Resolver.kept`, `cli.rows`; `scripts/test_link.py`). With the wrong form back the scan reads 1 DIFF.
+- `Vehicle::unpackUpdate`: 1.003's never-used `bool unusedFlag;` is not in 1.004 (one record fewer in a table full
+  at 127 entries lets one more temporary in).
 
 ## What MATCH did not cover, found by the above
 

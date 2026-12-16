@@ -64,6 +64,9 @@
 #include <ssMountGroup.h>
 #include <ssRandomScale.h>
 #include <aiBayesNet.h>
+#if STARSIEGE_VERSION >= 1004
+#include <netCSDelegate.h>      // updateArtilleryState's kick
+#endif
 
 extern OneShotScoperList gOneShotScopers;   // oneShotScoper.cpp
 
@@ -200,6 +203,11 @@ float ssVehicleShadowRenderFactor = 1.0f;
 UInt8 ssPrefBackturnReversed = 0;               // zero before any preference file is read
 bool  gSquawkEnabled = true;                    // the squawkEnabled console command
 BYTE  gSquawkChatEnabled = 1;
+#if STARSIEGE_VERSION >= 1004
+// 1.004: set while a pilot's death runs the part destruction walk, so resolveCurrentTargetId
+// credits the last attacker even when it is on an allied team.
+bool  ssCreditAlliedAttacker = false;
+#endif
 Int32 gSsScopeFrame = 0;                        // incremented once per scope pass; stamped into every scoped vehicle
 
 // The module's globals with constructors, in definition order: the static initialiser builds them in this order, then
@@ -299,9 +307,16 @@ Vehicle::Vehicle()
    scopeRange = 0.6f;
    this->scopeEasing = 0;
    aimAngles.set( 0.0f, 0.0f, 0.0f );
+#if STARSIEGE_VERSION >= 1004
+   // 1.004: each limit a tenth of a degree inside, in float arithmetic.
+   aimLimits.set( 59.9f * float( M_PI ) / 180.0f, 0.0f, 49.9f * float( M_PI ) / 180.0f );
+   weaponAimAngles.set( 0.0f, 0.0f, 0.0f );
+   aimLimitsFull.set( 74.9f * float( M_PI ) / 180.0f, 0.0f, 59.9f * float( M_PI ) / 180.0f );
+#else
    aimLimits.set( float( M_PI / 3.0 ), 0.0f, float( M_PI * 50.0 / 180.0 ) );   // pi/3, 50 deg (exact: 0x3f860a92, 0x3f5f66f3)
    weaponAimAngles.set( 0.0f, 0.0f, 0.0f );
    aimLimitsFull.set( float( M_PI * 75.0 / 180.0 ), 0.0f, float( M_PI / 3.0 ) );   // 75 deg, pi/3
+#endif
    this->aimSolutionEnabled = 0;
    this->sensorRefreshPending = 0;
    this->hudAttached = 0;
@@ -2093,6 +2108,10 @@ enum VehicleTickSubType                   // SSVehicleTickEvent::subType, named 
    TickSPClientInit = 22,
    TickTargetDestroyed = 23,
    TickResetPartsAndSubsystems = 24
+#if STARSIEGE_VERSION >= 1004
+   ,
+   TickKickCheater = 25                  // 1.004: the server kicks a client whose vehicle failed the check
+#endif
 };
 
 // Vehicle::processEvent's 0x401 arm: a 25-case sub-dispatcher on the event's subtype
@@ -2100,13 +2119,13 @@ enum VehicleTickSubType                   // SSVehicleTickEvent::subType, named 
 // falls through into case 6. Eight cases only play a sound, five run scripts, one marks the
 // vehicle destroyed, one runs the single-player console bring-up, one posts a chat line and one
 // re-posts itself half a second later. It returns true except for subtype 1 and any above 0x18.
-// Cases 8 and 21 name the server manager (`server`, the function's one local) and case 7 its Play
-// manager (`m`), which is why cases 9..16 keep their Play manager copies in frame slots.
+// Cases 8 and 21 destroy the vehicle through Damage::applyAmount, whose by-value entry is one
+// register candidate more in each: 1.004's case 25 pushes case 21's below the cut, where it is
+// stored before the call and loaded as the argument.
 //@WRITTEN 0x0046c0c0 Vehicle::updateArtilleryState
 bool Vehicle::updateArtilleryState( SSVehicleTickEvent *ev )
 {
    // Subtype 1 has no arm and takes the default.
-   SimManager *server;
    switch( ev->subType )
    {
       //--- 0 ---------------------------------------------------------------------------------
@@ -2155,17 +2174,13 @@ bool Vehicle::updateArtilleryState( SSVehicleTickEvent *ev )
 
       //--- 7 ---------------------------------------------------------------------------------
       case TickPilotHit:
-         {
-         SimManager *m = getManager();
-         Sfx::Manager::Play( m, IDSFX_PILOT_HIT );
-         }
+         Sfx::Manager::Play( getManager(), IDSFX_PILOT_HIT );
          break;
 
       //--- 8 ---------------------------------------------------------------------------------
       case TickPilotDeath:
          // The fade and chat arm runs when the object is not on the server manager and is ours.
-         server = SimGame::get()->getManager( SimGame::SERVER );
-         if( server != getManager()
+         if( SimGame::get()->getManager( SimGame::SERVER ) != getManager()
              && isLocallyOwned() )
          {
             findHudObject( getManager() )
@@ -2197,15 +2212,20 @@ bool Vehicle::updateArtilleryState( SSVehicleTickEvent *ev )
                entry = esDamageRecord.findEntryByCode( 0 );
 
             esDamageRecord.destroyedVec.clear();
-            ( &esDamageRecord )->apply( entry, 0, 9.999999848243207e+30f, 0, 1 );
+            esDamageRecord.applyAmount( entry, 9.999999848243207e+30f );
+#if STARSIEGE_VERSION >= 1004
+            ssCreditAlliedAttacker = true;
             areaRunPartDestructionWalk( 0 );
+            ssCreditAlliedAttacker = false;
+#else
+            areaRunPartDestructionWalk( 0 );
+#endif
          }
          break;
 
       //--- 21 (the table points backwards) -------------------------------------
       case TickReactorDestroyed:
-         server = SimGame::get()->getManager( SimGame::SERVER );
-         if( server != getManager() )
+         if( SimGame::get()->getManager( SimGame::SERVER ) != getManager() )
          {
             postTeamAdjustedChatMessage( IDCV_REACTOR_DESTROYED, 0 );
             return true;
@@ -2236,7 +2256,7 @@ bool Vehicle::updateArtilleryState( SSVehicleTickEvent *ev )
                vehicleStateFlags |= SS_VEHICLE_STATE_COMPONENT_GONE;
 
             esDamageRecord.destroyedVec.clear();
-            ( &esDamageRecord )->apply( entry, 0, 9.999999848243207e+30f, 0, 1 );
+            esDamageRecord.applyAmount( entry, 9.999999848243207e+30f );
             areaRunPartDestructionWalk( 0 );
          }
          break;
@@ -2352,6 +2372,23 @@ bool Vehicle::updateArtilleryState( SSVehicleTickEvent *ev )
          resetPartsAndSubsystems();
          break;
 
+#if STARSIEGE_VERSION >= 1004
+      //--- 25 (1.004) -----------------------------------------------------------------------
+      case TickKickCheater:
+         {
+         Net::CSDelegate *delegate = (Net::CSDelegate *) getManager()->findObject( SimCSDelegateId );
+         PlayerRep *rep = PlayerManager::get( getManager() )->findEntryByVehicle( this );
+         if( delegate && rep )
+         {
+            delegate->kick( rep->id, SimTagDictionary::getString( IDSTR_ADN_KICK_CHEATER ) );
+            Console->printf( "cheater kicked, vehicle definition id=%i (%s)",
+                             vehicleDefinition->definitionId,
+                             SimTagDictionary::getString( vehicleDefinition->displayNameTag ) );
+         }
+         }
+         break;
+#endif
+
       default:
          return false;
    }
@@ -2443,6 +2480,13 @@ bool Vehicle::checkTriggerVolumes( SSTriggerVolumeEvent *ev )
          }
       }
    return true;
+}
+
+// The manager is an inline parameter here: the callers keep it in a frame home or a register for the
+// findObject call (handleInGameCommand's ignore toggle, postTeamAdjustedChatMessage's tail).
+inline ChatScheduler *ChatScheduler::find( SimManager *manager )
+{
+   return static_cast<ChatScheduler *>( manager->findObject( ChatSchedulerId ) );
 }
 
 //@WRITTEN 0x0046cc8c Vehicle::handleInGameCommand
@@ -2937,6 +2981,23 @@ bool Vehicle::handleInGameCommand( const SimActionEvent *ev )
             postTeamAdjustedChatMessage( IDCV_TDIFF_OFF, 0 );
          break;
          }
+
+#if STARSIEGE_VERSION >= 1004
+      // 1.004: "Ignore target chat on/off": the tracked target's player is added to or taken off
+      // the chat scheduler's ignore list. No record flag.
+      case IDACTION_IGNORE_TOGGLE:
+         {
+         if( trackedTarget == 0 )
+            break;
+         Vehicle *target = dynamic_cast<Vehicle *>( trackedTarget );
+         if( target == 0 )
+            break;
+         SimObjectId player = target->ownerClientId;
+         ChatScheduler *chat = ChatScheduler::find( getManager() );
+         chat->ignorePlayer( player, !chat->isIgnored( player ) );
+         break;
+         }
+#endif
 
       // Every unhandled id returns false without visiting the record tail.
       default:
@@ -4504,7 +4565,11 @@ Int32 Vehicle::resolveCurrentTargetId()
          if( o->getType() & SS_PD_VEHICLE_LIKE_TYPES )
          {
             UInt8 a = (UInt8) ( (Vehicle *) o )->team;
-            if( !maskTeamsAllied( a, (UInt8) team ) )
+            if( !maskTeamsAllied( a, (UInt8) team )
+#if STARSIEGE_VERSION >= 1004
+                || ssCreditAlliedAttacker
+#endif
+              )
                result = lastAttackerId;
          }
          else
@@ -5273,7 +5338,12 @@ bool Vehicle::applyAreaDamageAndImpulse( SimDamageEvent *ev )
             if( gCampaignRoster.saveGameLoaded == 0 )
                {
                // Multiplayer.  $server::TeamDamage overrides the scaling wholly.
+#if STARSIEGE_VERSION >= 1004
+               // 1.004: team damage is off unless the server sets it.
+               if( !Console->getBoolVariable( "$server::TeamDamage", false ) )
+#else
                if( !Console->getBoolVariable( "$server::TeamDamage", true ) )
+#endif
                   ev->damageValue = SS_AREA_FF_MULTIPLAYER * ev->damageValue;
                }
             else
@@ -5441,9 +5511,7 @@ bool Vehicle::applyAreaDamageAndImpulse( SimDamageEvent *ev )
          // The second call of the same virtual.  Its second argument is a vehicle member --
          // a record, where the Internal arm's was an entry.  The shuffle here is one `xchg` and
          // so the call lands with the entry table as receiver, that member second and 0 last.
-         Damage::Component *record = regionRecord;
-         float amount = regionHp;
-         ( &esDamageRecord )->apply( record, 0, amount, 0, 1 );
+         esDamageRecord.applyAmount( regionRecord, regionHp );
          changed = true;
 
          setMaskBits( NetMaskDamageState );
@@ -7109,12 +7177,6 @@ void Vehicle::announceSubsystemFailure()
 //             (findObject( 0x287 ) -> updateChatRecipientList).
 // The tree's ChatScheduler owns the original receiver and its registered id.
 //---------------------------------------------------------------------------------------------
-// The manager is an inline parameter here: the original tail keeps it in a register for the findObject call.
-static inline ChatScheduler *findChatScheduler( SimManager *manager )
-{
-   return static_cast<ChatScheduler *>( manager->findObject( ChatSchedulerId ) );
-}
-
 //@WRITTEN 0x00476388 Vehicle::postTeamAdjustedChatMessage
 void Vehicle::postTeamAdjustedChatMessage( Int32 tag, Int32 textArg )
 {
@@ -7141,7 +7203,13 @@ void Vehicle::postTeamAdjustedChatMessage( Int32 tag, Int32 textArg )
    // The original pool holds a second empty string here that no code refers to; an unused local keeps the pool in the original's order.
    const char *unusedEmpty = "";
    ChatEvent ev;
+#if STARSIEGE_VERSION >= 1004
+   // 1.004: the line is addressed from and to the manager, not the vehicle.
+   ev.recipient = getManager()->getId();
+   ev.senderId = getManager()->getId();
+#else
    ev.recipient = ev.senderId = getId();
+#endif
    ev.senderTeamMask = (UInt8) team;
    ev.channelId = IDCH_COMPUTER;
    if( text )
@@ -7149,7 +7217,7 @@ void Vehicle::postTeamAdjustedChatMessage( Int32 tag, Int32 textArg )
    else
       ev.text[ 0 ] = 0;
    ev.messageReference = tag;
-   ChatScheduler *recipients = findChatScheduler( getManager() );
+   ChatScheduler *recipients = ChatScheduler::find( getManager() );
    if( recipients )
       recipients->scheduleChatEvent( &ev );
 }
@@ -7656,297 +7724,10 @@ bool Vehicle::terrainNormalAt( const Point3F *pos, Point3F *outNormal )
 }
 
 
-static inline bool packScanBit( const UInt8 *v ) { return ( v[ 0x5d2 ] & 0x01 ) != 0; }   // bit 0x10000
-
-static inline Int32 packQ16Angle( float angle )
-{
-   float u = (float) ( ( angle + M_PI ) * ( 1.0L / ( 2.0L * M_PI ) ) );
-   return (Int32) ( ( u > 1.0f ? u - (float) ( (Int32) u )
-                              : u < -1.0f ? u - (float) ( (Int32) u - 1 ) : u ) * 65534.0f + 0.5f );
-}
-
-// Vehicle::packVehicleState (a virtual; Herc and Flyer override it and call this first).
-//@WRITTEN 0x0047780c Vehicle::packVehicleState
-void Vehicle::packVehicleState( BitStream *bs )
-{
-   Vehicle *const co = this;
-   bs->writeFlag( co->commandFlags.test( 0x20 ) );
-   bs->writeFlag( co->commandFlags.test( SS_VEHICLE_COMMAND_CLOAK_REQUESTED ) );
-   bs->writeFlag( co->commandFlags.test( SS_VEHICLE_COMMAND_REACTOR_REQUESTED ) );
-   bs->writeFlag( co->commandFlags.test( 0x2000 ) );
-   bs->writeFlag( co->commandFlags.test( 0x4000 ) );
-   bs->writeFlag( co->commandFlags.test( SS_VEHICLE_COMMAND_SHIELD_CAPACITOR_ON ) );
-   bs->writeFlag( co->commandFlags.test( SS_VEHICLE_COMMAND_CAPACITOR_ON ) );
-   bs->writeFlag( co->commandFlags.test( SS_VEHICLE_COMMAND_TURBINE_BOOST_ON ) );
-   bs->writeFlag( co->commandFlags.test( SS_VEHICLE_COMMAND_NAV_MARKER_REQUEST ) );
-   // the sensor's mode == 0 -- Sensor::getMode.
-   bs->writeFlag( co->sensorRecord.getMode() == 0 );
-   bs->writeFlag( ssEcmEnabledAndPositive( &co->ecmRecord ) );
-   bs->writeFlag( ssThermalEnabledAndPositive( &co->thermalRecord ) );
-   bs->writeFlag( co->commandFlags.test( 0x8000 ) );
-   // the scan-armed state bit AND the current time is past a deadline member.
-   bs->writeFlag( ( co->commandFlags.test( SS_VEHICLE_COMMAND_LOCK_WARNING_TONE ) && (float) co->getManager()->getCurrentTime() > co->missileLockDeadline )
-                  );
-   // five one-shots cleared once sent, in this order.
-   co->commandFlags.clear( SS_VEHICLE_COMMAND_SHIELD_CAPACITOR_ON );
-   co->commandFlags.clear( SS_VEHICLE_COMMAND_CAPACITOR_ON );
-   co->commandFlags.clear( 0x8000 );
-   co->commandFlags.clear( SS_VEHICLE_COMMAND_NAV_MARKER_REQUEST );
-   co->commandFlags.clear( SS_VEHICLE_COMMAND_TURBINE_BOOST_ON );
-
-   // the one-shot pair, two raw dwords through the stream's write.
-   bs->writeFlag( co->navMarkerPending );
-   if( co->navMarkerPending )
-   {
-      float w0 = co->navMarkerAt.x;
-      bs->write( 4, &w0 );
-      float w1 = co->navMarkerAt.y;
-      bs->write( 4, &w1 );
-   }
-   co->navMarkerPending = false;
-
-   // the weapon array's fire-mask byte != 0, read before the pack clears it.
-   const bool commandPending = co->weaponArray->fireRequestMask != 0;
-   // recording && the fire mask -> sendWeaponGroupSelection.
-   if( co->demoRecordingActive && co->weaponArray->fireRequestMask )
-      co->sendWeaponGroupSelection();
-   co->weaponArray->packAndClearPendingCommand( bs );
-
-   // the target delta (ssPscWriteTargetDelta, inline here as in the original body).
-   if( bs->writeFlag( co->trackedTarget != co->quantState.sentTarget || commandPending ) )
-   {
-      co->quantState.sentTarget = co->trackedTarget;
-      if( bs->writeFlag( co->trackedTarget != 0 ) )
-      {
-         Int32 netIndex = static_cast<SimNetObject *>( co->trackedTarget )->getNetIndex();
-         bs->writeInt( netIndex, 10 );
-      }
-   }
-
-   // axis A = Q6( getAndResetElapsed( the axis timer ) * the axis rate ), the
-   // (x + 1) * 0.5 stored to a float before the * 62 + 0.5.
-   {
-      float u = ( ssAxisSample( co->controlAxes[ 1 ] ) * co->throttleScale + 1.0f ) * 0.5f;
-      Int32 code = (Int32) ( u * 62.0f + 0.5f );
-      bs->writeInt( code, 6 );
-   }
-   // heading = computeHeadingFromVector( &publishedTransform ), Q16.
-   bs->writeInt( packQ16Angle( computeHeadingFromVector( &co->publishedTransform ) ), 16 );
-   // pitch = the aim pitch, Q16.
-   {
-      float u = (float) ( ( co->aVelocity.z + M_PI ) * ( 1.0L / ( 2.0L * M_PI ) ) );
-      bs->writeInt( (Int32) ( ( u > 1.0f ? u - (float) ( (Int32) u )
-                                         : u < -1.0f ? u - (float) ( (Int32) u - 1 ) : u ) * 65534.0f + 0.5f ), 16 );
-   }
-   // axis B = Q6( the sent steer value ).
-   bs->writeInt( (Int32) ( ( ( 1.0f + co->steerCommand ) * 0.5f ) * 62.0f + 0.5f ), 6 );
-   // the shield record's flag bytes, bits1 4 and bits2 5, both calls.
-   {
-      SSPvsFlagBuf buf;
-      co->shieldRecord.packSubsystemStateFlags( &buf, 4, 0, 5 );
-      buf.packSubsystemStateFlags( bs, 4, 0, 5 );
-   }
-}
-
-// Callees of Vehicle::unpackVehicleState placed elsewhere, spelled as their definitions spell them.
-class TimedTransition;
-class  ESNavMarker;
-extern void  esPlaceNavMarker( Vehicle *vehicle, bool attachToSet, bool useGivenZ, Point2F at );
-extern const char * __cdecl callVehicleScript( SimObject *obj, Int32 argc, char **fn, ... );
-
-static inline bool subsysOn( SSTurbineBoostRecord *rec )
-{
-   return rec->turbineBoostLevelOverDef() > 0.5f && rec->damageEntry->queued == 0;
-}
-
-// Vehicle::unpackVehicleState -- the server's reader of packVehicleState
-// in the original order.  The target arm reads the ghost manager as the original does:
-// ownerPsc -> its stream -> the stream's GhostManager.
-// The constants are 0.5f, 1/62, 2.0f, 1.0f, 1/65534, 2pi and pi.
-//@WRITTEN 0x00477cbc Vehicle::unpackVehicleState
-void Vehicle::unpackVehicleState( BitStream *bs )
-{
-   // the fourteen flags of packVehicleState, into the received bits.
-   commandFlags.set( 0x20, bs->readFlag() );
-   commandFlags.set( SS_VEHICLE_COMMAND_CLOAK_REQUESTED, bs->readFlag() );
-   commandFlags.set( SS_VEHICLE_COMMAND_REACTOR_REQUESTED, bs->readFlag() );
-   vehicleStateFlags.set( SS_VEHICLE_STATE_AIM_DRIVEN, bs->readFlag() );
-   vehicleStateFlags.set( SS_VEHICLE_STATE_SELECTION_TRACKED, bs->readFlag() );
-   commandFlags.set( SS_VEHICLE_COMMAND_SHIELD_CAPACITOR_ON, bs->readFlag() );
-   commandFlags.set( SS_VEHICLE_COMMAND_CAPACITOR_ON, bs->readFlag() );
-   commandFlags.set( SS_VEHICLE_COMMAND_TURBINE_BOOST_ON, bs->readFlag() );
-   commandFlags.set( SS_VEHICLE_COMMAND_NAV_MARKER_REQUEST, bs->readFlag() );
-   commandFlags.set( 0x40000, bs->readFlag() );
-   ecmRecord.setEcmEnabledState( bs->readFlag(), &reactorState );
-   thermalRecord.setThermalEnabledState( bs->readFlag(), &reactorState );
-   commandFlags.set( 0x8000, bs->readFlag() );
-   const bool scan = bs->readFlag();
-
-   // the one-shot pair, two raw dwords through the stream's read.
-   navMarkerPending = bs->readFlag();
-   if( navMarkerPending )
-   {
-      bs->read( &navMarkerAt.x );
-      bs->read( &navMarkerAt.y );
-   }
-
-   // one status bit against another -> latch, script.
-   if( commandFlags.test( 0x40000 ) != statusFlags.test( 0x800 ) )
-   {
-      statusFlags.set( 0x800, commandFlags.test( 0x40000 ) );
-      if( gCampaignRoster.saveGameLoaded != 0 )
-         callVehicleScript( this, 3, &scriptOnAction, "UseActiveRadar",
-                              commandFlags.test( 0x40000 ) ? "true" : "false" );
-   }
-
-   // the two subsystem status recomputes.
-   if( commandFlags.test( SS_VEHICLE_COMMAND_SHIELD_CAPACITOR_ON ) && shieldCapacitorRecord.typeRow != 0 )
-      computeSecondarySubsystemStatus();
-   if( commandFlags.test( SS_VEHICLE_COMMAND_CAPACITOR_ON ) && capacitorRecord.typeRow != 0 )
-      computeSubsystemStatusCode();
-
-   // the turbine-boost subsystem.
-   if( commandFlags.test( SS_VEHICLE_COMMAND_TURBINE_BOOST_ON ) && turbineBoostRecord.typeRow != 0 )
-   {
-      if( subsysOn( &turbineBoostRecord ) )
-         turbineBoostRecord.setActiveGuarded( true );
-      else
-         createGhostRefRecord( ( mountState.mountedTypeBytes[ 2 ] & 0x01 ) != 0 ? 0xf : 0x10 );
-   }
-
-   if( turbineBoostRecord.boostActive )
-   {
-      commandFlags.set( SS_VEHICLE_COMMAND_REACTOR_REQUESTED, true );
-      commandFlags.set( 0x20, false );                         // the operator form: its own frame slot for the receiver
-   }
-
-   // the cloak state, against the cloak status bit.
-   const bool cloak = commandFlags.test( SS_VEHICLE_COMMAND_CLOAK_REQUESTED ) && ( mountState.mountedTypeBytes[ 0 ] & 0x40 ) != 0
-                   && !cloakRecord.isDisabled();
-   if( (bool) statusFlags.test( SS_VEHICLE_STATUS_CLOAKED ) != cloak )            // both sides normalised to bool, compared as bytes
-   {
-      if( gCampaignRoster.saveGameLoaded != 0 )
-         callVehicleScript( this, 3, &scriptOnAction, "Cloak",
-                              cloak ? "true" : "false" );
-      setEffectFlagAndPlay( cloak );
-   }
-
-   // the fire request, into the WeaponArray.
-   weaponArray->readStateBitsAndFlag( bs );
-
-   // the target arm (ssPscReadTargetArm / ssPscApplyTargetArm above).
-   if( bs->readFlag() )
-   {
-      if( bs->readFlag() )
-      {
-         const Int32 id = bs->readInt( 10 );
-         SimNetObject *const t = ownerPsc->getOwner()->getGhostManager()->resolveGhostParent( id );
-         if( t == 0 || t->isRemoved() )
-            setTrackedTarget( 0 );
-         else
-            setTrackedTarget( (SimObject *) t );
-      }
-      else
-         setTrackedTarget( 0 );
-   }
-
-   // axis A -> a quarter-second transition, then the throttle command.
-   const Int32 q = bs->readInt( 6 );
-   controlAxes[ 1 ]->start( (float) ( (long double) q * ( 1.0L / 62.0L ) * 2.0f - 1.0f ),
-                           0.25f );
-   TimedTransition *const a = controlAxes[ 1 ];
-   throttleCommand = ssAxisSample( a ) * a->sampleScale;
-
-   // heading, pitch, axis B -- all three read before any is applied.
-   float heading;
-   Int32 hq = bs->readInt( 16 );
-   heading = (float) ( (double) ( (long double) hq * ( 1.0L / 65534.0L ) ) * SS_TWO_PI - M_PI );
-   float pitch;
-   Int32 pq = bs->readInt( 16 );
-   pitch = (float) ( (double) ( (long double) pq * ( 1.0L / 65534.0L ) ) * SS_TWO_PI - M_PI );
-   float axisB;
-   Int32 bq = bs->readInt( 6 );
-   axisB = (float) ( (long double) bq * ( 1.0L / 62.0L ) * 2.0f - 1.0f );
-
-   // applied only when the task owner has no hold field (it is
-   // dereferenced unconditionally: the server allocates it for every vehicle).
-   // taskHeld: kept as a named bool, as the r300t reading had it
-   if( !taskController->hasTask() )
-   {
-      setPosition( TMat3F( EulerF( 0.0f, 0.0f, heading ), publishedTransform.p ), true );          // the by-value matrix is the argument: makeMatrix, flags |= 2, SimMovement::setPosition
-      aVelocity.z = pitch;
-      steerCommand = axisB;
-      steerCommandRate = 0.0f;
-   }
-
-   // the shield record's flag bytes, bits1 4 and bits2 5.
-   {
-      SSPvsFlagBuf buf;
-      buf.unpackSubsystemStateFlags( bs, 4, 0, 5 );
-      if( buf.b[ 2 ] != 0 || buf.b[ 3 ] != 0 || buf.b[ 0 ] != shieldRecord.enabled )
-         setMaskBits( NetMaskShield );
-      shieldRecord.applySubsystemStateFlags( &buf, 4, 0, 5 );
-   }
-
-   // the reactor bit against its latch.
-   if( commandFlags.test( SS_VEHICLE_COMMAND_REACTOR_REQUESTED ) != statusFlags.test( 0x40 ) )
-   {
-      setMaskBits( NetMaskReactorCharge );
-      if( !commandFlags.test( SS_VEHICLE_COMMAND_REACTOR_REQUESTED ) )
-      {
-         vehicleStateFlags.set( 0x8, statusFlags.test( 0x10 ) );
-         statusFlags.set( 0x10 );
-      }
-      else
-         statusFlags.set( 0x10, vehicleStateFlags.test( 0x8 ) );
-   }
-   else if( commandFlags.test( SS_VEHICLE_COMMAND_REACTOR_REQUESTED )
-            && commandFlags.test( 0x20 ) != statusFlags.test( 0x10 ) )
-   {
-      setMaskBits( NetMaskReactorCharge );
-      statusFlags.set( 0x10, commandFlags.test( 0x20 ) );
-   }
-   setReactorLatch( commandFlags.test( SS_VEHICLE_COMMAND_REACTOR_REQUESTED ) );
-
-   // a ScanEvent (0x469) at the tracked target.
-   if( commandFlags.test( 0x8000 ) && trackedTarget != 0 )
-   {
-      // The manager, the source and the tracked target are all read before the event is allocated and
-      // kept across the allocation, then the event is posted to the target's id
-      // (address.set( id ), then the manager's postCurrentEvent( event )).
-      ScanEvent::post( getManager(), this, trackedTarget );   // address.set(id) then
-   }
-
-   // the nav marker at the received coordinates.
-   if( commandFlags.test( SS_VEHICLE_COMMAND_NAV_MARKER_REQUEST ) )
-   {
-      esPlaceNavMarker( this,
-                        true,
-                        !navMarkerPending,
-                        navMarkerAt );
-      navMarkerPending = false;
-   }
-
-   // the scan flag against its state bit -> latch and script.
-   {
-      const bool was = commandFlags.test( SS_VEHICLE_COMMAND_LOCK_WARNING_TONE );
-      if( ( ( scan && !was ) || ( !scan && was ) )
-          && ( !scan || ( scan && trackedTarget != 0 ) ) )
-      {
-         commandFlags.set( SS_VEHICLE_COMMAND_LOCK_WARNING_TONE, scan );
-         if( scan )
-         {
-            char idText[ 8 ];                                // after the set's bool temporary
-            itoa( trackedTarget->getId(), idText, 10 );
-            callVehicleScript( this, 3, &scriptOnSpot, idString,
-                                 idText );
-         }
-         else
-            callVehicleScript( this, 3, &scriptOnSpot, idString,
-                                 "" );
-      }
-   }
-}
+// Vehicle::packVehicleState and Vehicle::unpackVehicleState: 1.004 has them in the vehicle net module.
+#if STARSIEGE_VERSION < 1004
+#include "ssVehicleState.inl"
+#endif
 
 
 enum ClientMessageKind
@@ -8445,7 +8226,7 @@ void Vehicle::lookupVehicleScript( const char *fn, const char *name, char **resu
 // the end, so while the global is set every call rebuilds.
 //
 // The name is read once, before the loop, from the object -- so a fnLookup that renamed the object
-// mid-list would not be seen by the remaining twelve.  The 1.11 engine's SimTrigger::fnResolve does
+// mid-list would not be seen by the remaining twelve.  Tribes' SimTrigger::fnResolve does
 // the same thing (`const char *name = getName();` above its six calls).
 //
 //@WRITTEN 0x00479a98 ssResolveVehicleScriptNames
@@ -8505,7 +8286,7 @@ void Vehicle::resolveScriptNames()
 //
 // It is tested before fnResolve, so a client does not even rebuild its name table here.
 //
-// The 1.11 engine's SimTrigger::callScript tests `netFlags.test(SimNetObject::Ghostable)` between the server
+// Tribes' SimTrigger::callScript tests `netFlags.test(SimNetObject::Ghostable)` between the server
 // guard and fnResolve and returns NULL for a ghost.  The original code has no such test.
 //
 // This is SimTrigger::callScript without the Ghostable test: the manager's own isServer(), va_start taken before

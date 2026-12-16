@@ -24,6 +24,9 @@
 #include <editCamera.h>
 #include <simCameraSpline.h>
 #include <simCameraFly.h>
+#if STARSIEGE_VERSION >= 1004
+#include <chatScheduler.h>
+#endif
 
 
 class Vehicle;
@@ -65,6 +68,13 @@ static inline bool acPlayerLive( Vehicle *v )
 }
 
 bool ActionCoordinator::consoleEnabled;
+
+#if STARSIEGE_VERSION >= 1004
+inline ChatScheduler *ChatScheduler::find( SimManager *manager )
+{
+   return static_cast<ChatScheduler *>( manager->findObject( ChatSchedulerId ) );
+}
+#endif
 
 //@WRITTEN 0x0045a50c findHudObject
 ActionCoordinator *findHudObject( SimManager *manager )
@@ -660,6 +670,17 @@ bool ActionCoordinator::dispatchGameUiCommand( const SimEvent *event )
             break;
          Console->evaluatef( "QuickChat%i();", (int) ( (const SimActionEvent *) event )->fValue );
          break;
+
+#if STARSIEGE_VERSION >= 1004
+      //------------------------------------------------------------------ FLUSH_CHAT 500223
+      case IDACTION_FLUSH_CHAT:
+      {
+         ChatScheduler *chat = ChatScheduler::find( manager );
+         if( chat )
+            chat->stopChannelSounds();
+         break;
+      }
+#endif
 
       default:
          return false;

@@ -271,6 +271,7 @@ class Resolver:
         self.starts = starts or []                # the original's function starts, when a list of them is configured
         self.order = order                        # scan.LinkOrder: what the link links, in its order (a whole scan)
         self.unused = []                          # the units set aside as UNUSED (`_unused`)
+        self.kept = None                          # virtual segment name -> the copy the link lays out (`_linked_reach`)
         self.image = image
         self.units = units
         self.votes = defaultdict(Counter)        # symbol key -> Counter(va)
@@ -477,6 +478,7 @@ class Resolver:
             for s in o.sections:
                 if s.virtual and s.name not in defs:
                     defs[s.name] = s
+        self.kept = defs
         reached, stack = set(), []
 
         def visit(t):
@@ -554,7 +556,9 @@ class Resolver:
     def _order_neighbours(self, pending):
         """A module of one code segment and no template instances, none of whose functions is placed, sits
         where the link puts it: after the module before it in link.order, or before the one after it, at
-        the alignment its segment asks for (1, 2, 4 or 16 here).  Of those addresses the one where all its
+        the alignment its segment asks for (the object's SEGDEF; trying 1, 2, 4 and 16 alike left CVTFAK.C
+        and CVTFAKW.C, two identical modules in a row, with two places each in 1.004, where ATOL.C ends on
+        an odd address).  Of those addresses the one where all its
         functions' bytes and relocation sites are the original's is its, when there is one.  The runtime's
         smallest members have no run long enough to search for (CVTFAK.C: two 12-byte functions, `push`
         the message, `call __ErrorExit`; TZDATA.C, _tzset.ASM) and nothing refers to them from code."""
@@ -590,12 +594,13 @@ class Resolver:
                 if start(m) is not None or any(u.size < 4 for u in us):
                     continue
                 fw, bw = set(), set()
+                al = us[0].sec.align
                 if i and ordered[i - 1][0] == pos - 1 and start(ordered[i - 1]) is not None:
                     end = start(ordered[i - 1]) + ordered[i - 1][3]
-                    fw = {(end + a - 1) & ~(a - 1) for a in (1, 2, 4, 16)}
+                    fw = {(end + al - 1) & ~(al - 1)}
                 if i + 1 < len(ordered) and ordered[i + 1][0] == pos + 1 and start(ordered[i + 1]) is not None:
                     nxt = start(ordered[i + 1])
-                    bw = {nxt - size - k for k in range(16)}
+                    bw = {nxt - size - k for k in range(16) if not (nxt - size - k) % al}
                 # both neighbours placed: where both put it (two identical modules in a row, CVTFAK.C and
                 # CVTFAKW.C, fit the room twice over from one side)
                 cands = (fw & bw) if fw and bw else (fw | bw)
@@ -1596,7 +1601,18 @@ def _class_of(name):
     return "::".join(parts[:-1]) if len(parts) > 1 and "%" not in name[:name.index("$")] else None
 
 
-_MARK = re.compile(r"//\s*@\w*\s+0x([0-9a-fA-F]{8})\b")
+_MARK = re.compile(r"//\s*@(?!\d+\s)\w*\s+0x([0-9a-fA-F]{8})\b")
+MARK_TAG = ""             # the build whose markers count: "" the default build's `//@ 0xVA`, "1004" `//@1004 0xVA`
+
+
+def mark_for(build):
+    """Choose whose address markers count (Config does, from the build in use).  A marker states an address
+    in ONE original: `//@ 0xVA` (and `//@WRITTEN 0xVA`) the default build's, `//@1004 0xVA` build 1004's.  A
+    function may carry one of each, on lines of their own; the other builds' are skipped."""
+    global _MARK, MARK_TAG
+    MARK_TAG = build or ""
+    _MARK = re.compile((r"//\s*@%s\s+0x([0-9a-fA-F]{8})\b" % re.escape(build)) if build
+                       else r"//\s*@(?!\d+\s)\w*\s+0x([0-9a-fA-F]{8})\b")
 _files = {}
 
 
@@ -1617,19 +1633,55 @@ def _file_lines(path):
 
 
 _pins = {}
-_PIN = re.compile(r"\s*#\s*line\s+(\d+)\s*$")
+DEFINES = {}          # the active build's -D macros (config sets it): which `#if` branch a pin sits in
+_PIN = re.compile(r"\s*#\s*line\s+(\d+)\s*(?://.*|/\*.*\*/\s*)?$")
+_COND = re.compile(r"\s*#\s*(ifdef|ifndef|if|elif|else|endif)\b(.*)")
+_CMP = re.compile(r"\s*(\w+)\s*(>=|<=|==|!=|>|<)\s*(\d+)\s*(?://.*|/\*.*\*/\s*)?$")
+_OPS = {">=": lambda a, b: a >= b, "<=": lambda a, b: a <= b, "==": lambda a, b: a == b,
+        "!=": lambda a, b: a != b, ">": lambda a, b: a > b, "<": lambda a, b: a < b}
+
+
+def _branch(kind, expr):
+    """Whether the compiler reads the branch a conditional opens: True, False, or None when the
+    condition is not one of the build's own macros compared with a number (then it counts as read)."""
+    if kind == "if":
+        m = _CMP.match(expr)
+        if m and (m.group(1) in DEFINES or m.group(1) == "STARSIEGE_VERSION"):
+            try:
+                have = int(DEFINES.get(m.group(1), 0))          # an undefined macro reads as 0
+            except ValueError:
+                return None
+            return _OPS[m.group(2)](have, int(m.group(3)))
+    return None
+
+
+def _live_pins(text):
+    """The file's `#line N` pins the active build compiles: (physical index of the line after, N)."""
+    segs, stack = [], []
+    for n, t in enumerate(text):
+        c = _COND.match(t)
+        if c:
+            kind = c.group(1)
+            if kind in ("if", "ifdef", "ifndef"):
+                stack.append(_branch(kind, c.group(2)))
+            elif kind == "elif" and stack:
+                stack[-1] = None
+            elif kind == "else" and stack:
+                stack[-1] = None if stack[-1] is None else not stack[-1]
+            elif kind == "endif" and stack:
+                stack.pop()
+            continue
+        m = _PIN.match(t)
+        if m and False not in stack:
+            segs.append((n + 1, int(m.group(1))))     # (first physical index after the pin, its stated number - 1 based)
+    return segs
 
 
 def _physical(path, line):
     """The line of the file a compiler line number means.  `#line N` (used to pin __LINE__ in an
     assert) makes the two differ for everything below it."""
     if path not in _pins:
-        text, segs = _file_lines(path) or [], []
-        for n, t in enumerate(text):
-            m = _PIN.match(t)
-            if m:
-                segs.append((n + 1, int(m.group(1))))     # (first physical index after the pin, its stated number - 1 based)
-        _pins[path] = segs
+        _pins[path] = _live_pins(_file_lines(path) or [])
     segs = _pins[path]
     if not segs:
         return line

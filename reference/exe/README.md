@@ -1,7 +1,8 @@
 # Every released Starsiege.exe
 
 `Starsiege_1003_ssp.exe` is the target: the executable `ssm` and the CI build are measured against
-(sha256 `7dde1c9c...c185b`). The others are kept to say what that target is and to check it.
+(sha256 `7dde1c9c...c185b`). `Starsiege_1004_ssp.exe` is the second target, `bin/ssm --build 1004`'s
+(sha256 `59f6d94e...2e37`). The others are kept to say what the targets are and to check them.
 
 | file | version | built | sha256 | how it was obtained |
 |---|---|---|---|---|
@@ -28,16 +29,19 @@ OpenGL entry points the game looks up, Dynamix's `wglGetDefaultProcAddress` writ
 Both builds come from the same sources. `src/engine/Dgfx/code/glLoader.cpp` selects the name in its
 `wgl` name table: the edited one by default, Dynamix's with `-DSTARSIEGE_DYNAMIX` for that file
 (the ssm config's `file_flags`), with that config's `exe` set to `Starsiege_1003_dynamix.exe`.
-`python3 scripts/ssm_config.py ssp|dynamix --bc DIR --wine-template DIR` writes either config. Each
-build is then identical to its own original, and since only that file's flags differ, the two share
-every other object. The table's second copy is not in the source: it is in
+`python3 scripts/ssm_config.py ssp|dynamix --bc DIR --wine-template DIR` writes either config, with
+the 1.004 original of the same variant as its `builds` entry's `exe` (`bin/ssm --build 1004`). Each
+build is then identical to its own original, 1.003 and 1.004 alike, and since only that file's flags
+differ, the two variants share every other object. The table's second copy is not in the source: it is in
 `p_scane.asm`'s `_DATA` that no record writes, where ilink32 left a copy of an earlier buffer. The
 link stamp sets those bytes from the configured original, so it follows the choice of `exe`.
 
 ## Checking
 
-    python3 reference/exe/verify.py [--target ssp|dynamix] [BUILT.exe]
+    python3 reference/exe/verify.py [--version 1003|1004] [--target ssp|dynamix] [BUILT.exe]
 
 checks every hash, that each SSP file differs from Dynamix's only by that edit, and, given a built
-executable, that it is the target's 1.003 byte for byte. The CI workflow builds both variants and
-runs it on each linked image.
+executable, that it is the target's file of that version (1.003 unless `--version 1004`) byte for
+byte. The CI workflow (`.github/workflows/build.yml`) builds both variants of both releases, runs
+it on each of the four linked images and uploads each as the run's artifact
+`starsiege-<release>-<variant>`.

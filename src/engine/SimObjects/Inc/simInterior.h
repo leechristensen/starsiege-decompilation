@@ -90,6 +90,9 @@ class SimInterior: public SimContainer
 	void  updateBoundingBox();
 
    bool onAdd();
+#if STARSIEGE_VERSION >= 1004
+   void onRemove();
+#endif
    void inspectRead(Inspect*);
    void inspectWrite(Inspect*);
 

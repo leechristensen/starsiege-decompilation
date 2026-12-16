@@ -525,10 +525,8 @@ void CMDConsole::addCommand(int id,const char *name,CMDCallback* cb,int privileg
    gEvalState.frames[0]->addCommand(id, stringTable.insert(name), cb, privilegeLevel);
 }
 
-// No script-debugger bracket.  The file name is not interned and no
-// dbgStartFile / debugAdd walk / dbgEndFile runs; a NULL file name is replaced by the script text
-// itself before SetScanBuffer.  The statement walk calls execute through vtable slot +4
-// (StmtNode has no debugAdd virtual, as in the original).
+// The file name is not interned; a NULL file name is replaced by the script text itself before
+// SetScanBuffer.  The statement walk calls execute through vtable slot +4.
 //@WRITTEN 0x005e354c CMDConsole::evaluate
 const char *CMDConsole::evaluate(const char* string, bool echo, const char *fileName, int privilegeLevel)
 {

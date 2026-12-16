@@ -12,14 +12,14 @@ A byte-for-byte reimplementation of `Starsiege.exe` (Dynamix, 1999; Borland C++ 
 ## Status
 
 Every released `Starsiege.exe` is in `reference/exe/` (`reference/exe/README.md` says where each
-came from). As of 2026-12-12:
+came from). As of 2026-12-15:
 
 | version | executable | status |
 |---|---|---|
 | 1.003, Starsiege Players' edit (the target) | `Starsiege_1003_ssp.exe` | **identical**, byte for byte: 16,531 of 16,531 functions match; CI checks it |
 | 1.003, Dynamix | `Starsiege_1003_dynamix.exe` | **identical**, byte for byte: the same source with `-DSTARSIEGE_DYNAMIX`; CI checks it |
-| 1.004, Dynamix | `Starsiege_1004_dynamix.exe` | in progress, not yet in this repository: 16,428 functions match, 159 open, 91.7% of `.text`; not yet linked |
-| 1.004, Starsiege Players' edit | `Starsiege_1004_ssp.exe` | follows 1.004 Dynamix (the same 46-byte edit as 1.003's) |
+| 1.004, Starsiege Players' edit | `Starsiege_1004_ssp.exe` | **identical**, byte for byte: the same source with `-DSTARSIEGE_VERSION=1004` (`bin/ssm --build 1004`), 16,694 of 16,694 functions match; CI checks it |
+| 1.004, Dynamix | `Starsiege_1004_dynamix.exe` | **identical**, byte for byte: that build with `-DSTARSIEGE_DYNAMIX`; CI checks it |
 | 1.002, Dynamix | `Starsiege_1002_dynamix.exe` | not started |
 | 1.000, Dynamix (retail) | `Starsiege_1000_dynamix.exe` | not started |
 
@@ -30,6 +30,7 @@ With Docker, one command builds the game and checks it is the original:
     docker build --output out .
 
 `out/xrBStarsiege.exe` is the result. The build fails if it differs from the original by one byte.
+`--build-arg VERSION=1004` builds 1.004 instead, `--build-arg VARIANT=dynamix` Dynamix's own release.
 
 Without Docker, on Debian 12:
 
@@ -49,7 +50,8 @@ Then:
     bin/ssm link     # link the executable
     bin/ssm image    # compare it with the original; ends "file: identical"
 
-"Setup" below has the details.
+The same three with `bin/ssm --build 1004` build and check 1.004 ("The 1.004 build" below). "Setup"
+below has the details.
 
 ## Setup
 
@@ -63,8 +65,8 @@ Two ways: a container that has everything, or the same steps by hand on Linux.
     docker build --target tools -t ssm-tools .   # or only the environment, for the other commands:
     docker run --rm -it -v "$PWD":/src ssm-tools # then, inside: ssm-config, then bin/ssm scan ...
 
-`--build-arg VARIANT=dynamix` (or `ssm-config dynamix`) targets Dynamix's own 1.003 instead
-(`reference/exe/README.md`).
+`--build-arg VARIANT=dynamix` (or `ssm-config dynamix`) targets Dynamix's own release instead
+(`reference/exe/README.md`), `--build-arg VERSION=1004` (inside: `bin/ssm --build 1004 ...`) 1.004.
 
 **By hand** (Debian 12, as the container; other distributions: the same packages by their names):
 
@@ -94,7 +96,8 @@ Two ways: a container that has everything, or the same steps by hand on Linux.
        python3 scripts/ssm_config.py ssp --bc <tools>/BC5 --wine-template <wine-prefix>
        export SSM_CONFIG=$PWD/ssm.ssp.json
 
-   `dynamix` instead of `ssp` targets Dynamix's own 1.003. `tasm` defaults to `TASM` beside `bc`,
+   `dynamix` instead of `ssp` targets Dynamix's own releases; either config serves 1.003 and, with
+   `--build 1004`, 1.004. `tasm` defaults to `TASM` beside `bc`,
    which is where tribes-build-image has it. Or edit `ssm.json` itself: `bc`, `wine_template` and
    the two `libs` entries under `/path/to/BC5` (`exe` already names the target in `reference/exe/`;
    relative paths are taken from the config's directory), then run `python3 scripts/fetch_libs.py`
@@ -105,7 +108,7 @@ Two ways: a container that has everything, or the same steps by hand on Linux.
    commands below. A first `bin/ssm scan` that ends `0 open` says the tools are right.
 
 **The scratch directory.** ssm keeps its working files in `/dev/shm/ssm-<uid>/<checkout>`, a RAM
-disk, unless the config sets `work`. Each compile worker has a private wine prefix there with a
+disk, unless the config sets `work` (another build's are beside it: `<checkout>-1004`, `<work>-1004`). Each compile worker has a private wine prefix there with a
 wineserver that stays up between compiles (it exits ten minutes after the last; `bin/ssm stop` ends it
 at once), so starting bcc32 costs tens of milliseconds and a scan's hundreds of compiles run in
 parallel. The prefixes must be private: bcc32 fails silently when two compiles share
@@ -140,7 +143,7 @@ bcc32's message. To check without writing `state/` (after editing, before a comm
 **2. Link: `bin/ssm link`.** Links the objects the scan built (and the assembly sources, the prebuilt
 libraries and the resources) with ilink32, about 12 seconds. The lines to read:
 
-    link: 560 objects (...); ilink32 exit 0; PE written: /dev/shm/ssm-<uid>/<checkout>/link/xrBStarsiege.exe
+    link: 563 objects (...); ilink32 exit 0; PE written: /dev/shm/ssm-<uid>/<checkout>/link/xrBStarsiege.exe
     stamp: 293 fields, 40063 bytes set to the original's (41 time stamp, 252 uninitialised); ...
     unresolved externals: 0
     duplicate publics: 0 symbols in 0 groups of modules
@@ -177,6 +180,24 @@ them at once.
 After changing a source file the same three steps apply; `bin/ssm tu FILE` gives one file's verdicts
 in a second while you work.
 
+## The 1.004 build
+
+The same tree builds 1.004 (Aug 13 1999) byte for byte as well: Starsiege Players' edit of it,
+`reference/exe/Starsiege_1004_ssp.exe` (sha256 `59f6d94e...2e37`, 3,615,232 bytes). Every command
+takes `--build 1004` first (or `SSM_BUILD=1004` in the environment); the build compiles with
+`-DSTARSIEGE_VERSION=1004`, and what the studio changed between the releases is written under `#if
+STARSIEGE_VERSION >= 1004` (`rounds/build-1004.md`). Its state is `builds/1004/state/`, its link
+order `builds/1004/link.order`, its scratch its own:
+
+    bin/ssm --build 1004 scan --check      # functions: 16694 MATCH  0 REF  0 DIFF  0 LOST  0 EXTRA  (0 open)
+    bin/ssm --build 1004 link
+    bin/ssm --build 1004 image             # file: identical (3615232 bytes, sha256 59f6d94e38d3e8a98598bea2714aec06127aa253635613d1001dcd18a69b2e37)
+
+Without `--build` every command is the 1.003 build's, as above. A change must leave both as they are.
+Dynamix's own 1.004 (`Starsiege_1004_dynamix.exe`, sha256 `a77e83e2...52c1`) comes out byte for byte
+from the `dynamix` config (`scripts/ssm_config.py dynamix`), as its 1.003 does: each config names
+the variant's original of every release.
+
 ## Commands
 
     bin/ssm scan                       # build everything, verify, write state/  (~60 s cold, ~25 s warm)
@@ -189,6 +210,7 @@ in a second while you work.
     bin/ssm link [--out DIR]           # link the executable  (~12 s)
     bin/ssm image [EXE]                # the linked executable beside the original, every byte  (~45 s)
     bin/ssm stop                       # stop the background wineservers
+    bin/ssm --build 1004 CMD ...       # any command against the 1.004 build
 
 `reference/COMMANDS.md` lists every command and option (`try`, `live`, `alloc`, `similar`, `outline`,
 `move`, `sweep`, ...).
@@ -289,7 +311,7 @@ the next (`reference/BCC32-ALLOCATOR.md`, "The `after` key"). Workers do not add
       match.py       units, content search, the resolver (addresses and verdicts), source markers
       scan.py        parallel load + search over many objects
       bcc.py         compile driver: private RAM wine prefixes, object cache, the debug twin, precompiled headers
-                     for variants, lanes (SSM_LANE: concurrent searches in one checkout), the files compiled
+                     for variants, lanes (concurrent searches in one checkout: SSM_LANE, else claimed), the files compiled
                      after a predecessor in one run (`after`: chain, command)
       after.py       `ssm after FILE PRED`: a file judged alone and after a predecessor, the evidence rule
       asm.py         instruction diffs with references shown by name; layout-blind and per-arm comparison
@@ -322,8 +344,10 @@ the next (`reference/BCC32-ALLOCATOR.md`, "The `after` key"). Workers do not add
       imgdata.py     its data segments: what each module lays out, where the original has it, the accounts
       cli.py         the commands
       config.py      ssm.json
-    ssm.json       paths, include order, compiler flags, libraries, the files compiled after a predecessor (`after`)
+    ssm.json       paths, include order, compiler flags, libraries, the files compiled after a predecessor (`after`),
+                   the other builds of the same sources (`builds`)
     link.order     the original's module order for `ssm link` (`ssm link --derive-order` rewrites it from state/)
+    builds/1004/   the 1.004 build's own state/ and link.order (`ssm.json`'s `builds`; `bin/ssm --build 1004`)
     src/           the reimplementation (engine/, game/)
     state/         written by `ssm scan`; never edited by hand
       functions.tsv  address, status, size, module, symbol[, why EXTRA or what is known of a LOST one] -- one row per function, keyed by address
@@ -396,7 +420,10 @@ template instance sits inside a module, and what `ssm image` reports.
   unit is not placed and says nothing; the row has no address, module `-`, and its last column says
   where its bytes occur and who MATCHes there. Listed only when its bytes occur in the original.
   Not open work, not counted in the totals; `scripts/test_link.py` checks that no UNUSED segment is
-  in the link and that every segment the link lays out is judged.
+  in the link and that every segment the link lays out is judged. Of the copies of a virtual segment
+  the link does lay out, a whole scan's row is the verdict of the copy linked (the first definition
+  in link order, `Resolver.kept`), not the best of them: a library member's copy of an inline that
+  our source replaces can MATCH where the linked one does not (`HazeTriCache::emitFan`, 1.004).
 
 A whole scan judges what the link links: the sources' objects, the assembled and prebuilt objects
 `link.order` names (`stdlib.asm`, assembled when stale; `mipBlit.obj`, `m_trig.obj`, `types.obj`)

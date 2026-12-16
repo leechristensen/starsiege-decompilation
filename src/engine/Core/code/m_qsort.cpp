@@ -15,7 +15,7 @@ CRITICAL_SECTION criticalSection;
 
 }; // namespace {}
 
-void DLLAPI m_qsort(void *base, size_t nelem, size_t width, 
+void m_qsort(void *base, size_t nelem, size_t width,
    int (_USERENTRY *fcmp)(const void *, const void *))
 {
 	AssertFatal( base || nelem == 0,"m_qsort: Sorting null vector");

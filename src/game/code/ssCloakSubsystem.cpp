@@ -195,7 +195,7 @@ void SSVehicleCloakRecord::bindSubsystemDefinition( float totalMass,
    // NO derive.  The original routine returns here.
 }
 
-VectorPtr<SSCloakTypeRow*>         gSsCloakRows;
+VectorPtr<CloakDefinition*>         gSsCloakRows;
 
 //@WRITTEN 0x00410c50 SSVehicleCloakRecord::bindCloak
 void SSVehicleCloakRecord::bindCloak( Int32 key, Damage::Component *entry )
@@ -224,12 +224,12 @@ void SSVehicleCloakRecord::bindCloak( Int32 key, Damage::Component *entry )
 
 // the twin of findOrCreateBatteryTypeRow with a 0xc8-byte row.
 //@WRITTEN 0x00410d30 findOrCreateCloakTypeRow
-SSCloakTypeRow *findOrCreateCloakTypeRow( Int32 key )
+CloakDefinition *findOrCreateCloakTypeRow( Int32 key )
 {
    for( int i = 0; i < gSsCloakRows.size(); i++ )
       if( key == gSsCloakRows[ i ]->id )
          return gSsCloakRows[ i ];
-   SSCloakTypeRow *row = new SSCloakTypeRow;
+   CloakDefinition *row = new CloakDefinition;
    gSsCloakRows.push_back( row );
    return row;
 }

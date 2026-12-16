@@ -331,6 +331,19 @@ def test_scan_claims(cfg, out, exe, check):
         len(unused), sorted(unused & laid)[:3]))
     check(not (laid & {u.name for u in units if u.sec.virtual and u.is_code}) - virt,
           "every virtual code segment the link lays out is judged, none UNUSED")
+    # of a virtual segment's copies the row is the one the link lays out: a discarded copy that MATCHes (a
+    # library member our source replaces) must not hide the linked copy's verdict
+    from types import SimpleNamespace as NS
+    from ssm.cli import rows as scan_rows
+    kept = res["resolver"].kept or {}
+    off = [u.name for u in scan_rows(units, kept).values()
+           if u.sec.virtual and u.sec.name in kept and kept[u.sec.name] is not u.sec]
+    check(kept and not off, "each virtual segment's row is the copy the link lays out (%d names; %s)" % (len(kept), off[:3]))
+    s1, s2 = NS(virtual=True, name="@X@f$qv"), NS(virtual=True, name="@X@f$qv")
+    u1 = NS(is_code=True, sec=s1, key="@X@f$qv", status=match.DIFF, obj=NS(exact=True))
+    u2 = NS(is_code=True, sec=s2, key="@X@f$qv", status=match.MATCH, obj=NS(exact=None))
+    check(scan_rows([u1, u2], {"@X@f$qv": s1})["@X@f$qv"] is u1 and scan_rows([u1, u2])["@X@f$qv"] is u2,
+          "a discarded copy's MATCH does not stand for the linked copy's DIFF")
     for name in ("@%Vector$t10MountPoint%@increment$qqrv", "@%Resource$t15TS@MaterialList%@unlock$qqri"):
         check(name in unused and name not in laid, "%s: UNUSED, and not in the link" % name)
     for name, va in (("@SimGame@3$vsn", 0x0059dcfc), ("@TedPlugin@3$vsn", 0x0066d448), ("__ftol", 0x00684010),
@@ -480,7 +493,7 @@ def test_relocs(cfg, out, exe, r, check):
 
 
 def main():
-    cfg = Config(os.path.join(ROOT, "ssm.json"))
+    cfg = Config(os.environ.get("SSM_CONFIG") or os.path.join(ROOT, "ssm.json"))
     out = os.path.join(cfg.work, "test-link")
     shutil.rmtree(out, ignore_errors=True)
     fails = []

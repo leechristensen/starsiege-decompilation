@@ -10,6 +10,7 @@
 #include "simGuiTestRadial.h"
 #include "simSetIterator.h"
 #include "simGuiScrollCtrl.h"
+#include "missionObjectList.h"
 
 enum {
    TextField,
@@ -17,21 +18,25 @@ enum {
    Description,
 };
 
+// 1.004 registers every class here, in this order: its getClass functions
+// open the module and _STCON0_ builds the tags in this order
+#if STARSIEGE_VERSION >= 1004
+IMPLEMENT_PERSISTENT_TAG(MEPopupButton, FOURCC('M','e','p','b'));
+IMPLEMENT_PERSISTENT_TAG(MECheck, FOURCC('M','e','c','K'));
+IMPLEMENT_PERSISTENT_TAG(MERadio, FOURCC('M','e','r','b'));
+IMPLEMENT_PERSISTENT_TAG(METextEdit, FOURCC('M','e','T','e'));
+IMPLEMENT_PERSISTENT_TAG(MEInspectTagList, FOURCC('M','e','I','T'));
+IMPLEMENT_PERSISTENT_TAG(MEObjectList, FOURCC('M','e','O','L'));
+IMPLEMENT_PERSISTENT_TAG(METextList, FOURCC('M','e','t','L'));
+IMPLEMENT_PERSISTENT_TAG(MEButton, FOURCC('M','e','b','T'));
+IMPLEMENT_PERSISTENT_TAG(MEPopup, FOURCC('M','e','p','L'));
+#endif
+
 //------------------------------------------------------------------
 
-class METextList : public SimGui::TextList
-{
-   typedef SimGui::TextList Parent;
-public:
-   void setCellSize( Point2I & size ){ cellSize = size; }
-   void getCellSize( Point2I & size ){ size = cellSize; }
-   bool onAdd();
-   void onPreRender(void);
-   bool becomeFirstResponder();
-   DECLARE_PERSISTENT(METextList);
-};
-
+#if STARSIEGE_VERSION < 1004
 IMPLEMENT_PERSISTENT_TAG(METextList, FOURCC('M','e','t','L'));
+#endif
 
 bool METextList::onAdd()
 {
@@ -54,16 +59,9 @@ void METextList::onPreRender(void)
    
 //------------------------------------------------------------------
 
-class MEButton : public SimGui::TestButton
-{
-   typedef SimGui::TestButton Parent;
-public:
-   bool onAdd();
-   bool becomeFirstResponder();
-   DECLARE_PERSISTENT(MEButton);
-};
-
+#if STARSIEGE_VERSION < 1004
 IMPLEMENT_PERSISTENT_TAG(MEButton, FOURCC('M','e','b','T'));
+#endif
 
 bool MEButton::onAdd()
 {
@@ -83,49 +81,9 @@ bool MEButton::becomeFirstResponder()
 
 //------------------------------------------------------------------
 
-class MEPopup : public SimGui::SimpleText
-{
-   typedef SimGui::SimpleText Parent;
-   struct Entry
-   {
-      char buf[256];
-      int id;
-   };
-
-   Vector<Entry> entries;
-   int selIndex;
-   int width;
-   METextList *tl;
-   static bool consoleFunctionsAdded;
-public:
-   bool onAdd();
-   bool becomeFirstResponder();
-
-   void addEntry(const char *buf, int id);
-   void onRender(GFXSurface *sfc, Point2I offset, const Box2I & box);
-   void onAction();
-   void clear();
-
-   int getSelected();
-   void setSelected(int id);
-   void popupWillClose();
-   const char *getScriptValue();
-
-   DECLARE_PERSISTENT(MEPopup);
-};
-
+#if STARSIEGE_VERSION < 1004
 IMPLEMENT_PERSISTENT_TAG(MEPopup, FOURCC('M','e','p','L'));
-
-class MEPopupBkgnd : public SimGui::Control
-{
-   typedef SimGui::Control Parent;
-   MEPopup *popup;
-public:
-   void setPopup(MEPopup *popup);
-   void onDeleteNotify(SimObject *obj);
-   void onMouseDown(const SimGui::Event &event);
-   DWORD onMessage(SimObject *, DWORD msg);
-};
+#endif
 
 void MEPopupBkgnd::setPopup(MEPopup *in_popup)
 {
@@ -423,26 +381,9 @@ void MEPopup::onAction()
 
 //------------------------------------------------------------------
 
-class MEPopupButton : public MEPopup
-{
-      typedef MEPopup Parent;
-      bool  mCurrent;
-      
-   public:
-      MEPopupButton() : mCurrent( false ){}
-      void setCurrent( bool b ){ mCurrent = b; }
-      bool isCurrent(){ return( mCurrent ); }
-      void makeCurrent();
-      void onRightMouseDown( const SimGui::Event & event );
-      void onRightMouseUp( const SimGui::Event & event );
-      void onRightAction();
-      void onAction();
-      bool onAdd();
-      void onRender(GFXSurface *sfc, Point2I offset, const Box2I & box);
-      DECLARE_PERSISTENT(MEPopupButton);
-};
-
+#if STARSIEGE_VERSION < 1004
 IMPLEMENT_PERSISTENT_TAG(MEPopupButton, FOURCC('M','e','p','b'));
+#endif
 
 //@WRITTEN 0x0055e5d0 MEPopupButtonMakeCurrent
 static const char *MEPopupButtonMakeCurrent(CMDConsole *, int, int argc, const char **argv)
@@ -553,17 +494,9 @@ void MEPopupButton::onRender( GFXSurface * sfc, Point2I offset, const Box2I & bo
 
 //------------------------------------------------------------------
 
-class MECheck : public SimGui::TestCheck
-{
-   typedef SimGui::TestCheck Parent;
-public:
-   bool onAdd();
-   bool becomeFirstResponder();
-   DECLARE_PERSISTENT(MECheck);
-
-};
-
+#if STARSIEGE_VERSION < 1004
 IMPLEMENT_PERSISTENT_TAG(MECheck, FOURCC('M','e','c','K'));
+#endif
 
 bool MECheck::onAdd()
 {
@@ -584,17 +517,9 @@ bool MECheck::becomeFirstResponder()
 
 //------------------------------------------------------------------
 
-class MERadio : public SimGui::TestRadial
-{
-   typedef SimGui::TestRadial Parent;
-public:
-   bool onAdd();
-   bool becomeFirstResponder();
-   DECLARE_PERSISTENT(MERadio);
-
-};
-
+#if STARSIEGE_VERSION < 1004
 IMPLEMENT_PERSISTENT_TAG(MERadio, FOURCC('M','e','r','b'));
+#endif
 
 bool MERadio::onAdd()
 {
@@ -614,17 +539,9 @@ bool MERadio::becomeFirstResponder()
 
 //------------------------------------------------------------------
 
-class METextEdit : public SimGui::TextEdit
-{
-   typedef SimGui::TextEdit Parent;
-public:
-   bool onAdd();
-   void onRender(GFXSurface *sfc, Point2I offset, const Box2I &updateRect);
-   void onKeyDown(const SimGui::Event &event);
-   DECLARE_PERSISTENT(METextEdit);
-};
-
+#if STARSIEGE_VERSION < 1004
 IMPLEMENT_PERSISTENT_TAG(METextEdit, FOURCC('M','e','T','e'));
+#endif
 
 bool METextEdit::onAdd()
 {
@@ -658,40 +575,9 @@ void METextEdit::onKeyDown(const SimGui::Event &event)
 
 //------------------------------------------------------------------
 
-class MEInspectTagList : public SimGui::Control
-{
-   typedef SimGui::Control Parent;
-   bool locked;
-public:
-   enum
-   {
-      MaxWidth = 120,
-      MaxNameLen = 256,
-   };
-
-   struct Entry
-   {
-      char name[MaxNameLen + 1];
-      int y;
-      int strWidth;
-      SimGui::Control *ectrl;
-      const char *getValue();
-   };
-
-   Vector<Entry> entries;
-   Resource<GFXFont> font;
-
-   bool onAdd();
-   void addDescription(int y, const char *tagStr, const char *stbuf, int type);
-   MEPopup *addComboBox(int y, const char *tagStr);
-   void addDesFinished();
-
-   void reset(bool in_locked);
-   virtual void onRender(GFXSurface *sfc, Point2I offset, const Box2I &updateRect);
-
-   DECLARE_PERSISTENT(MEInspectTagList);
-};
+#if STARSIEGE_VERSION < 1004
 IMPLEMENT_PERSISTENT_TAG(MEInspectTagList, FOURCC('M','e','I','T'));
+#endif
 
 const char *MEInspectTagList::Entry::getValue()
 {
@@ -827,98 +713,9 @@ void MEInspectTagList::onRender(GFXSurface *sfc, Point2I offset, const Box2I& bo
 
 //------------------------------------------------------------------
 
-class MEObjectList : public SimGui::ArrayCtrl
-{
-   typedef SimGui::ArrayCtrl Parent;
-   Resource<GFXFont> hFont;
-   Resource<GFXFont> hSelFont;
-   MEInspectTagList *itl;
-
-   struct DOEntry
-   {
-      int level;
-      SimObject *object;
-      bool lastInGroup;
-      int parentIndex;
-      DOEntry(int in_level, SimObject *in_object, bool in_last, int in_pi)
-         { level = in_level; object = in_object; lastInGroup = in_last; parentIndex = in_pi; }
-   };
-
-   Vector<DOEntry> displayObjects;
-   Resource<GFXBitmapArray> bma;
-   Resource<GFXBitmapArray> selbma;
-   Inspect inspector;
-   struct GroupEntry
-   {
-      SimGroup *group;
-      int displayWorld;
-   };
-
-   Vector<GroupEntry> displayGroups;
-   SimObject *inspectObject;
-
-   enum
-   {
-      SingleSelect = 0,
-      GroupRecurse = 1,
-   };
-   int selMode;
-
-	enum BitmapIndices
-	{
-		BmpNone = -1,
-		BmpChildAbove,         
-		BmpChildBelow,         
-		BmpChildBetween,
-		       
-		BmpParentOpen,
-		BmpParentOpenAbove,    
-		BmpParentOpenBelow,    
-		BmpParentOpenBetween,  
-		         
-		BmpParentClosed,
-		BmpParentClosedAbove,  
-		BmpParentClosedBelow,  
-		BmpParentClosedBetween,
-		       
-		BmpParentContinue,
-		       
-		BmpCount,
-	};
-   
-public:
-   MEObjectList();
-   ~MEObjectList();
-   bool onAdd();
-   void onWake();
-   
-	bool becomeFirstResponder() { return FALSE; }
-   void onMouseDown(const SimGui::Event &event);
-   
-   void addDisplayGroup(int world, SimGroup *group);
-   void buildObjectDisplayList(SimGroup *, int, int);
-   void onPreRender();
-   void onRenderCell(GFXSurface *sfc, Point2I offset, Point2I cell, bool selected, bool mouseOver);
-   void inspect(SimObject *);
-   int addInspectComboBox(int y, int tagDes, MEPopup **tl);
-   int addInspectControl(int y, int tagDes, const char *buf, int type);
-
-   void apply();
-   void onDeleteNotify(SimObject *object);
-
-   void setSelMode(int mode) { selMode = mode; }
-   void clearSelection();
-   void selectObject(int world, const char *object);
-   void unselectObject(int world, const char *object);
-   void expandToObject(int world, const char *object);
-   void selectObject(SimObject *object);
-   void unselectObject(SimObject *object);
-   void clearDisplayGroups();
-
-   DECLARE_PERSISTENT(MEObjectList);
-};
-
+#if STARSIEGE_VERSION < 1004
 IMPLEMENT_PERSISTENT_TAG(MEObjectList, FOURCC('M','e','O','L'));
+#endif
 
 //@WRITTEN 0x0055f0d8 MEApply
 static const char *MEApply(CMDConsole *, int name, int, const char **)
@@ -1580,6 +1377,9 @@ void MEObjectList::inspect(SimObject *object)
                   int i;
                   for(i = 0; i < stvLen; i++)
                      tl->addEntry(tagDictionary.idToString(stvList[i].tag), stvList[i].val);
+#if STARSIEGE_VERSION >= 1004
+                  tl->setSelected(val);      // 1.004: the popup shows the value read
+#endif
 
                   delete[] stvList;
                   break;
@@ -1595,6 +1395,9 @@ void MEObjectList::inspect(SimObject *object)
                   int i;
                   for(i = 0; i < svLen; i++)
                      tl->addEntry(svList[i].string, svList[i].val);
+#if STARSIEGE_VERSION >= 1004
+                  tl->setSelected(val);      // 1.004: the popup shows the value read
+#endif
 
                   delete[] svList;
                   break;

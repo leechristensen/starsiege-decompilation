@@ -11,6 +11,9 @@
 #include <hudMtrChatRecieve.h>
 
 #define SS_CHAT_IRC_DELIMITERS " /"
+#if STARSIEGE_VERSION >= 1004
+#define SS_CHAT_VOICE_SIZE_LIMIT ( 30 * 44100 )   // 1.004 routeMessage's `cmp eax, 0x142ff8`
+#endif
 
 // and read by pack. The only code references are those codecs and startup initialization, so
 // retain the typed runtime cells rather than baking their current values into each call.
@@ -398,9 +401,20 @@ void ChatDispatcher::routeMessage( Int32 recipient, Int32 channelId, const char 
          event->messageReference = atoi( event->messageName );
          event->messageName[ 0 ] = 0;
       }
+#if STARSIEGE_VERSION >= 1004
+      // 1.004: a voice (named, or the tag's string) whose file is longer than 1323000 bytes
+      // (thirty seconds of 22 kHz 16-bit sound) is dropped, the text kept.
+      const char *voice = event->messageName;
+      if( !voice[ 0 ] && event->messageReference )
+         voice = SimTagDictionary::getString( event->messageReference );
+      if( voice && ResourceManager::sm_pManager->getSize( voice ) > SS_CHAT_VOICE_SIZE_LIMIT )
+      {
+         event->messageReference = 0;
+         event->messageName[ 0 ] = 0;
+      }
+#endif
 
-      ChatScheduler *scheduler = ChatScheduler::find( manager );
-      scheduler->scheduleChatEvent( event );
+      ChatScheduler::find( manager )->scheduleChatEvent( event );   // no local: 1.004's allocator cut shows it
       if( event->recipient != event->senderId )
       {
          event->flags.set( SimEvent::Guaranteed );
@@ -533,6 +547,9 @@ void ChatScheduler::stopAndReleaseAllSounds()
       delete recentTextEvents.last();
       recentTextEvents.pop_back();
    }
+#if STARSIEGE_VERSION >= 1004
+   ignoredPlayers.clear();
+#endif
 }
 
 //@WRITTEN 0x0055b3e4 ChatScheduler::onGroupAdd
@@ -563,6 +580,28 @@ void ChatScheduler::playChatVoice( ChatChannel *channel )
    {
       ChatEvent *event = channel->pendingEvents.front();
       channel->pendingEvents.pop_front();
+#if STARSIEGE_VERSION >= 1004
+      // 1.004: what an ignored player sends is dropped here too, and another player's voice
+      // longer than routeMessage allows is dropped, the text kept.
+      if( isIgnored( event->senderId ) )
+      {
+         Console->printf( avar( "SYSTEM: ignoring chat from %d", event->senderId ) );
+         delete event;
+         continue;
+      }
+      if( ( event->messageName[ 0 ] != 0 || event->messageReference != 0 )
+          && event->senderId != manager->getId() && event->senderId != ServerManagerId )
+      {
+         const char *voice = event->messageName;
+         if( !voice[ 0 ] && event->messageReference )
+            voice = SimTagDictionary::getString( event->messageReference );
+         if( voice && ResourceManager::sm_pManager->getSize( voice ) > SS_CHAT_VOICE_SIZE_LIMIT )
+         {
+            event->messageReference = 0;
+            event->messageName[ 0 ] = 0;
+         }
+      }
+#endif
 
       if( event->messageName[ 0 ] != 0 || event->messageReference != 0 )
       {
@@ -605,6 +644,11 @@ void ChatScheduler::playChatVoice( ChatChannel *channel )
          if( soundHandle != SFX_INVALID_HANDLE )
             channel->soundHandles.push_back( soundHandle );
       }
+#if STARSIEGE_VERSION >= 1004
+      // 1.004: another player's message with no text says so.
+      if( !event->text[ 0 ] && event->senderId != manager->getId() && event->senderId != ServerManagerId )
+         strcpy( event->text, "(no text)" );
+#endif
 
       if( event->text[ 0 ] != 0 )
       {
@@ -635,6 +679,10 @@ void ChatScheduler::playChatVoice( ChatChannel *channel )
 //@WRITTEN 0x0055b808 ChatScheduler::scheduleChatEvent
 bool ChatScheduler::scheduleChatEvent( const ChatEvent *event )
 {
+#if STARSIEGE_VERSION >= 1004
+   if( isIgnored( event->senderId ) )
+      return true;
+#endif
    ChatChannel *channel = 0;
    ChatChannel **it = channels.begin();
    while( it != channels.end() )
@@ -805,6 +853,68 @@ bool ChatScheduler::processEvent( const SimEvent *event )
          return Parent::processEvent( event );
    }
 }
+
+#if STARSIEGE_VERSION >= 1004
+// 1.004: stops every channel's playing voices and forgets their handles; the events stay.  Its
+// one caller is ActionCoordinator::dispatchGameUiCommand (the call at 0x0045ce13).  The name is ours.
+//@1004 0x0055ef00
+void ChatScheduler::stopChannelSounds()
+{
+   for( ChatChannel **channel = channels.begin(); channel != channels.end(); channel++ )
+   {
+      while( (*channel)->soundHandles.size() )
+      {
+         Sfx::Manager *sound = Sfx::Manager::find( getManager() );
+         sound->selectHandle( (*channel)->soundHandles.last() );
+         sound->stop();
+         (*channel)->soundHandles.pop_back();
+      }
+   }
+}
+
+// 1.004's "ignorePlayer" command: a player in the manager's PlayerManager, not ourselves, is put in
+// or taken out of the ignore list, and the change is announced as a chat line from the computer
+// ("ignore '%s' (%d) ON" / "OFF").  scheduleChatEvent and playChatVoice drop what an ignored
+// player sends.
+//@1004 0x0055ef70
+void ChatScheduler::ignorePlayer( SimObjectId playerId, bool ignore )
+{
+   if( playerId == manager->getId() )
+      return;
+   PlayerManager *players = PlayerManager::get( manager );
+   if( !players )
+      return;
+
+   Vector<PlayerRep *>::iterator rep;
+   for( rep = players->playerReps.begin(); rep != players->playerReps.end(); rep++ )
+      if( (*rep)->id == playerId )
+         break;
+   if( rep == players->playerReps.end() )
+      return;
+
+   Vector<SimObjectId>::iterator itr = ignoredPlayers.begin();
+   if( ignore )
+   {
+      for( ; itr != ignoredPlayers.end(); itr++ )
+         if( *itr == playerId )
+            return;
+      ignoredPlayers.push_back( playerId );
+      ssPostChatMessage( manager, manager->getId(), IDCH_COMPUTER,
+                         avar( "ignore '%s' (%d) ON", (*rep)->name, playerId ), 0, 0.0f );
+   }
+   else
+   {
+      for( ; itr != ignoredPlayers.end(); itr++ )
+         if( *itr == playerId )
+         {
+            ignoredPlayers.erase( itr );
+            ssPostChatMessage( manager, manager->getId(), IDCH_COMPUTER,
+                               avar( "ignore '%s' (%d) OFF", (*rep)->name, playerId ), 0, 0.0f );
+            return;
+         }
+   }
+}
+#endif
 
 
 //@WRITTEN 0x0055bf80 chatCensorText

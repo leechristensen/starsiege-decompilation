@@ -63,6 +63,9 @@ namespace SimGui { void destroyHudPreviewLighting(); }
 // (the cloak/engine/mount Info stand-ins are gone: DatPlugin::init registers those names)
 extern void stopCurrentSfx();
 extern void freeCachedBitmapTable();
+#if STARSIEGE_VERSION >= 1004
+extern bool gDatScriptsLoading;   // ssDatPlugin.cpp
+#endif
 // Referenced again, and it must be referenced rather than forced.  This was commented out because
 // pulling esfObjectPersTags.obj in dragged SimTrigger, SimInteriorShape, SimShapeGroup,
 // SimMovingShape, SimMagnet, SimSoundSource, SimDropPoint and SimShape with it, whose TUs were not
@@ -252,7 +255,6 @@ double gSSSimStep = 0.1;
 // descriptor, none of its variable names or commands in Starsiege.exe) is gone: sqrt is the engine's, and the one
 // "rebuildCommandMap" string in the original image is invokeRebuildCommandMap's executef argument, a call
 // site, not a registration.
-// The Tribes TimeDemoPlugin (no descriptor, no caller of its reset) is gone, with resetTimeDemoPlugin.
 //------------------------------------------------------------------------------
 //@WRITTEN 0x004014d4 EarthSiegeGame::init
 void EarthSiegeGame::init()
@@ -260,7 +262,7 @@ void EarthSiegeGame::init()
    SimGame::init();
 
    // Install all the plugins, in the original order (the table above). No ScriptPlugin, AI::Plugin,
-   // PreferencePlugin, TelnetDebugger or TimeDemoPlugin: Starsiege.exe has none of them.
+   // or PreferencePlugin: Starsiege.exe has none of them.
    registerPlugin(new GFXPlugin);
    registerPlugin(new TerrainPlugin);
    registerPlugin(new InteriorPlugin);
@@ -440,7 +442,13 @@ bool ESMain::startGame()
    }
    game->setIntVariable("$cargc", argc + 1);                  // the original count is one more than the loop counted
 
+#if STARSIEGE_VERSION >= 1004
+   gDatScriptsLoading = true;   // console.cs executes the game's data scripts
+#endif
    Console->evaluate("exec(\"console.cs\");", true);
+#if STARSIEGE_VERSION >= 1004
+   gDatScriptsLoading = false;
+#endif
    return true;
 }
 
@@ -611,6 +619,11 @@ void forceRenderSingleFrame()
    static_cast<SimCanvasSet *>( obj )->render();
 }
 
+#if STARSIEGE_VERSION >= 1004
+// 1.004's "$hackfix::vehicleTurnEpsilon" (0.11f): no code of the image reads it.  It sits between
+// ssSensorAiModule's virtual tables and the vehicle net unit's data, so ssVehicleNet.cpp defines it.
+extern float ssVehicleTurnEpsilon;
+#endif
 
 //@ 0x00402524
 void registerPreferences()
@@ -634,6 +647,10 @@ void registerPreferences()
                         &ssPrefBackturnReversed);
    Console->addVariable(0, "$pref::canvasCursorTrapped", CMDConsole::Bool,
                         &SimGui::Canvas::canvasCursorTrapped);
+#if STARSIEGE_VERSION >= 1004
+   Console->addVariable(0, "$hackfix::vehicleTurnEpsilon", CMDConsole::Float,
+                        &ssVehicleTurnEpsilon);
+#endif
 }
 
 //@ 0x00402600

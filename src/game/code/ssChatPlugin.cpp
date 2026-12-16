@@ -64,6 +64,9 @@ const char *ChatPlugin::consoleCallback( CMDConsole *con, int id,
                         recipient = target->ownerClientId;
                      break;
                   }
+#if STARSIEGE_VERSION >= 1004
+                  return "false";       // 1.004: no target, no message
+#endif
                }
                else if( !stricmp( *argv, "TargetTeam" ) )
                {
@@ -77,8 +80,15 @@ const char *ChatPlugin::consoleCallback( CMDConsole *con, int id,
                         recipient = target->team;
                      break;
                   }
+#if STARSIEGE_VERSION >= 1004
+                  return "false";       // 1.004: no target, no message
+#endif
                }
+#if STARSIEGE_VERSION >= 1004
+               else if( !stricmp( *argv, "Team" ) )       // 1.004's name for it
+#else
                else if( !stricmp( *argv, "MyTeam" ) )
+#endif
                {
                   Vehicle *vehicle = findLocalPlayerVehicle( manager );
                   if( vehicle )

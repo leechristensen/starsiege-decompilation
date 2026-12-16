@@ -12,7 +12,6 @@
 #include <talgorithm.h>
 #include "itrlighting.h"
 #include "crc16.h"
-#include "console.h"
 
 #define FileVersion  7
 

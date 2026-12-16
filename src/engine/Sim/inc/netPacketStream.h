@@ -154,7 +154,20 @@ class PacketStreamClient : public SimObject
    
 protected:
    PacketStream *owner;
+#if STARSIEGE_VERSION >= 1004
+   // 1.004: the version number of the game at the other end of the connection.  A new in-line
+   // constructor clears it (every derived constructor stores 0 at 0x50 right after the base's virtual
+   // table); ESCSDelegate sets it on the GhostManager its addStreamClients returns: the server to the
+   // number the client's connect request carried (ssBuildConnectPacket), the client to the one the
+   // server's accept carried (onConnectionAccepted, "Accept: Server Version 1.00%d detected").
+   UInt32 remoteVersion;
+#endif
 public:
+#if STARSIEGE_VERSION >= 1004
+   PacketStreamClient() { remoteVersion = 0; }
+   void setRemoteVersion( UInt32 version ) { remoteVersion = version; }
+   UInt32 getRemoteVersion() { return remoteVersion; }   // Vehicle::packUpdate / unpackUpdate: what the other end can read
+#endif
    PacketStream *getOwner() { return owner; }
 
    virtual void packetDropped(DWORD key) = 0;

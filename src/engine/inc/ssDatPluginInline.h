@@ -64,8 +64,8 @@ class DatPlugin : public SimConsolePlugin
 
    // The byte-pointer slots above, viewed as the records they hold.
    SSComponent    *curEntry()  const { return (SSComponent *) m_curEntry; }
-   SSArmorTypeRow *curArmor()  const { return (SSArmorTypeRow *) m_curArmor; }
-   SSSensorTypeRow *curSensor() const { return (SSSensorTypeRow *) m_curSensor; }
+   ArmorDefinition *curArmor()  const { return (ArmorDefinition *) m_curArmor; }
+   SensorDefinition *curSensor() const { return (SensorDefinition *) m_curSensor; }
 
    // The ids registerHercCommands passes to addCommand, each read from its id load, with the
    // jump-table (121 entries, index = id) arm of each.  Arms are in the callback's

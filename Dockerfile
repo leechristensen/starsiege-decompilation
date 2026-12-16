@@ -5,6 +5,8 @@
 #
 #     docker build --output out .                               # Starsiege Players' 1.003 (the target)
 #     docker build --output out --build-arg VARIANT=dynamix .    # Dynamix's own 1.003 (-DSTARSIEGE_DYNAMIX)
+#     docker build --output out --build-arg VERSION=1004 .       # Starsiege Players' 1.004
+#     docker build --output out --build-arg VERSION=1004 --build-arg VARIANT=dynamix .   # Dynamix's own 1.004
 #
 # The build fails unless the linked executable is its original in reference/exe byte for byte; then
 # out/ holds xrBStarsiege.exe, Starsiege.map, ilink32.log and the link's records.
@@ -13,6 +15,7 @@
 #
 #     docker build --target tools -t ssm-tools .
 #     docker run --rm -it -v "$PWD":/src ssm-tools              # there: ssm-config, then bin/ssm ...
+#                                                               # (bin/ssm --build 1004 ...: the 1.004 build)
 #
 # Borland C++ 5.02 and Turbo Assembler 5.2 come from github.com/leechristensen/tribes-build-image at
 # a fixed commit; their hashes are checked against README.md's ("The build tools' hashes"). The
@@ -76,12 +79,13 @@ RUN export WINEPREFIX=/opt/wine-template WINEARCH=win32 \
 # ssm.json ships with /path/to/... placeholders: ssm-config runs the checkout's scripts/ssm_config.py
 # with the container's paths, which writes ssm.docker.json beside ssm.json (ssm takes the repository's
 # root from the config's directory), and SSM_CONFIG points at it. `work` is not ssm's default under
-# /dev/shm, which is 64 MB in a container.
+# /dev/shm, which is 64 MB in a container. The one config serves every release: 1.003 by default,
+# `bin/ssm --build 1004` (or SSM_BUILD=1004) for 1.004, whose scratch is /var/tmp/ssm/work-1004.
 COPY --chmod=755 <<'EOF' /usr/local/bin/ssm-config
 #!/bin/sh
 # ssm-config [VARIANT]: ssp (the default, or $VARIANT) or dynamix
 exec python3 scripts/ssm_config.py "${1:-${VARIANT:-ssp}}" --bc /opt/borland/BC5 \
-    --wine-template /opt/wine-template --work /var/tmp/ssm --out ssm.docker.json
+    --wine-template /opt/wine-template --work /var/tmp/ssm/work --out ssm.docker.json
 EOF
 
 WORKDIR /src
@@ -91,16 +95,20 @@ CMD ["bash"]
 
 FROM tools AS build
 ARG VARIANT=ssp
+# the release: 1003 (ssm.json's own build) or a key of its `builds` (1004)
+ARG VERSION=1003
 COPY . .
 # The scratch (wine prefixes, objects) stays in RAM and out of the layer. The scan is checked
-# against the state/ of the build context: .git is not in it (.dockerignore).
+# against the build's state in the build context (state/, builds/1004/state/): .git is not in it
+# (.dockerignore).
 RUN --mount=type=tmpfs,target=/var/tmp/ssm <<'EOF'
 set -eu
 ssm-config "$VARIANT"
+[ "$VERSION" = 1003 ] || export SSM_BUILD="$VERSION"
 bin/ssm scan --check
 bin/ssm link --out /out
 bin/ssm image /out/xrBStarsiege.exe
-python3 reference/exe/verify.py --target "$VARIANT" /out/xrBStarsiege.exe
+python3 reference/exe/verify.py --version "$VERSION" --target "$VARIANT" /out/xrBStarsiege.exe
 bin/ssm stop
 EOF
 

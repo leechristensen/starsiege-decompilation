@@ -107,14 +107,14 @@ struct SSSubsystemEnable
 
 
 // SSSubsystemRateRecord -- the engine's record.
-// The engine's registry row is SSEngineType (ssSubsystemState.h): what newEngine builds and the
+// The engine's registry row is EngineDefinition (ssSubsystemState.h): what newEngine builds and the
 // entry binder scans for.
-class SSEngineType;
+class EngineDefinition;
 
 class SSSubsystemRateRecord
 {
 public:
-   const SSEngineType *typeEntry;
+   const EngineDefinition *typeEntry;
    float speedRate;                            // derived, capped at def->maxSpeed
    float inverseRate;                         // derived, = 1.0f / speedRate
    float posAccelRate;                            // derived, capped at def->maxPosAcceleration
@@ -138,7 +138,7 @@ public:
 
    // The forward acceleration at a speed: the energy factor times the lerp from 1 to the engine type's loss factor by how loaded the
    // speed leaves the engine (the vehicle depot's acceleration bar).
-   float accelerationAt( float speed ) const;   // inline, ssSubsystemState.h (it reads SSEngineType)
+   float accelerationAt( float speed ) const;   // inline, ssSubsystemState.h (it reads EngineDefinition)
    float engineRate( float speed, bool accelRate ) const;   // inline, ssSubsystemState.h
 
    // initSubsystemRecordAndDeriveRates -- the constructor of the record (ssVehicleClass.cpp).
@@ -154,7 +154,7 @@ public:
 
 
 // The engine registry: gSsEngineRegistry, ssSubsystemState.h.
-SSEngineType *engineFindOrCreate( Int32 key );
+EngineDefinition *engineFindOrCreate( Int32 key );
 
 
 // SSSubsystemBindRecord -- the cloak's record.  No derived rates, no derive call.

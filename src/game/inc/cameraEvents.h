@@ -9,8 +9,7 @@
 //
 // Registration.  Each class is registered under its event type, the original way: the static
 // initialisers (orbit, and easy) store the tag into the TaggedClass object and call linkTag.  Neither tag is
-// taken in this tree: 1093 and 1095 are FearInventoryDataQueryType and DropPointQueryType
-// (fear/inc/FearDcl.h), which are query ids and register no persistent class.
+// taken in this tree.
 //
 // Pack and unpack are a matched pair and are written together.  Neither original pack calls
 // SimEvent::pack: no base addressing goes on the wire.  The unpack instead SETS the address to a

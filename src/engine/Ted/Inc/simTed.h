@@ -139,6 +139,9 @@ class SimTed : public SimObject, public SimRenderImage
       Point3F mouseStartPt;
       Point3F mouseDirection;
       SimTerrain * terrain;
+#if STARSIEGE_VERSION >= 1004
+      SimTerrain * ghostTerrain;   // 1.004: the constructor clears 0x88 between terrain and landscaper
+#endif
       LSMapper * landscaper;
       bool focused;
       
@@ -310,7 +313,9 @@ class SimTed : public SimObject, public SimRenderImage
       UInt8 pasteVal;
       UInt8 floatPasteVal;
       int   terrainType;
-      bool dataChanged;
+#if STARSIEGE_VERSION < 1004
+      bool dataChanged;          // 1.004 makes it static and public (below)
+#endif
       bool drawNotch;
       bool selFloating;
       bool mouseMoved;
@@ -331,6 +336,9 @@ class SimTed : public SimObject, public SimRenderImage
          
    public:
 
+#if STARSIEGE_VERSION >= 1004
+      static bool dataChanged;   // 1.004: one byte in simTed.cpp's _DATA (after NULLRECT), not a member; FearMissionPlugin's consoleCallback reads it
+#endif
       Selection * getCurrentUndo(){ return( currentUndo ); }
       void floatCurrent();
       void floatSelection( Selection & sel );

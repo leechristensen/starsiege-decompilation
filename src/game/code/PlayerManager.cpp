@@ -68,6 +68,14 @@ extern "C" Int32 ssVehicleDefMountPointParentCode( Int32 id, Int32 slot, Int32 *
 #include <ssPlayerJoin.h>
 #include <ssVehicleSelectIo.h>
 #include <tank.h>
+#if STARSIEGE_VERSION >= 1004
+#include <chatScheduler.h>
+
+inline ChatScheduler *ChatScheduler::find( SimManager *manager )
+{
+   return static_cast<ChatScheduler *>( manager->findObject( ChatSchedulerId ) );
+}
+#endif
 
 static void postSmallStatusEvent( SimManager *manager, Int32 clientId );
 
@@ -1420,6 +1428,12 @@ bool PlayerManager::processEvent(const SimEvent *event)
          playerReps.push_back( entry );
          if( ev->clientId != manager->getId() )
          {
+#if STARSIEGE_VERSION >= 1004
+            // 1.004: a player who joins starts out not ignored
+            ChatScheduler *chat = ChatScheduler::find( manager );
+            if( chat )
+               chat->ignorePlayer( ev->clientId, false );
+#endif
             char line[ 256 ];
             const char *format = SimTagDictionary::getString( manager, IDSTR_PM_JOINED );
             sprintf( line, format, entry->name );

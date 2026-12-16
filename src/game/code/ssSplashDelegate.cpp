@@ -110,6 +110,9 @@ void SplashDelegate::onNewContentControl( Control *, Control *newGui )
       Console->setIntVariable( "$Gui::DefaultPrefsHz", preferenceScriptMhz );
       Console->setBoolVariable( "$Gui::DefaultPrefsCompat", measurementSucceeded );
    }
+#if STARSIEGE_VERSION >= 1004
+   Console->setIntVariable( "$pref::maxWaveTime", 15 );   // 1.004 sets it on every start
+#endif
    Console->evaluate( "exec(\"DefaultPrefs.cs\");", true );
    splashSelect3DHardware( Console->getVariable( "$pref::3DCardType" ) );
    bool fullScreen = Console->getBoolVariable( "$pref::GWC::SIM_IS_FULLSCREEN", true );

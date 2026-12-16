@@ -246,6 +246,9 @@ public:
    void  unpackMountTypeList( StreamIO *s );
    void  packMountTypeList( StreamIO *s );
    void  unpackWeaponLoadout( BitStream *bs );
+#if STARSIEGE_VERSION >= 1004
+   void  packHardPointAimLimits( UInt32 version, BitStream *bs );   // 1.004; read by Vehicle::unpackHardPointAimLimits
+#endif
    void  deleteAllMountedItems();
    void  setTypeList( const SSMountTypeList *src );
    void  buildWeaponSlotsFromInventory( const Vector<HardPointDefinition> &hardPoints );

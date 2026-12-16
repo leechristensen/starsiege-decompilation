@@ -90,6 +90,10 @@ public:
 
    //zeroes out any occurance of an Id in the blockMap
    void invalidateId(GridBlock::Id);
+#if STARSIEGE_VERSION >= 1004
+   //the square position of the first blockMap entry holding an Id (1.004)
+   bool getBlockOrigin(GridBlock::Id, Point2I& origin);
+#endif
 
 	bool getBlockInfo(const Point2F& pos, GridBlockInfo* info);
 	bool getSurfaceInfo(const Point2F& pos,CollisionSurface* info);

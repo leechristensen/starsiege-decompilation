@@ -28,7 +28,10 @@ TextFormat::TextFormat(void)
    init();
    mOrgTextPtr = NULL;
    mbUseLocalCopy = FALSE;
-   
+#if STARSIEGE_VERSION >= 1004
+   mbSkipControlCodes = false;
+#endif
+
    for (int i = 0; i < MAX_NUM_FONTS; i++)
    {
       fontArray[i].font = NULL;
@@ -243,6 +246,17 @@ void TextFormat::formatControlString(const char *text, int width, bool reformatO
                   }
                   
                   //here we handle the parameters...
+#if STARSIEGE_VERSION >= 1004
+                  // 1.004: a font change is honoured even while the other control codes are skipped
+                  if (argBuffer[0] == 'f' || argBuffer[0] == 'F')
+                  {
+                     curFontType = atoi(&argBuffer[1]);
+                     curFontType = min(MAX_NUM_FONTS - 1, max(0, curFontType));
+                     if (! bool(fontArray[curFontType].font)) curFontType = 0;
+                     curFont = fontArray[curFontType].font;
+                  }
+                  else if (! mbSkipControlCodes)
+#endif
                   switch (argBuffer[0])
                   {
                      case 's':
@@ -272,15 +286,17 @@ void TextFormat::formatControlString(const char *text, int width, bool reformatO
                         }
                         curOffset.x = leftEdge;
                         break;
-                        
+
+#if STARSIEGE_VERSION < 1004
                      case 'f':
-                     case 'F':                     
+                     case 'F':
                         curFontType = atoi(&argBuffer[1]);
                         curFontType = min(MAX_NUM_FONTS - 1, max(0, curFontType));
                         if (! bool(fontArray[curFontType].font)) curFontType = 0;
                         curFont = fontArray[curFontType].font;
                         break;
-                        
+#endif
+
                      case 'j':
                      case 'J':
                         if (argBuffer[1] == 'c' || argBuffer[1] == 'C') curJustType = JUST_CENTER; 
@@ -377,7 +393,7 @@ void TextFormat::formatControlString(const char *text, int width, bool reformatO
                      case 'b':
                      case 'B':
                      {
-                        //only the count is tested (mbAllowBitmaps is not read here)
+                        //only the count is tested
                         if (mBitmapCount == MAX_NUM_BITMAPS)
                         {
                            //AssertWarn(0, "Only 8 bitmaps per objective...");

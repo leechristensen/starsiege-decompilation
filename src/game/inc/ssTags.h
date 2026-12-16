@@ -83,6 +83,7 @@
 #define IDACTION_ME_MOD1                         (500133)   // $ME::Mod1 (control)
 #define IDACTION_ME_MOD2                         (500134)   // $ME::Mod2 (shift)
 #define IDACTION_ME_MOD3                         (500135)   // $ME::Mod3 (alt)
+#define IDACTION_IGNORE_TOGGLE                   (500136)   // Ignore target chat on/off (1.004)
 #define IDACTION_RESPAWN                         (500200)   // Respawn
 #define IDACTION_EASY_CAMERA                     (500201)   // Use Easy Camera
 #define IDACTION_FLY_CAMERA                      (500202)   // Use Fly Camera
@@ -93,6 +94,7 @@
 #define IDACTION_DROP_IN_GAME                    (500219)   // Drop in game
 #define IDACTION_EXIT_SIM                        (500221)   // Exit from Sim
 #define IDACTION_MAP_VIEW                        (500222)   // Display Map View
+#define IDACTION_FLUSH_CHAT                      (500223)   // Flush Chat Sound Files (1.004)
 
 // ---- idadm ----
 #define IDADM_CONTROLLER                         (141801)   // controller
@@ -2026,6 +2028,7 @@
 #define IDSTR_ADN_RECOMMEND_8BIT                 (135041)   // Starsiege runs best when your monitor color depth is set to 
 #define IDSTR_ADN_BAD_PACKET_ERROR               (135043)   // Invalid Packet Received By Server
 #define IDSTR_ADN_VERIFY_DELETE                  (135044)   // Are you sure you want to delete %s?
+#define IDSTR_ADN_KICK_CHEATER                   (135045)   // Corrupted Vehicle Detected
 #define IDSTR_STRING_DEFAULT                     (139998)   // TestString
 #define IDSTR_HARDPOINT1                         (260101)   // Hard Point #1
 #define IDSTR_PM_JOINED                          (340301)   // %s joined the game.

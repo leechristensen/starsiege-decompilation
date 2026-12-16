@@ -57,7 +57,6 @@ FileRWStream::~FileRWStream()
 
 //----------------------------------------------------------------------------
 
-//@WRITTEN 0x0056d2d8 FileRWStream::getCapabilities
 Int32 FileRWStream::getCapabilities(StreamCap cap) const
 {
 	switch(cap)
@@ -94,7 +93,6 @@ void FileRWStream::setHandle(HANDLE in_hFile)
 
 //----------------------------------------------------------------------------
 
-//@WRITTEN 0x0056d320 FileRWStream::close
 void FileRWStream::close()
 {
 	if (isMine && hFile != INVALID_HANDLE_VALUE)
@@ -108,6 +106,7 @@ void FileRWStream::close()
 	strm_status = STRM_CLOSED;
 }
 
+
 //----------------------------------------------------------------------------
 
 Bool FileRWStream::open(const char* in_filename, bool readOnly)
@@ -116,7 +115,8 @@ Bool FileRWStream::open(const char* in_filename, bool readOnly)
    {
       AssertISV(ResourceManager::sm_pManager == NULL ||
                ResourceManager::sm_pManager->isValidWriteFileName(in_filename) == true,
-               avar("Attempted write to file: %s.\n" "File is not in a writable directory.", in_filename));
+               avar("Attempted write to file: %s.\n"
+                     "File is not in a writable directory.", in_filename));
    }
 	close();
 

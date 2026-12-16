@@ -46,7 +46,7 @@ struct SSContactVector
 
 // The box half-extent: the sensor row's range for the current mode, read afresh for each side.
 #define SS_SN_SENSOR_MODE_RANGE( s ) \
-   ( ( (const SSSensorTypeRow *) (s)->typeRow )->modes[ (s)->mode ].values[ SS_SENSOR_MODE_RANGE_INDEX ] )
+   ( ( (const SensorDefinition *) (s)->typeRow )->modes[ (s)->mode ].values[ SS_SENSOR_MODE_RANGE_INDEX ] )
 
 
 
@@ -151,7 +151,7 @@ static inline UInt32 bitTest( UInt32 word, UInt32 m ) { return ( word & m ) != 0
 // the registry. The sensor record is the one newSensor and sensorMode (ssDatPlugin.cpp) fill; the
 // sensor binder keeps the last matching registry entry (a later duplicate wins).
 Random ssSensorRandom;
-VectorPtr<SSComponentTypeRow *> gSsSensorRegistry;
+VectorPtr<MountableDefinition *> gSsSensorRegistry;
 
 // The two contact classes of the comparator, after the registry. Unsigned, as the original
 // compares are.
@@ -252,7 +252,7 @@ float Sensor::recordScaledRange()
 {
    if( !typeRow )
       return 0.0f;
-   return ( (const SSSensorTypeRow *) typeRow )->modes[ mode ].values[ SS_SENSOR_MODE_RANGE_INDEX ] * detailScale;
+   return ( (const SensorDefinition *) typeRow )->modes[ mode ].values[ SS_SENSOR_MODE_RANGE_INDEX ] * detailScale;
 }
 
 //@WRITTEN 0x0054fee8 Sensor::recordModeRange
@@ -260,7 +260,7 @@ float Sensor::recordModeRange()
 {
    if( !typeRow )
       return 0.0f;
-   return ( (const SSSensorTypeRow *) typeRow )->modes[ mode ].values[ SS_SENSOR_MODE_RANGE_INDEX ];
+   return ( (const SensorDefinition *) typeRow )->modes[ mode ].values[ SS_SENSOR_MODE_RANGE_INDEX ];
 }
 
 //@WRITTEN 0x0054ff0c Sensor::selectContactCode
@@ -268,7 +268,7 @@ bool Sensor::selectContactCode( SSSensorQuery *q, float distance )
 {
 
    // No table, no contact.
-   const SSSensorTypeRow *table = (const SSSensorTypeRow *) typeRow;
+   const SensorDefinition *table = (const SensorDefinition *) typeRow;
    if( table == 0 )
       return false;
 
@@ -549,7 +549,7 @@ void Sensor::refreshRange()
    scale = max( scale, 0.1f );                                  // SS_SNC_RANGE_FLOOR, as a literal
 
    // The period is rounded to float32 here, before the timer or the reciprocal see it.
-   float period = ( (const SSSensorTypeRow *) typeRow )->rangeFactor / scale;
+   float period = ( (const SensorDefinition *) typeRow )->rangeFactor / scale;
 
    // set( period, repeat = true, startScale = 0.0f ); the default for the last argument is
    // written out anyway.
@@ -563,7 +563,7 @@ extern "C" void *ssSensorFindOrCreate( Int32 key )
    for( Int32 i = 0; i < gSsSensorRegistry.size(); i++ )
       if( key == gSsSensorRegistry[ i ]->id )
          return gSsSensorRegistry[ i ];
-   SSComponentTypeRow *rec = new SSSensorTypeRow;
+   MountableDefinition *rec = new SensorDefinition;
    gSsSensorRegistry.push_back( rec );
    return rec;
 }

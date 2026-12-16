@@ -1857,7 +1857,7 @@ void f( Node *x, float v, Int32 *p, Int32 k )
 
 
 def section_late_kinds():
-    """casesink and getterlocal (the forms OptionsDelegate::populateDisplayModeLists matched from, 5503b69)."""
+    """casesink and getterlocal (the forms OptionsDelegate::populateDisplayModeLists matched from, 8c284b7)."""
     sw = """
 void f( Dev *d, Int32 n, List *l )
 {
@@ -2219,6 +2219,75 @@ void Mgr::f( Ctrl *c, Ctrl &r )
     hit = [info for n, b, info in got if info["what"] == "meter->m_watchedVehicle written"]
     check("accessor: addHudElement's m_watchedVehicle store is a site and HudMtrCtrl's setWatchedVehicle is named",
           hit and hit[0]["has"] == "setWatchedVehicle")
+
+
+def section_accessor_call_probe():
+    """--probe-accessor's call sites (2026-12-15): a member function called with arguments on another object,
+    through an injected inline of the object's class taking them by value; what is left alone.  Then
+    Vehicle::updateArtilleryState before 6b748f88: the reactor arm's apply call is a site."""
+    from ssm import trial
+    src = """
+class Part { public: Int32 id; };
+class Record
+{
+public:
+   Int32 count;
+   virtual void apply( Part *entry, Int32 type, float amount );
+   Part *find( Int32 code );
+   void clear();
+   void set( Int32 a );
+   void set( Int32 a, Int32 b );
+   static void reset( Int32 a );
+};
+class Owner
+{
+   Record record;
+   Record *other;
+public:
+   void f( Int32 code );
+};
+void Owner::f( Int32 code )
+{
+   Part *entry = record.find( code );
+   record.clear();
+   ( &record )->apply( entry, 0, 2.0f );
+   other->apply( entry, 1, 3.0f );
+   record.set( 1 );
+   other->reset( 2 );
+   this->g( code );
+}
+"""
+    text = src.strip("\n") + "\n"
+    it = [i for i in units.items(text) if i.kind == "func"][-1]
+    got = [(n, b, info) for n, b, info in trial.accessor_probes(text, it.core[0], it.core[1]) if info["how"] == "call"]
+    by = {info["what"]: b for n, b, info in got}
+    for n, b, info in got:
+        if not shapes.reparses(b, it.core[0] + 1, it.core[1] + 1):
+            FAILS.append("accessor call probe does not parse back: %s" % n)
+    check("accessor call: a member object's call through a pass-through inline, its result returned",
+          "record.find( .. ) called" in by and has([by["record.find( .. ) called"]],
+              "struct ssmProbe_find : Record { Part * call( Int32 a0 ) { return find( a0 ); } };",
+              "Part *entry = static_cast<ssmProbe_find *>( &record )->call( code );"))
+    check("accessor call: `( &obj )->f( .. )`, every argument a by-value parameter",
+          "( &record )->apply( .. ) called" in by and has([by["( &record )->apply( .. ) called"]],
+              "struct ssmProbe_apply : Record { void call( Part * a0, Int32 a1, float a2 ) { apply( a0, a1, a2 ); } };",
+              "static_cast<ssmProbe_apply *>( ( &record ) )->call( entry, 0, 2.0f );"))
+    check("accessor call: through a pointer member", "other->apply( .. ) called" in by)
+    check("accessor call: not a call without arguments, an overloaded or a static member, nor this's own",
+          len(got) == 3)
+    from ssm import config
+    root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    try:
+        old = subprocess.run(["git", "show", "6b748f88^:src/game/code/ssVehicleModule.cpp"], cwd=root,
+                             capture_output=True, text=True, check=True).stdout
+    except (subprocess.CalledProcessError, OSError):
+        print("skip: no git history for 6b748f88^")
+        return
+    it = [i for i in units.items(old) if i.kind == "func" and i.name and "updateArtilleryState" in i.name][0]
+    got = trial.accessor_probes(old, it.core[0], it.core[1], config.Config())
+    hit = [info for n, b, info in got if info["how"] == "call" and info["member"] == "apply"]
+    check("accessor call: updateArtilleryState's two ( &esDamageRecord )->apply calls are sites",
+          len(hit) == 2 and hit[0]["class"] == "ESDamage")
 
 
 def section_history_kinds():
@@ -3620,6 +3689,139 @@ void f( Int32 n )
           and "move declaration v6 to the run's start (-6)" in l2)
 
 
+def section_getteruse():
+    """getteruse (2026-12-15): a getter local's first use, opening the next statement, through the getter again
+    (LightMapHACKDL, 1.004); the refusals."""
+    cls = """
+class Cache { public: void refresh( Int32 ); bool set( Int32 ); };
+class Surface
+{
+   Cache *cache;
+public:
+   Cache *getCache() { return cache; }
+   Cache *findCache();
+};
+"""
+    b, s = gen(cls + """
+void f( Surface *surface, Int32 unit )
+{
+   Cache *c = surface->getCache();
+
+   c->refresh( unit );
+   if( c->set( unit ) == false )
+      g();
+}
+""", ["getteruse"])
+    check("getteruse: the first use through the getter again, the local kept",
+          len(b) == 1 and has(b, "Cache *c = surface->getCache(); surface->getCache()->refresh( unit ); "
+                                 "if( c->set( unit ) == false )"))
+    b, s = gen(cls + """
+void f( Surface *surface, Int32 unit )
+{
+   Cache *c = surface->getCache();
+   if( c->set( unit ) == false )
+      c->refresh( unit );
+}
+""", ["getteruse"])
+    check("getteruse: the first use opening an if's condition",
+          has(b, "if( surface->getCache()->set( unit ) == false ) c->refresh( unit );"))
+    b, s = gen(cls + """
+void f( Surface *surface, Int32 unit )
+{
+   Cache *c = surface->findCache();
+   c->refresh( unit );
+   c->set( unit );
+}
+""", ["getteruse"])
+    check("getteruse: a getter that is no plain inline member read: refused",
+          not b and refused(s, "getteruse", "not a plain inline"))
+    b, s = gen(cls + """
+void f( Surface *surface, Int32 unit )
+{
+   Cache *c = surface->getCache();
+   g( unit );
+   c->refresh( unit );
+   c->set( unit );
+}
+""", ["getteruse"])
+    check("getteruse: a statement between the declaration and the first use: refused",
+          not b and refused(s, "getteruse", "does not open the next statement"))
+    b, s = gen(cls + """
+void f( Surface *surface, Int32 unit )
+{
+   Cache *c = surface->getCache();
+   c->refresh( unit );
+}
+""", ["getteruse"])
+    check("getteruse: a local used once is onceuse's: nothing", not b)
+
+
+def section_deaddef():
+    """deaddef (2026-12-15): a parameter read once more by a definition nothing reads, before each of the
+    statements after its last read (ITRLightMapManager::repack, 1.004); the refusal."""
+    b, s = gen("""
+void f( Int32 first, Int32 last, Node *list )
+{
+   for( Int32 i = first; i <= last; i++ )
+      g( i );
+   h( list );
+   g( 0 );
+   g( 1 );
+   g( 2 );
+}
+""", ["deaddef"])
+    check("deaddef: the definition before the statement after the last read",
+          has(b, "g( i ); Int32 unused = first; h( list ); g( 0 );"))
+    check("deaddef: and before the two after that, no further",
+          has(b, "h( list ); Int32 unused = first; g( 0 );") and has(b, "g( 0 ); Int32 unused = first; g( 1 );")
+          and not has(b, "g( 1 ); Int32 unused = first;"))
+    check("deaddef: a pointer parameter", has(b, "h( list ); Node *unused = list; g( 0 );"))
+    b, s = gen("""
+void f( Int32 first, Int32 unused )
+{
+   g( unused );
+   g( first );
+}
+""", ["deaddef"])
+    check("deaddef: a taken name gives the next one", has(b, "g( unused ); Int32 unused2 = unused; g( first );"))
+    check("deaddef: a last read in the function's last statement: refused",
+          len(b) == 1 and refused(s, "deaddef", "last statement"))
+
+
+def section_boolcmp():
+    """boolcmp (2026-12-15): `!e` <-> `e == false`, a bool's `e` <-> `e == true`, per operand of the condition
+    (TerrainRender::renderFullMip, HazeTriCache::emitFan, 1.004); what is left alone."""
+    b, s = gen("""
+typedef int Bool;
+struct Cache { bool setTexture( int k ); Bool loaded(); int count(); };
+void f( Cache *c, bool flag, int n )
+{
+   if( !c->setTexture( n ) )
+      g( 1 );
+   if( flag && n )
+      g( 2 );
+   if( flag == true )
+      g( 3 );
+   if( c->loaded() == false || !flag )
+      g( 4 );
+   if( n )
+      g( 5 );
+   if( c->loaded() )
+      g( 6 );
+   if( c->count() == true )
+      g( 7 );
+}
+""", ["boolcmp"])
+    check("boolcmp: a negated bool call as a comparison with false", has(b, "if( c->setTexture( n ) == false ) g( 1 );"))
+    check("boolcmp: a bool operand of && compared with true", has(b, "if( flag == true && n ) g( 2 );"))
+    check("boolcmp: `== true` on a bool taken off", has(b, "if( flag ) g( 3 );"))
+    check("boolcmp: `== false` as a negation, one operand at a time",
+          has(b, "if( !c->loaded() || !flag ) g( 4 );") and has(b, "if( c->loaded() == false || flag == false ) g( 4 );"))
+    check("boolcmp: an int and a Bool are not compared with true",
+          not has(b, "if( n == true )") and not has(b, "c->loaded() == true") and not has(b, "if( c->count() )"))
+    check("boolcmp: the operand that is no bool is refused", refused(s, "boolcmp", "not a bool in view"))
+
+
 def section_reread():
     """reread (2026-12-02): a local holding a member read -> the member read again at each use (Reactor::capacity,
     e96896eb); the refusals and the unsafe label; the capacity text before e96896eb generated into the match."""
@@ -4425,6 +4627,9 @@ def main():
     section_loop_identity_kinds()
     section_dead_definitions()
     section_reread()
+    section_getteruse()
+    section_deaddef()
+    section_boolcmp()
     section_reread_addr()
     section_declmove()
     section_scope_label_kinds()
@@ -4436,6 +4641,7 @@ def main():
     section_week_kinds()
     section_history_kinds()
     section_accessor_probe()
+    section_accessor_call_probe()
     section_scratch_kinds()
     # ifchain: a continue run, joins and gates, and the reverse
     b, s = gen("""
@@ -4547,7 +4753,7 @@ Int32 f( Int32 a )
 """, ["earlyret"])
     check("earlyret: `return a;` follows (a value, not a literal): no inversion",
           not has(b, "if( a <= 3 ) return"))
-    # nested in the function's last arm, K&R braces (HudMtrCommand::onRender, 0fbc1e7)
+    # nested in the function's last arm, K&R braces (HudMtrCommand::onRender, 856b43e)
     b, s = gen("""
 void f( Int32 a, Int32 c )
 {
@@ -5050,9 +5256,9 @@ void f( Int32 n, Int32 *a )
     section_late_kinds()
     section_elsebreak()
 
-    # a real function: Herc::processCollision as it was before it matched (3044ed0~1)
+    # a real function: Herc::processCollision as it was before it matched (a04b974~1)
     root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-    r = subprocess.run(["git", "show", "3044ed0~1:src/game/code/hercRegions.cpp"], cwd=root, capture_output=True, text=True)
+    r = subprocess.run(["git", "show", "a04b974~1:src/game/code/hercRegions.cpp"], cwd=root, capture_output=True, text=True)
     if r.returncode == 0:
         text = r.stdout
         it = [i for i in units.items(text) if i.kind == "func" and i.name == "Herc::processCollision"][0]

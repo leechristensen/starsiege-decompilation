@@ -340,7 +340,7 @@ float SSArmorSubsystemRecord::applyWeaponSpreadModifiers( float *damage, Int32 m
 // 32 bytes (the original strcpy is not; the gaps between them are 32); the array grows by doubling
 // (the original tVector by its block of 5 -- capacity is read by nothing but the grow test).
 //----------------------------------------------------------------------------
-VectorPtr<SSArmorTypeRow *> gSsArmorRegistry;
+VectorPtr<ArmorDefinition *> gSsArmorRegistry;
 
 //@WRITTEN 0x0040ec80 SSArmorSubsystemRecord::bindArmor
 void SSArmorSubsystemRecord::bindArmor( Int32 key )
@@ -371,7 +371,7 @@ void *armorFindOrCreate( Int32 key )          // extern "C" by inc/ssLoadoutSlot
       if( key == gSsArmorRegistry[ i ]->id )
          return gSsArmorRegistry[ i ];
 
-   SSArmorTypeRow *rec = new SSArmorTypeRow;                             // size 0x160, the head constructor in line (= 0, = 1)
+   ArmorDefinition *rec = new ArmorDefinition;                             // size 0x160, the head constructor in line (= 0, = 1)
                                                                          // nothing else is cleared, as in the original
    gSsArmorRegistry.push_back( rec );
    return rec;

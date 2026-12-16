@@ -75,7 +75,6 @@ Int32 FileWStream::getCapabilities(StreamCap cap) const
 
 //----------------------------------------------------------------------------
 
-//@WRITTEN 0x0056d6cc FileWStream::setHandle
 void FileWStream::setHandle(HANDLE in_hFile)
 {
 	close();
@@ -106,6 +105,7 @@ void FileWStream::close()
    hFile       = INVALID_HANDLE_VALUE;
 	strm_status = STRM_CLOSED;
 }
+
 
 //----------------------------------------------------------------------------
 

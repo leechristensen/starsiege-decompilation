@@ -64,7 +64,7 @@ void SSEnabledRecord::setThermalEnabledState( UInt8 state, Reactor *context )
       context->addCallbackEntry( &rec->drainAccumulator,
                           &rec->drainSatisfied,
                           1.0e11f,
-                          ( (const SSEcmTypeRow *) rec->typeRow )->drainRate );
+                          ( (const ECMDefinition *) rec->typeRow )->drainRate );
 
       // Set after the call, not before, and the constructor has already set it to 1
       // once -- so this is a re-assert, not the only writer.  See SS_ENABLE_REGISTERED.
@@ -75,13 +75,13 @@ void SSEnabledRecord::setThermalEnabledState( UInt8 state, Reactor *context )
    *(UInt8 *) &rec->enabled = state;   // a byte copy, not a bool assignment (which would normalise the value to 0 or 1)
 }
 
-class SSThermalTypeRow;
-VectorPtr<SSThermalTypeRow*> gSsThermalRows;
+class ThermalDiffuserDefinition;
+VectorPtr<ThermalDiffuserDefinition*> gSsThermalRows;
 Random gSSThermalProximityRandom;    // updateThermalProximity
 
-static inline const SSThermalTypeRow *thermalRow( const SSEnabledRecord *rec )
+static inline const ThermalDiffuserDefinition *thermalRow( const SSEnabledRecord *rec )
 {
-   return (const SSThermalTypeRow *) rec->typeRow;
+   return (const ThermalDiffuserDefinition *) rec->typeRow;
 }
 
 void SSEnabledRecord::updateThermalProximity( const Point3F *position, SimContainer *peer,
@@ -152,12 +152,12 @@ void SSEnabledRecord::bindThermal( Int32 key, Damage::Component *entry )
 
 // the twin of findOrCreateBatteryTypeRow over with a 0xc4-byte row.
 //@WRITTEN 0x00410120 findOrCreateThermalTypeRow
-SSThermalTypeRow *findOrCreateThermalTypeRow( Int32 key )
+ThermalDiffuserDefinition *findOrCreateThermalTypeRow( Int32 key )
 {
    for( int i = 0; i < gSsThermalRows.size(); i++ )
       if( key == gSsThermalRows[ i ]->id )
          return gSsThermalRows[ i ];
-   SSThermalTypeRow *row = new SSThermalTypeRow;
+   ThermalDiffuserDefinition *row = new ThermalDiffuserDefinition;
    gSsThermalRows.push_back( row );
    return row;
 }

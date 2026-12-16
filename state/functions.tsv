@@ -2194,11 +2194,11 @@
 0x00480900	MATCH	443	game/code/ssVehicleNet	@Vehicle@unpackImpulseOrClear$qqrp9BitStream
 0x00480abc	MATCH	2220	game/code/ssVehicleNet	@Vehicle@packUpdate$qqrp16Net@GhostManagerulp9BitStream
 0x00481368	MATCH	5668	game/code/ssVehicleNet	@Vehicle@unpackUpdate$qqrp16Net@GhostManagerp9BitStream
-0x0048298c	MATCH	6	game/code/ssVehiclePersist	@Vehicle@getClass$qqrv
-0x00482994	MATCH	1474	game/code/ssVehiclePersist	@Vehicle@read$qqrr8StreamIOii
-0x00482f58	MATCH	964	game/code/ssVehiclePersist	@Vehicle@write$qqrr8StreamIOii
-0x0048331c	MATCH	70	game/code/ssVehiclePersist	_STCON0_
-0x00483364	MATCH	13	game/code/ssVehiclePersist	_STDES0_
+0x0048298c	MATCH	6	game/code/ssVehicleNet	@Vehicle@getClass$qqrv
+0x00482994	MATCH	1474	game/code/ssVehicleNet	@Vehicle@read$qqrr8StreamIOii
+0x00482f58	MATCH	964	game/code/ssVehicleNet	@Vehicle@write$qqrr8StreamIOii
+0x0048331c	MATCH	70	game/code/ssVehicleNet	_STCON0_
+0x00483364	MATCH	13	game/code/ssVehicleNet	_STDES0_
 0x004833e0	MATCH	31	-	@Persistent@%TaggedClass$t7Vehicle%@create$xqqrv
 0x00483400	MATCH	25	-	@Persistent@%TaggedClass$t7Vehicle%@dump$xqqrv
 0x0048341c	MATCH	6	-	@Persistent@%TaggedClass$t7Vehicle%@initFields$xqqrv
@@ -16716,7 +16716,6 @@
 -	UNUSED	87	-	@%SortableVector$t26%Map$t6String$tul%@Element%@compare$qpxvt1	not laid out: nothing the link lays out refers to it (ilink32 keeps a virtual segment only when a laid-out segment refers to it, the first copy in link order); its bytes occur at 1 address of the original, the first 0x005875e8 (@%SortableVector$t48%Map$t6String$t22SimToolWindow@TWButton%@Element%@compare$qpxvt1 MATCHes there)
 -	UNUSED	41	-	@%SortableVector$ti%@compare$qpxvt1	not laid out: nothing the link lays out refers to it (ilink32 keeps a virtual segment only when a laid-out segment refers to it, the first copy in link order); its bytes occur at 1 address of the original, the first 0x006835d4 (@%SortableVector$t29Net@GhostManager@AddListEntry%@compare$qpxvt1 MATCHes there)
 -	UNUSED	21	-	@%SortableVector$tp12SimContainer%@sort$qqrv	not laid out: nothing the link lays out refers to it (ilink32 keeps a virtual segment only when a laid-out segment refers to it, the first copy in link order); its bytes occur at 1 address of the original, the first 0x0058de50 (@SimObjectList@sortObjectNumber$qqrv MATCHes there)
--	UNUSED	21	-	@%SortableVectorPtr$tp14SimRenderImage%@sort$qqrv	not laid out: nothing the link lays out refers to it (ilink32 keeps a virtual segment only when a laid-out segment refers to it, the first copy in link order); its bytes occur at 1 address of the original, the first 0x0058de50 (@SimObjectList@sortObjectNumber$qqrv MATCHes there)
 -	UNUSED	21	-	@%SortableVectorPtr$tp7TS@Poly%@sort$qqrv	not laid out: nothing the link lays out refers to it (ilink32 keeps a virtual segment only when a laid-out segment refers to it, the first copy in link order); its bytes occur at 1 address of the original, the first 0x0058de50 (@SimObjectList@sortObjectNumber$qqrv MATCHes there)
 -	UNUSED	5	-	@%Vector$t10MountPoint%@clear$qqrv	not laid out: nothing the link lays out refers to it (ilink32 keeps a virtual segment only when a laid-out segment refers to it, the first copy in link order); its bytes occur at 6 addresses of the original, the first 0x0045d94c (@%Resource$t8TS@Shape%@$bctr$qqrv MATCHes there)
 -	UNUSED	17	-	@%Vector$t10MountPoint%@increment$qqrv	not laid out: nothing the link lays out refers to it (ilink32 keeps a virtual segment only when a laid-out segment refers to it, the first copy in link order); its bytes occur at 1 address of the original, the first 0x00402800 (@%Vector$tpv%@increment$qqrv MATCHes there)

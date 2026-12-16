@@ -74,7 +74,7 @@ def main():
     ap.add_argument("-j", "--jobs", type=int, default=max(1, (os.cpu_count() or 2) - 1))
     ap.add_argument("files", nargs="*")
     a = ap.parse_args()
-    cfg = Config(os.path.join(ROOT, "ssm.json"))
+    cfg = Config(os.environ.get("SSM_CONFIG") or os.path.join(ROOT, "ssm.json"))
     todo = pairs(cfg)
     if a.files:
         want = {os.path.relpath(os.path.abspath(x), cfg.src) if os.path.exists(x) else x for x in a.files}

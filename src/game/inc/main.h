@@ -38,4 +38,4 @@ public:
 
 };
 
-#endif // _MAIN_H_
+#endif

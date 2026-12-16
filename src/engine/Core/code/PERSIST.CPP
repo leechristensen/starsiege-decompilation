@@ -7,7 +7,7 @@ namespace Persistent
    // AbstractClass:
    //--------------------------------------------------------------------
 
-char * AbstractClass::convertClassName( char const *rawClassName, 
+char * AbstractClass::convertClassName( char const *rawClassName,
                                                 char *className )
 {
    // check for class names that are too long

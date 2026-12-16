@@ -474,8 +474,8 @@ void SimActionHandler::scaleActionValue(SimActionEvent *action, const SimInputEv
 
 
 //------------------------------------------------------------------------------
-// The MAKE is pushed on this handler's own makeList only (no input-manager mirror list -- that was Tribes
-// 1.11's addMakeEvent/removeMakeEvent); a BREAK walks makeList by iterator, copies the event into the
+// The MAKE is pushed on this handler's own makeList only (no input-manager mirror list, Tribes'
+// addMakeEvent/removeMakeEvent); a BREAK walks makeList by iterator, copies the event into the
 // function static, takes the MAKE's modifier and erases it.
 //@WRITTEN 0x005996e4 SimActionHandler::updateMakeList
 const SimInputEvent* SimActionHandler::updateMakeList(const SimInputEvent *event)
@@ -508,7 +508,7 @@ const SimInputEvent* SimActionHandler::updateMakeList(const SimInputEvent *event
 //------------------------------------------------------------------------------
 // One pass over mapList; the first node whose console command is set is evaluated and ends the event;
 // otherwise the action is dispatched and a removed or consuming object ends it.  There is no second pass
-// with the modifier stripped (Tribes 1.11 addition).
+// with the modifier stripped (a Tribes addition).
 //@WRITTEN 0x00599910 SimActionHandler::onSimInputEvent
 bool SimActionHandler::onSimInputEvent(const SimInputEvent *ev)
 {

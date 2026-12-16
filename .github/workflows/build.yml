@@ -4,12 +4,16 @@
 # (the same files TribesRebirth's Windows container uses; their hashes are checked below against
 # README.md's). They run under wine on the hosted Ubuntu runner, as they do locally.
 #
-# Two builds in one job, each checked byte for byte against its original in reference/exe (README.md
-# there; the variants are scripts/ssm_config.py's):
-#   ssp     the sources as they are: Starsiege Players' 1.003, Starsiege_1003_ssp.exe
-#   dynamix with -DSTARSIEGE_DYNAMIX for glLoader.cpp: Dynamix's own 1.003, Starsiege_1003_dynamix.exe
+# One job per release the tree builds, 1.003 and 1.004 (README.md, "The 1.004 build": the same
+# sources with -DSTARSIEGE_VERSION=1004, chosen by SSM_BUILD, with its own state, link order and
+# scratch). Each job makes two builds, each checked byte for byte against its original in
+# reference/exe (README.md there; the variants are scripts/ssm_config.py's):
+#   ssp     the sources as they are: Starsiege Players' edit, Starsiege_<release>_ssp.exe
+#   dynamix with -DSTARSIEGE_DYNAMIX for glLoader.cpp: Dynamix's own, Starsiege_<release>_dynamix.exe
 # They differ in that one file's flags, so the second scan recompiles only it and one object cache
-# serves both. reference/exe/verify.py checks the reference files and each linked image.
+# serves both. reference/exe/verify.py checks the reference files and each linked image. The four
+# executables are published as the artifacts starsiege-<1.003|1.004>-<ssp|dynamix>, each with its
+# map and linker log.
 
 name: build
 
@@ -30,14 +34,27 @@ env:
 
 jobs:
   build:
+    name: build (${{ matrix.release }})
     runs-on: ubuntu-24.04
     timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        # ssm_build: the key of ssm.json's `builds`; empty for the default build, 1.003
+        include:
+          - release: "1.003"
+            version: "1003"
+            ssm_build: ""
+          - release: "1.004"
+            version: "1004"
+            ssm_build: "1004"
     env:
       SSM_WORK: /dev/shm/ssm-ci
+      SSM_BUILD: ${{ matrix.ssm_build }}  # every bin/ssm below is this release's
     steps:
       - uses: actions/checkout@v7
         with:
-          fetch-depth: 0                # scan --check --base HEAD reads the committed state/
+          fetch-depth: 0                # scan --check --base HEAD reads the committed state
 
       - name: Fetch the toolchain (tribes-build-image)
         uses: actions/checkout@v7
@@ -94,7 +111,8 @@ jobs:
 
       - name: Write the runner's ssm configs
         # ssm.json ships with /path/to/... placeholders: one config per variant in the repository's
-        # root, the same `work` for both so they share the objects and the cache below.
+        # root, the same `work` for both so they share the objects and the cache below. A config
+        # serves both releases: each `builds` entry gets the variant's original of that release.
         run: |
           for v in ssp dynamix; do
             python3 scripts/ssm_config.py "$v" --bc .tools/tribes-build-image/BC5 \
@@ -104,13 +122,15 @@ jobs:
 
       - name: Restore the object cache
         # ssm keys every object by its content and flags, so a stale cache is only slower, never wrong.
+        # A build other than the default has its scratch beside `work`: /dev/shm/ssm-ci-1004.
         uses: actions/cache@v6
         with:
-          path: ${{ env.SSM_WORK }}/obj
-          key: ssm-obj-${{ hashFiles('src/**', 'ssm.json', 'scripts/ssm_config.py') }}
-          restore-keys: ssm-obj-
+          path: ${{ env.SSM_WORK }}*/obj
+          key: ssm-obj-${{ matrix.version }}-${{ hashFiles('src/**', 'ssm.json', 'scripts/ssm_config.py') }}
+          restore-keys: ssm-obj-${{ matrix.version }}-
 
-      - name: "ssp: build and verify (scan, against the committed state/)"
+      - name: "ssp: build and verify (scan, against the build's committed state)"
+        # state/ for 1.003, builds/1004/state/ for 1.004
         run: SSM_CONFIG=$PWD/ssm.ssp.json bin/ssm scan --check --base HEAD
 
       - name: "ssp: link and check the image"
@@ -120,9 +140,9 @@ jobs:
           bin/ssm link --out "$out"
           bin/ssm image "$out/xrBStarsiege.exe"
           echo "built sha256: $(sha256sum "$out/xrBStarsiege.exe" | cut -d' ' -f1)"
-          python3 reference/exe/verify.py --target ssp "$out/xrBStarsiege.exe" \
-            || { echo "::error::the linked image is not reference/exe/Starsiege_1003_ssp.exe"; exit 1; }
-          cmp "$out/xrBStarsiege.exe" reference/exe/Starsiege_1003_ssp.exe
+          python3 reference/exe/verify.py --version ${{ matrix.version }} --target ssp "$out/xrBStarsiege.exe" \
+            || { echo "::error::the linked image is not reference/exe/Starsiege_${{ matrix.version }}_ssp.exe"; exit 1; }
+          cmp "$out/xrBStarsiege.exe" reference/exe/Starsiege_${{ matrix.version }}_ssp.exe
 
       - name: "dynamix: build and verify (recompiles glLoader.cpp)"
         if: ${{ !cancelled() }}        # checked even when ssp fails
@@ -136,15 +156,15 @@ jobs:
           bin/ssm link --out "$out"
           bin/ssm image "$out/xrBStarsiege.exe"
           echo "built sha256: $(sha256sum "$out/xrBStarsiege.exe" | cut -d' ' -f1)"
-          python3 reference/exe/verify.py --target dynamix "$out/xrBStarsiege.exe" \
-            || { echo "::error::the linked image is not reference/exe/Starsiege_1003_dynamix.exe"; exit 1; }
-          cmp "$out/xrBStarsiege.exe" reference/exe/Starsiege_1003_dynamix.exe
+          python3 reference/exe/verify.py --version ${{ matrix.version }} --target dynamix "$out/xrBStarsiege.exe" \
+            || { echo "::error::the linked image is not reference/exe/Starsiege_${{ matrix.version }}_dynamix.exe"; exit 1; }
+          cmp "$out/xrBStarsiege.exe" reference/exe/Starsiege_${{ matrix.version }}_dynamix.exe
 
       - name: "ssp: upload the executable, map and linker log"
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: starsiege-1.003-ssp
+          name: starsiege-${{ matrix.release }}-ssp
           path: |
             ${{ runner.temp }}/link-ssp/xrBStarsiege.exe
             ${{ runner.temp }}/link-ssp/Starsiege.map
@@ -155,13 +175,12 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: starsiege-1.003-dynamix
+          name: starsiege-${{ matrix.release }}-dynamix
           path: |
             ${{ runner.temp }}/link-dynamix/xrBStarsiege.exe
             ${{ runner.temp }}/link-dynamix/Starsiege.map
             ${{ runner.temp }}/link-dynamix/ilink32.log
           if-no-files-found: ignore
-
 
       - name: Stop the wineservers
         if: always()

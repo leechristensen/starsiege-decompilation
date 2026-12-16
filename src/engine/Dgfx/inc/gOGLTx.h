@@ -31,18 +31,23 @@
 #define GL_TEXTURE1_SGIS                    0x835F
 #endif
 
-/* ARB_multitexture */
+#if STARSIEGE_VERSION >= 1004
+/* ARB_multitexture: 1.004 binds it in place of SGIS_multitexture */
+#ifndef GL_TEXTURE0_ARB
+#define GL_TEXTURE0_ARB                     0x84C0
+#define GL_TEXTURE1_ARB                     0x84C1
+#endif
+#endif
 
-/* ARB_multitexture */
-typedef void (APIENTRY * PFNGLMULTITEXCOORD2FVARBPROC) (GLenum target, const GLfloat *v);
-typedef void (APIENTRY * PFNGLMULTITEXCOORD4FVARBPROC) (GLenum target, const GLfloat *v);
-typedef void (APIENTRY * PFNGLACTIVETEXTUREARBPROC) (GLenum target);
 
 
 class  GFXBitmap;
 struct GFXBitmap::CacheInfo;
 struct GFXLightMap;
 class  GFXPalette;
+#if STARSIEGE_VERSION >= 1004
+class  ITRRender;
+#endif
 
 namespace OpenGL {
 
@@ -54,7 +59,9 @@ class Surface::TextureCache
 {
 
    static char const* const sm_pMultiTextureExtStringARB;
+#if STARSIEGE_VERSION < 1004
    static char const* const sm_pMultiTextureExtStringSGI;
+#endif
    static char const* const sm_pPackedPixelsExtString;
    static char const* const sm_pEdgeClampString;
 
@@ -63,6 +70,7 @@ class Surface::TextureCache
    // Extension function structures.
    //
   public:
+#if STARSIEGE_VERSION < 1004
    // Restored from Starsiege.exe: the original OpenGL::Surface::TextureCache carries this
    // struct and this revision of the source has it commented out, which makes every member
    // after it sit 12 bytes low.
@@ -71,11 +79,18 @@ class Surface::TextureCache
       void (__stdcall* glMTexCoord4fv) (GLenum, GLfloat*);
       void (__stdcall* glSelectTexture)(GLenum);
    } m_multiTexExtSGI;
+#endif
 
+   // 1.004 drops SGIS_multitexture and binds ARB_multitexture here (rbgfx.lib's records name
+   // the third pointer glActiveTexture).
    struct {
-      PFNGLMULTITEXCOORD2FVARBPROC glMTexCoord2fv;
-      PFNGLMULTITEXCOORD4FVARBPROC glMTexCoord4fv;
-      PFNGLACTIVETEXTUREARBPROC    glActiveTexture;
+      void (__stdcall* glMTexCoord2fv) (GLenum, GLfloat*);
+      void (__stdcall* glMTexCoord4fv) (GLenum, GLfloat*);
+#if STARSIEGE_VERSION >= 1004
+      void (__stdcall* glActiveTexture)(GLenum);
+#else
+      void (__stdcall* glSelectTexture)(GLenum);
+#endif
    } m_multiTexExtARB;
 
    bool m_supportsPackedPixels;
@@ -89,18 +104,30 @@ class Surface::TextureCache
   
   private:
    void dumpOGLTextureNormal(const GFXBitmap*, const bool clamp);
+#if STARSIEGE_VERSION >= 1004
+   void dumpOGLTextureNormal16(const GFXBitmap*, const bool clamp);
+#endif
    void dumpOGLTextureNormalDyn(const GFXBitmap*, const bool clamp);
    void dumpOGLTextureAlpha(const GFXBitmap*, const bool clamp);
    void dumpOGLTextureTransparent(const GFXBitmap*, const bool clamp);
    void dumpOGLLightmap(GFXLightMap*);
 
    void refreshOGLTextureNormal(const GFXBitmap*, const bool clamp);
+#if STARSIEGE_VERSION >= 1004
+   void refreshOGLTextureNormal16(const GFXBitmap*, const bool clamp);
+#endif
    void refreshOGLTextureAlpha(const GFXBitmap*, const bool clamp);
    void refreshOGLTextureTransparent(const GFXBitmap*, const bool clamp);
 
    void dumpOGLTexturePacked(const GFXBitmap*, bool transparent, const bool clamp);
+#if STARSIEGE_VERSION >= 1004
+   void dumpOGLTexturePacked16(const GFXBitmap*, const bool clamp);
+#endif
    void dumpOGLTexturePackedDyn(const GFXBitmap*, bool transparent, const bool clamp);
    void refreshOGLTexturePacked(const GFXBitmap*, bool transparent, const bool clamp);
+#if STARSIEGE_VERSION >= 1004
+   void refreshOGLTexturePacked16(const GFXBitmap*, const bool clamp);
+#endif
    void dumpOGLLightmapPacked(GFXLightMap*);
 
    bool isFromCurrentRound(const GFXBitmap::CacheInfo&) const;
@@ -132,6 +159,11 @@ class Surface::TextureCache
    int          m_currentTexUnit;
    int          m_currentTexName[2];
    void setTexUnit(int u);
+#if STARSIEGE_VERSION >= 1004
+   // gOGLFn.cpp's interior pass binds the hack lightmap itself
+   friend void EmitPoly2PassITRHack(Surface*);
+   friend class ::ITRRender;     // its renderers bind the lightmap pages behind the cache's back
+#endif
 
    UInt8*       m_pTranslationBuffer;
 
@@ -196,11 +228,14 @@ class Surface::TextureCache
    TextureCache(Surface*);
    ~TextureCache();
 
+#if STARSIEGE_VERSION < 1004
    bool supportsSGIMultiTexture() const { return m_multiTexExtSGI.glMTexCoord2fv != NULL; }
+#endif
    bool supportsARBMultiTexture() const { return m_multiTexExtARB.glMTexCoord2fv != NULL; }
    bool supportsPackedPixels()    const { return m_supportsPackedPixels;                  }
    bool supportsEdgeClamp()       const { return m_supportsEdgeClamp;                     }
 
+   void invalidateCurrTexState(UInt32);
 
    void cacheBitmap(const GFXBitmap*      in_pBitmap,
                     GFXBitmap::CacheInfo& in_rCacheInfo,
@@ -208,9 +243,22 @@ class Surface::TextureCache
                     const bool            in_clampMode);
    void refreshBitmap(const GFXBitmap*      in_pBitmap,
                       GFXBitmap::CacheInfo& in_rCacheInfo);
+#if STARSIEGE_VERSION >= 1004
+   // 1.004: the 16-bit texture path (rbgfx.lib's mangled names give the types)
+   void refreshBitmap16(const GFXBitmap*      in_pBitmap,
+                        GFXBitmap::CacheInfo& in_rCacheInfo,
+                        const UInt32          texUnit);
+#endif
    bool setTexture(GFXBitmap::CacheInfo& in_rCacheInfo, int in_texUnit = 0);
-
+#if STARSIEGE_VERSION >= 1004
    bool setTexture(const GLuint texName, int in_texUnit = 0);
+   bool setTexture16(GFXBitmap::CacheInfo& in_rCacheInfo, int in_texUnit = 0);
+   void cacheBitmap16(const GFXBitmap*      in_pBitmap,
+                      GFXBitmap::CacheInfo& in_rCacheInfo,
+                      int                   in_texUnit,
+                      const bool            in_clampMode);
+#endif
+
 
    bool isCurrent(GFXBitmap::CacheInfo& in_rCacheInfo);
    bool isCurrentLM(GFXBitmap::CacheInfo& in_rCacheInfo);
@@ -420,6 +468,19 @@ Surface::TextureCache::setTexUnit(int u)
    // The original inline carries a constant local that emits no code: setTexMode and
    // enableTexUnits only match with it.  Its name and its use in the assert are a guess.
    const int maxTexUnit = 1;
+#if STARSIEGE_VERSION >= 1004
+   AssertFatal(u == 0 || (supportsARBMultiTexture() && u == maxTexUnit), "oob tex unit");
+
+   // 1.004: ARB_multitexture; without it every unit is unit 0
+   if (supportsARBMultiTexture()) {
+      if (u != m_currentTexUnit) {
+         m_currentTexUnit = u;
+         m_multiTexExtARB.glActiveTexture(u == 0 ? GL_TEXTURE0_ARB : GL_TEXTURE1_ARB);
+      }
+   } else {
+      m_currentTexUnit = 0;
+   }
+#else
    AssertFatal(u == 0 || (supportsSGIMultiTexture() && u == maxTexUnit), "oob tex unit");
 
    // Original shape: the unit is tested first and the extension second, which is why the inlined
@@ -430,6 +491,7 @@ Surface::TextureCache::setTexUnit(int u)
       if (supportsSGIMultiTexture())
          m_multiTexExtSGI.glSelectTexture(u == 0 ? GL_TEXTURE0_SGIS : GL_TEXTURE1_SGIS);
    }
+#endif
 }
 
 inline Surface::TextureCache::MPCacher*

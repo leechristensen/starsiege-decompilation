@@ -526,18 +526,50 @@ def compile_pair(cfg, source, prefixes, out=None, at=None, extra=None):
     return r
 
 
-def lane():
-    """Which of several concurrent searches in one checkout this process is (`SSM_LANE`, set by
-    scripts/shapes_all.py): each lane has its own wine prefixes and scratch directories."""
+AUTO_LANES = range(60, 76)             # clear of shapes_all's 1..P and solve_all's --lane-base 20
+_CLAIM = {}                            # the lane this process holds: {"lane": n, "lock": the open lock file}
+
+
+def lane(cfg=None):
+    """Which of several concurrent searches in one checkout this process is: each lane has its own
+    wine prefixes and scratch directories.  `SSM_LANE` names it (scripts/shapes_all.py sets it per
+    job).  Without it, and given `cfg`, the process CLAIMS one: lane 0 when no other run holds it,
+    else the first free of AUTO_LANES (a lock file per lane under cfg.work, held until the process
+    and its pool exit), so `ssm try` beside a `try --climb` running in the background of the same
+    checkout no longer removes that run's scratch.  The claim is exported as SSM_LANE, so every later
+    call, with cfg or without, and every child process gives the same lane."""
+    if "SSM_LANE" not in os.environ and cfg is not None and not _CLAIM:
+        _claim(cfg)
     try:
         return int(os.environ.get("SSM_LANE", "0"))
     except ValueError:
         return 0
 
 
-def lane_prefix(n):
+def _claim(cfg):
+    import fcntl
+    import sys
+    os.makedirs(cfg.work, exist_ok=True)
+    for n in [0] + list(AUTO_LANES):
+        lk = open(os.path.join(cfg.work, "lane-%d.lock" % n), "w")
+        try:
+            fcntl.flock(lk, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except OSError:
+            lk.close()
+            continue
+        _CLAIM.update(lane=n, lock=lk)
+        if n:
+            os.environ["SSM_LANE"] = str(n)
+            print("ssm: another run holds this checkout's scratch; this one works in lane %d" % n, file=sys.stderr)
+        return
+    raise SystemExit("ssm: %d runs already compile variants in this checkout (lanes 0, %d..%d): wait for one to end"
+                     % (len(AUTO_LANES) + 1, AUTO_LANES[0], AUTO_LANES[-1]))
+
+
+def lane_prefix(n, cfg=None):
     """Worker n's prefix number in this process's lane (lane 0: the numbers `ssm try` always used)."""
-    return n if not lane() else 100 + 40 * lane() + n          # n below 40: the pool, and live.PREFIX
+    k = lane(cfg)
+    return n if not k else 100 + 40 * k + n                    # n below 40: the pool, and live.PREFIX
 
 
 def deps(cfg, source):

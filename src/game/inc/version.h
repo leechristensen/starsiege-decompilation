@@ -8,8 +8,5 @@
 #include "types.h"
 #include "buildStamp.h"
 
-extern const char *FearVersion;
-extern const char *BuildTimeStamp;
-extern const char *BuildDateStamp;
 
 #endif

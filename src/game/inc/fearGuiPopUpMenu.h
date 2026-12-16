@@ -1,20 +1,19 @@
 #ifndef _H_FEARGUIPOPUPMENU
 #define _H_FEARGUIPOPUPMENU
 
-#include <simguictrl.h>
+#include <simGuiCtrl.h>
 #include <simresource.h>
 
 class GFXFont;
 
 namespace SimGui
 {
-// Define these outside of the class to shorten references
 enum FLAGS
 {
-   MENU_STRING    = BIT(0),
-   MENU_CHECKED   = BIT(1),
-   MENU_DISABLED  = BIT(2),
-   MENU_SEPARATOR = BIT(3),
+   MENU_STRING    = (1 << 0),
+   MENU_CHECKED   = (1 << 1),
+   MENU_DISABLED  = (1 << 2),
+   MENU_SEPARATOR = (1 << 3),
 };
 
 class GuiPopUpMenu : public Control
@@ -29,30 +28,39 @@ class GuiPopUpMenu : public Control
             DWORD       dwTag;
             bool        fTargeted;
             const char *lpszText;
-            Point2I     offset, extent;
+            Point2I     offset;
+            Point2I     extent;
 
             MenuEntry();
             ~MenuEntry();
       };
 
-      Resource<GFXBitmap>  rsCheck, rsCheckHL, rsCheckDS;
-      Resource<GFXFont>    rsFont, rsFontHL, rsFontDS;
-      Point2I              pos, ext;
-      Vector<MenuEntry *>  menuItems;
+      Resource<GFXBitmap> rsCheck;
+      Resource<GFXBitmap> rsCheckHL;
+      Resource<GFXBitmap> rsCheckDS;
+      Resource<GFXFont>   rsFont;
+      Resource<GFXFont>   rsFontHL;
+      Resource<GFXFont>   rsFontDS;
+      Point2I             pos;
+      Point2I             ext;
+      Vector<MenuEntry *> menuItems;
+
+      bool inHitArea(const Point2I &point);
 
    public :
        GuiPopUpMenu();
       ~GuiPopUpMenu();
 
+      void appendMenu(DWORD dwFlags, DWORD dwTag, LPCTSTR lpszText);
+      void setPos(const Point2I &pos);
+
+      void onMouseMove(const Event &event);
+      void onMouseDragged(const Event &event);
+      void onRightMouseDragged(const Event &event);
+      void onMouseUp(const Event &event);
+      void onRightMouseUp(const Event &event);
+
       void onWake();
-      bool inHitArea(const Point2I &);
-      void onMouseMove(const Event &);
-      void onMouseDragged(const Event &);
-      void onRightMouseDragged(const Event &);
-      void onMouseUp(const Event &);
-      void onRightMouseUp(const Event &);
-      void setPos(const Point2I &);
-      void appendMenu(DWORD, DWORD dwTag = 0, LPCTSTR lpszText = NULL);
       void onRender(GFXSurface *, Point2I, const Box2I &);
 
       DECLARE_PERSISTENT(GuiPopUpMenu);

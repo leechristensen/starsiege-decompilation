@@ -78,9 +78,9 @@ float ssSubsystemRecordSpawnLimit  ( const void *rec );
 
 unsigned long gSsSbNullOps = 0;
 
-VectorPtr<SSShieldTypeRow *> gSsShieldTypeRows;
-VectorPtr<SSModulatorTypeRow*> gSsModulatorRows;
-VectorPtr<SSAmplifierTypeRow*> gSsAmplifierRows;
+VectorPtr<ShieldDefinition *> gSsShieldTypeRows;
+VectorPtr<ShieldModulatorDefinition*> gSsModulatorRows;
+VectorPtr<ShieldAmplifierDefinition*> gSsAmplifierRows;
 
 
 
@@ -341,12 +341,12 @@ float SSShieldRecord::absorbDamage( const SimDamageEvent *event, float factor )
    // disturb st0.
    float budget = blendScale * strength * factor;
 
-   float rate = shieldAmplifier.amplifierFactor() * ( (const SSShieldTypeRow *) shieldComponent )->efficiency;
+   float rate = shieldAmplifier.amplifierFactor() * ( (const ShieldDefinition *) shieldComponent )->efficiency;
 
    if( shieldModulator.typeRow )
    {
       // The first term is (1 - d) and the second (1 + d).
-      float d    = ( blendScale - 1.0f ) * ( (const SSShieldTypeRow *) shieldModulator.typeRow )->capacity;
+      float d    = ( blendScale - 1.0f ) * ( (const ShieldDefinition *) shieldModulator.typeRow )->capacity;
       float lerp = ( ( 1.0f - d ) * ( 1.0f - factor ) ) + ( ( 1.0f + d ) * factor );
       rate = lerp * rate;
    }
@@ -807,13 +807,13 @@ void SSShieldRecord::bindShield( Int32 key, Damage::Component *entry )
 // 140 bytes: the shield registry's find-or-create.  First match by id returns; otherwise a 0xc4-byte row is
 // constructed in line and appended.
 //@WRITTEN 0x0046818c shieldFindOrCreate
-SSShieldTypeRow *shieldFindOrCreate( Int32 key )
+ShieldDefinition *shieldFindOrCreate( Int32 key )
 {
    for( int i = 0; i < gSsShieldTypeRows.size(); i++ )
       if( key == gSsShieldTypeRows[ i ]->id )
          return gSsShieldTypeRows[ i ];
 
-   SSShieldTypeRow *row = new SSShieldTypeRow;
+   ShieldDefinition *row = new ShieldDefinition;
    gSsShieldTypeRows.push_back( row );
    return row;
 }
@@ -837,12 +837,12 @@ void SSShieldAttachment::bindModulator( Int32 key, Damage::Component *entry )
 
 // the twin of findOrCreateBatteryTypeRow over with a 0xb8-byte row.
 //@WRITTEN 0x0046828c findOrCreateModulatorTypeRow
-SSModulatorTypeRow *findOrCreateModulatorTypeRow( Int32 key )
+ShieldModulatorDefinition *findOrCreateModulatorTypeRow( Int32 key )
 {
    for( int i = 0; i < gSsModulatorRows.size(); i++ )
       if( key == gSsModulatorRows[ i ]->id )
          return gSsModulatorRows[ i ];
-   SSModulatorTypeRow *row = new SSModulatorTypeRow;
+   ShieldModulatorDefinition *row = new ShieldModulatorDefinition;
    gSsModulatorRows.push_back( row );
    return row;
 }
@@ -855,7 +855,7 @@ float SSShieldAttachment::amplifierFactor() const
    if( !typeRow )
       return 1.0f;
 
-   return scaledLevel() * ( ( (const SSAmplifierTypeRow *) typeRow )->defB4 - 1.0f ) + 1.0f;
+   return scaledLevel() * ( ( (const ShieldAmplifierDefinition *) typeRow )->defB4 - 1.0f ) + 1.0f;
 }
 
 //@WRITTEN 0x0046835c SSShieldAttachment::bindAmplifier
@@ -877,12 +877,12 @@ void SSShieldAttachment::bindAmplifier( Int32 key, Damage::Component *entry )
 
 // the twin of findOrCreateBatteryTypeRow over with a 0xb8-byte row.
 //@WRITTEN 0x004683d0 findOrCreateAmplifierTypeRow
-SSAmplifierTypeRow *findOrCreateAmplifierTypeRow( Int32 key )
+ShieldAmplifierDefinition *findOrCreateAmplifierTypeRow( Int32 key )
 {
    for( int i = 0; i < gSsAmplifierRows.size(); i++ )
       if( key == gSsAmplifierRows[ i ]->id )
          return gSsAmplifierRows[ i ];
-   SSAmplifierTypeRow *row = new SSAmplifierTypeRow;
+   ShieldAmplifierDefinition *row = new ShieldAmplifierDefinition;
    gSsAmplifierRows.push_back( row );
    return row;
 }

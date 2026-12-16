@@ -420,6 +420,9 @@ bool Snowfall::processQuery(SimQuery* query)
 //---------------------------------------------------------------------------
 void Snowfall::inspectWrite(Inspect *inspector)
 {
+#if STARSIEGE_VERSION >= 1004
+   SimObject::inspectWrite(inspector);    // 1.004: SimObject's, not SimNetObject's, first
+#endif
 	Point2F w=wind=Snow.Wind;
    inspector->write(IDITG_SNOW_INTENSITY, (float)intensity);
    inspector->write(IDITG_SNOW_WIND, w);
@@ -429,6 +432,9 @@ void Snowfall::inspectWrite(Inspect *inspector)
 void Snowfall::inspectRead(Inspect *inspector)
 {
 	Point2F w;   
+#if STARSIEGE_VERSION >= 1004
+   SimObject::inspectRead(inspector);     // 1.004: SimObject's, not SimNetObject's, first
+#endif
    inspector->read(IDITG_SNOW_INTENSITY, (float)intensity);
 	if (intensity > 1.0)
 		intensity = 1.0;

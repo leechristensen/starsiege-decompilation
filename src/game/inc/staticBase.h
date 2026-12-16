@@ -46,7 +46,6 @@ class StaticShape : public SimTSShape
    typedef SimTSShape Parent;
 
   public:
-   DECLARE_PERSISTENT( StaticShape );
 
    enum { NumSlots = 3 };
    enum { NumParts = 8 };
@@ -208,6 +207,7 @@ class StaticShape : public SimTSShape
    // normalises it by m_sustainableDamage. On a ghost m_currentDamage holds the 0..1 fraction unpackUpdate multiplies
    // out of the byte by the TBYTE 1/254.
 
+   DECLARE_PERSISTENT( StaticShape );
    StaticShape();
    ~StaticShape();
 

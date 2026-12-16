@@ -36,6 +36,9 @@ void LSPlugin::init()
    console->addCommand(LSEdit  ,          "LS::Editor",            this);
    
    // new console functions for allowing more console access
+#if STARSIEGE_VERSION >= 1004
+   console->addCommand(flushTypes,        "LS::flushTypes",        this);
+#endif
    console->addCommand(flushTextures,     "LS::flushTextures",     this);
    console->addCommand(addTerrainTexture, "LS::addTerrainTexture", this);
    console->addCommand(addTerrainType,    "LS::addTerrainType",    this);
@@ -72,6 +75,12 @@ const char *LSPlugin::consoleCallback(CMDConsole*,int id,int argc,const char *ar
    // pLSM is valid for all but LSCreate
    switch(id)
    {
+#if STARSIEGE_VERSION >= 1004
+      case flushTypes:
+         pLSM->flushTypes();
+         break;
+
+#endif
       case flushTextures:
          pLSM->flushTextures();
          break;

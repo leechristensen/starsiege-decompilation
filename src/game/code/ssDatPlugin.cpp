@@ -17,6 +17,12 @@
 #include <applyLoadoutSlot.h>
 #include <ssMountNode.h>
 
+#if STARSIEGE_VERSION >= 1004
+// Set while the game executes its own data scripts (exec("console.cs") at start-up, exec("datLoad.cs")
+// on the host and main-menu screens): only then do the definition commands run, and only then may a
+// row already defined be defined again.
+bool gDatScriptsLoading = false;
+#endif
 DatPlugin *gDatPlugin = 0;
 
 //---------------------------------------------------------------------------------------------
@@ -82,9 +88,9 @@ namespace
 }
 
 extern VectorPtr<VehicleDefinition *> gSsVehicleDefinitions;
-extern VectorPtr<SSShieldTypeRow *> gSsShieldTypeRows;
-extern VectorPtr<SSComponentTypeRow *> gSsSensorRegistry;
-extern VectorPtr<SSArmorTypeRow *> gSsArmorRegistry;
+extern VectorPtr<ShieldDefinition *> gSsShieldTypeRows;
+extern VectorPtr<MountableDefinition *> gSsSensorRegistry;
+extern VectorPtr<ArmorDefinition *> gSsArmorRegistry;
 extern VectorPtr<VehicleDefinition *> gSsHercDefinitions;
 extern SSFormationTable gSSFormations;
 extern "C" void *armorFindOrCreate( Int32 key );
@@ -721,6 +727,278 @@ const char *DatPlugin::consoleCallback( CMDConsole *con, int id, int argc, const
          }
          m_curTurret->fireNet = strnew( argv[ 1 ] );
          break;
+#if STARSIEGE_VERSION >= 1004
+
+      // allowVehicle( <id | keyword>, <bool> ): sets whether a vehicle may be chosen.  The keywords
+      // (all, all_tanks, all_hercs, all_human, all_cybrid, display) apply to a family of definitions;
+      // otherwise the id names one, and an unknown id is ignored.
+      case Cmd_allowVehicle:
+      {
+         // 1.004: only in the server's manager (ServerManagerId) or a manager whose id is 0
+         SimObjectId managerId = manager->getId();
+         if( argc != 3 || ( managerId != 0 && managerId != ServerManagerId ) )
+         {
+            Console->printf( "allowVehicle(<short name or id>, <bool>);" );
+            Console->printf( "  keywords:" );
+            Console->printf( "    all, all_tanks, all_hercs, all_human, all_cybrid, display" );
+            Console->printf( "  examples:" );
+            Console->printf( "    allowVehicle(\"all\", true);     #allow all vehicles" );
+            Console->printf( "    allowVehicle(5, false);        #don't allow basilisks" );
+            Console->printf( "    allowVehicle(\"display\", true); #display all vehicles that are allowed" );
+            break;
+         }
+         const bool allow = ( stricmp( argv[ 2 ], "true" ) == 0 );
+         int mode = 0;
+         if( stricmp( argv[ 1 ], "all" ) == 0 )
+            mode = VehicleAllowAll;
+         else if( stricmp( argv[ 1 ], "all_tanks" ) == 0 )
+            mode = VehicleAllowTanks;
+         else if( stricmp( argv[ 1 ], "all_hercs" ) == 0 )
+            mode = VehicleAllowHercs;
+         else if( stricmp( argv[ 1 ], "all_human" ) == 0 )
+            mode = VehicleAllowHuman;
+         else if( stricmp( argv[ 1 ], "all_cybrid" ) == 0 )
+            mode = VehicleAllowCybrid;
+         else if( stricmp( argv[ 1 ], "display" ) == 0 )
+            mode = VehicleAllowDisplay;
+
+         if( mode == 0 )
+         {
+            const Int32 id = atoi( argv[ 1 ] );
+            VehicleDefinition *def = ssVehicleDefRecord( id );
+            if( def != 0 )
+               def->allowed = allow;
+            break;
+         }
+         VectorPtr<VehicleDefinition *> *defs = &gSsVehicleDefinitions;
+         for( int j = 0; j < defs->size(); j++ )
+         {
+            switch( mode )
+            {
+               case VehicleAllowAll:
+                  (*defs)[ j ]->allowed = allow;
+                  break;
+               case VehicleAllowTanks:
+                  if( (*defs)[ j ]->family == 1 )
+                     (*defs)[ j ]->allowed = allow;
+                  break;
+               case VehicleAllowHercs:
+                  if( (*defs)[ j ]->family == 0 )
+                     (*defs)[ j ]->allowed = allow;
+                  break;
+               case VehicleAllowHuman:
+                  if( ( (*defs)[ j ]->techMask & 2 ) != 0 )
+                     (*defs)[ j ]->allowed = allow;
+                  break;
+               case VehicleAllowCybrid:
+                  if( ( (*defs)[ j ]->techMask & 1 ) != 0 )
+                     (*defs)[ j ]->allowed = allow;
+                  break;
+               case VehicleAllowDisplay:
+                  if( (*defs)[ j ]->allowed == allow )
+                     Console->printf( "%d, %s", (*defs)[ j ]->definitionId,
+                                      SimTagDictionary::getString( (*defs)[ j ]->displayNameTag ) );
+                  break;
+            }
+         }
+         break;
+      }
+
+      // allowComponent( <id | keyword>, <bool> ): sets whether a component may be chosen.  The
+      // keywords (all, all_common, all_alien, all_human, all_cybrid, display) apply to a group of
+      // entries; otherwise the id names one, and an unknown id is ignored.
+      case Cmd_allowComponent:
+      {
+         // 1.004: only in the server's manager (ServerManagerId) or a manager whose id is 0
+         SimObjectId managerId = manager->getId();
+         if( argc != 3 || ( managerId != 0 && managerId != ServerManagerId ) )
+         {
+            Console->printf( "allowComponent(<short name or id>, <bool>);" );
+            Console->printf( "  keywords:" );
+            Console->printf( "    all, all_common, all_human, all_cybrid, all_alien, display" );
+            Console->printf( "  examples:" );
+            Console->printf( "    allowComponent(\"all\", true);     #allow all components" );
+            Console->printf( "    allowComponent(133, false);      #don't allow zeta reactor" );
+            Console->printf( "    allowComponent(\"display\", true); #display all components that are allowed" );
+            break;
+         }
+         const bool allow = ( stricmp( argv[ 2 ], "true" ) == 0 );
+         int mode = 0;
+         if( stricmp( argv[ 1 ], "all" ) == 0 )
+            mode = ComponentAllowAll;
+         else if( stricmp( argv[ 1 ], "all_common" ) == 0 )
+            mode = ComponentAllowCommon;
+         else if( stricmp( argv[ 1 ], "all_alien" ) == 0 )
+            mode = ComponentAllowAlien;
+         else if( stricmp( argv[ 1 ], "all_human" ) == 0 )
+            mode = ComponentAllowHuman;
+         else if( stricmp( argv[ 1 ], "all_cybrid" ) == 0 )
+            mode = ComponentAllowCybrid;
+         else if( stricmp( argv[ 1 ], "display" ) == 0 )
+            mode = ComponentAllowDisplay;
+
+         if( mode == 0 )
+         {
+            const Int32 id = atoi( argv[ 1 ] );
+            SSComponent *entry = findRegistryEntryByKey( id );
+            if( entry != 0 )
+               entry->allowed = allow;
+         }
+         else
+         {
+            VectorPtr<SSComponent *> *registry = &g_ssComponentEntries;
+            for( int j = 0; j < registry->size(); j++ )
+            {
+               switch( mode )
+               {
+                  case ComponentAllowAll:
+                     (*registry)[ j ]->allowed = allow;
+                     break;
+                  case ComponentAllowCommon:
+                  {
+                     int n = 0;
+                     if( (*registry)[ j ]->techMask & 2 ) n++;
+                     if( (*registry)[ j ]->techMask & 1 ) n++;
+                     if( (*registry)[ j ]->techMask & 4 ) n++;
+                     if( n > 1 )
+                        (*registry)[ j ]->allowed = allow;
+                     break;
+                  }
+                  case ComponentAllowAlien:
+                     if( ( (*registry)[ j ]->techMask & 4 ) != 0 )
+                        if( ( (*registry)[ j ]->techMask & ~4u ) == 0 )
+                           (*registry)[ j ]->allowed = allow;
+                     break;
+                  case ComponentAllowHuman:
+                     if( ( (*registry)[ j ]->techMask & 2 ) != 0 )
+                        if( ( (*registry)[ j ]->techMask & ~2u ) == 0 )
+                           (*registry)[ j ]->allowed = allow;
+                     break;
+                  case ComponentAllowCybrid:
+                     if( ( (*registry)[ j ]->techMask & 1 ) != 0 )
+                        if( ( (*registry)[ j ]->techMask & ~1u ) == 0 )
+                           (*registry)[ j ]->allowed = allow;
+                     break;
+                  case ComponentAllowDisplay:
+                     if( (*registry)[ j ]->allowed == allow )
+                        Console->printf( "%d, %s", (*registry)[ j ]->key,
+                                         SimTagDictionary::getString( (*registry)[ j ]->secondLabelTag ) );
+                     break;
+               }
+            }
+         }
+         break;
+      }
+
+      // allowWeapon( <id | keyword>, <bool> ): the same shape as allowComponent over the weapon types.
+      case Cmd_allowWeapon:
+      {
+         // 1.004: only in the server's manager (ServerManagerId) or a manager whose id is 0
+         SimObjectId managerId = manager->getId();
+         if( argc != 3 || ( managerId != 0 && managerId != ServerManagerId ) )
+         {
+            Console->printf( "allowWeapon(<short name or keyword>, <bool>);" );
+            Console->printf( "  keywords:" );
+            Console->printf( "    all, all_common, all_human, all_cybrid, all_alien" );
+            Console->printf( "    all_ammo, all_energy, all_locking" );
+            Console->printf( "  examples:" );
+            Console->printf( "    allowWeapon(\"all\", true);    #allow all weapons" );
+            Console->printf( "    allowWeapon(101, false);      #don't allow lasers" );
+            Console->printf( "    allowWeapon(\"display\", true); #display all weapons that are allowed" );
+            Console->printf( "...humm that didn't work.  :)" );
+            break;
+         }
+         const bool allow = ( stricmp( argv[ 2 ], "true" ) == 0 );
+         int mode = 0;
+         if( stricmp( argv[ 1 ], "all" ) == 0 )
+            mode = WeaponAllowAll;
+         else if( stricmp( argv[ 1 ], "all_common" ) == 0 )
+            mode = WeaponAllowCommon;
+         else if( stricmp( argv[ 1 ], "all_alien" ) == 0 )
+            mode = WeaponAllowAlien;
+         else if( stricmp( argv[ 1 ], "all_human" ) == 0 )
+            mode = WeaponAllowHuman;
+         else if( stricmp( argv[ 1 ], "all_cybrid" ) == 0 )
+            mode = WeaponAllowCybrid;
+         else if( stricmp( argv[ 1 ], "all_ammo" ) == 0 )
+            mode = WeaponAllowAmmo;
+         else if( stricmp( argv[ 1 ], "all_energy" ) == 0 )
+            mode = WeaponAllowEnergy;
+         else if( stricmp( argv[ 1 ], "all_locking" ) == 0 )
+            mode = WeaponAllowLocking;
+         else if( stricmp( argv[ 1 ], "display" ) == 0 )
+            mode = WeaponAllowDisplay;
+
+         if( mode == 0 )
+         {
+            const Int32 id = atoi( argv[ 1 ] );
+            SSWeaponTypeDefinition *weapon = (SSWeaponTypeDefinition *) findGlobalTypeById( id );
+            if( weapon != 0 )
+               weapon->allowed = allow;
+            break;
+         }
+         VectorPtr<SSWeaponTypeDefinition*> *types = &gSsWeaponTypes;
+         for( int j = 0; j < types->size(); j++ )
+         {
+            if( (*types)[ j ]->weaponId < 100 )
+               continue;
+            switch( mode )
+            {
+               case WeaponAllowAll:
+                  (*types)[ j ]->allowed = allow;
+                  break;
+               case WeaponAllowCommon:
+               {
+                  int n = 0;
+                  if( (*types)[ j ]->classMask & 2 ) n++;
+                  if( (*types)[ j ]->classMask & 1 ) n++;
+                  if( (*types)[ j ]->classMask & 4 ) n++;
+                  if( n > 1 )
+                     (*types)[ j ]->allowed = allow;
+                  break;
+               }
+               case WeaponAllowAlien:
+                  if( ( (*types)[ j ]->classMask & 4 ) != 0 && ( (*types)[ j ]->classMask & ~4 ) == 0 )
+                     (*types)[ j ]->allowed = allow;
+                  break;
+               case WeaponAllowHuman:
+                  if( ( (*types)[ j ]->classMask & 2 ) != 0 && ( (*types)[ j ]->classMask & ~2 ) == 0 )
+                     (*types)[ j ]->allowed = allow;
+                  break;
+               case WeaponAllowCybrid:
+                  if( ( (*types)[ j ]->classMask & 1 ) != 0 && ( (*types)[ j ]->classMask & ~1 ) == 0 )
+                     (*types)[ j ]->allowed = allow;
+                  break;
+               case WeaponAllowAmmo:
+                  if( (*types)[ j ]->usesAmmo != 0 )
+                     (*types)[ j ]->allowed = allow;
+                  break;
+               case WeaponAllowEnergy:
+                  if( (*types)[ j ]->usesAmmo == 0 )
+                     (*types)[ j ]->allowed = allow;
+                  break;
+               case WeaponAllowLocking:
+                  if( (*types)[ j ]->hasChargeTime != 0
+                      || (*types)[ j ]->weaponId == 0x6e
+                      || (*types)[ j ]->weaponId == 0x96 )
+                     (*types)[ j ]->allowed = allow;
+                  break;
+               case WeaponAllowDisplay:
+                  if( (*types)[ j ]->allowed == allow )
+                     Console->printf( "%d, %s", (*types)[ j ]->weaponId,
+                                      SimTagDictionary::getString( (*types)[ j ]->longNameTag ) );
+                  break;
+            }
+         }
+         break;
+      }
+   }
+
+   // 1.004: the definition commands below run only while the game's own data scripts execute
+   if( gDatScriptsLoading )
+   switch( id )
+   {
+#endif
 
       case Cmd_newBullet:
       {
@@ -1268,6 +1546,10 @@ const char *DatPlugin::consoleCallback( CMDConsole *con, int id, int argc, const
          }
          else
          {
+#if STARSIEGE_VERSION >= 1004
+            if( !gDatScriptsLoading )
+               break;
+#endif
             def = dynamic_cast< HercDefinition * >( found );
             if( def == 0 )
                break;
@@ -1438,6 +1720,10 @@ const char *DatPlugin::consoleCallback( CMDConsole *con, int id, int argc, const
          }
          else
          {
+#if STARSIEGE_VERSION >= 1004
+            if( !gDatScriptsLoading )
+               break;
+#endif
             def = dynamic_cast< TankDefinition * >( found );
             if( def == 0 )
                break;
@@ -1827,6 +2113,10 @@ const char *DatPlugin::consoleCallback( CMDConsole *con, int id, int argc, const
             memset( row, 0, 0x5c );
             row->key = key;
          }
+#if STARSIEGE_VERSION >= 1004
+         else if( !gDatScriptsLoading )
+            break;
+#endif
          switch( argv[ 2 ][ 0 ] )
          {
             case 'S': case 's':  row->sizeClass = MountSmall;  break;
@@ -1967,7 +2257,12 @@ const char *DatPlugin::consoleCallback( CMDConsole *con, int id, int argc, const
       case Cmd_newArmor:
       {
          const Int32 key = atoi( argv[ 1 ] );
-         SSArmorTypeRow *rec = (SSArmorTypeRow *) armorFindOrCreate( key );
+         ArmorDefinition *rec = (ArmorDefinition *) armorFindOrCreate( key );
+#if STARSIEGE_VERSION >= 1004
+         if( rec->defined && !gDatScriptsLoading )
+            break;
+         rec->defined = 1;
+#endif
          rec->id = key;
          rec->typeBit = CompTypeArmor;
          rec->specialRowCount = 0;
@@ -2001,7 +2296,12 @@ const char *DatPlugin::consoleCallback( CMDConsole *con, int id, int argc, const
       case Cmd_newECM:
       {
          const Int32 key = atoi( argv[ 1 ] );
-         SSEcmTypeRow *row = (SSEcmTypeRow *) ecmFindOrCreate( key );
+         ECMDefinition *row = (ECMDefinition *) ecmFindOrCreate( key );
+#if STARSIEGE_VERSION >= 1004
+         if( row->defined && !gDatScriptsLoading )
+            break;
+         row->defined = 1;
+#endif
          row->id = key;
          row->typeBit = CompTypeEcm;
          row->queryValue = (float) atof( argv[ 3 ] );
@@ -2016,7 +2316,12 @@ const char *DatPlugin::consoleCallback( CMDConsole *con, int id, int argc, const
       case Cmd_newBattery:
       {
          const Int32 key = atoi( argv[ 1 ] );
-         SSBatteryTypeRow *row = findOrCreateBatteryTypeRow( key );
+         BatteryDefinition *row = findOrCreateBatteryTypeRow( key );
+#if STARSIEGE_VERSION >= 1004
+         if( row->defined && !gDatScriptsLoading )
+            break;
+         row->defined = 1;
+#endif
          row->id = key;
          row->typeBit = CompTypeBattery;
          row->capacity = (float) atof( argv[ 3 ] );
@@ -2030,7 +2335,12 @@ const char *DatPlugin::consoleCallback( CMDConsole *con, int id, int argc, const
       case Cmd_newThermal:
       {
          const Int32 key = atoi( argv[ 1 ] );
-         SSThermalTypeRow *row = findOrCreateThermalTypeRow( key );
+         ThermalDiffuserDefinition *row = findOrCreateThermalTypeRow( key );
+#if STARSIEGE_VERSION >= 1004
+         if( row->defined && !gDatScriptsLoading )
+            break;
+         row->defined = 1;
+#endif
          row->id = key;
          row->typeBit = CompTypeThermal;
          row->queryValue = (float) atof( argv[ 3 ] );
@@ -2047,7 +2357,12 @@ const char *DatPlugin::consoleCallback( CMDConsole *con, int id, int argc, const
       case Cmd_newMountable:
       {
          const Int32 key = atoi( argv[ 1 ] );
-         SSComponentTypeRow *row = new SSComponentTypeRow;
+         MountableDefinition *row = new MountableDefinition;
+#if STARSIEGE_VERSION >= 1004
+         if( row->defined && !gDatScriptsLoading )
+            break;
+         row->defined = 1;
+#endif
          row->id = key;
          row->typeBit = findMountableTypeByName( argv[ 2 ] );
          registerOrReplaceEntry( key, (SSComponent *) row, manager );
@@ -2132,7 +2447,12 @@ const char *DatPlugin::consoleCallback( CMDConsole *con, int id, int argc, const
       case Cmd_newCloak:
       {
          const Int32 key = atoi( argv[ 1 ] );
-         SSCloakTypeRow *row = findOrCreateCloakTypeRow( key );
+         CloakDefinition *row = findOrCreateCloakTypeRow( key );
+#if STARSIEGE_VERSION >= 1004
+         if( row->defined && !gDatScriptsLoading )
+            break;
+         row->defined = 1;
+#endif
          row->id = key;
          row->typeBit = CompTypeCloak;
          row->drainLimit = (float) ( atof( argv[ 2 ] ) * 0.01L );
@@ -2148,7 +2468,12 @@ const char *DatPlugin::consoleCallback( CMDConsole *con, int id, int argc, const
       case Cmd_newEngine:
       {
          const Int32 key = atoi( argv[ 1 ] );
-         SSEngineType *rec = engineFindOrCreate( key );
+         EngineDefinition *rec = engineFindOrCreate( key );
+#if STARSIEGE_VERSION >= 1004
+         if( rec->defined && !gDatScriptsLoading )
+            break;
+         rec->defined = 1;
+#endif
          rec->id = key;
          rec->typeBit = CompTypeEngine;
          rec->speedFactor = (float) atof( argv[ 2 ] );
@@ -2162,7 +2487,12 @@ const char *DatPlugin::consoleCallback( CMDConsole *con, int id, int argc, const
       case Cmd_newReactor:
       {
          const Int32 key = atoi( argv[ 1 ] );
-         SSReactorTypeRow *rec = findOrCreateReactorTypeRow( key );
+         ReactorDefinition *rec = findOrCreateReactorTypeRow( key );
+#if STARSIEGE_VERSION >= 1004
+         if( rec->defined && !gDatScriptsLoading )
+            break;
+         rec->defined = 1;
+#endif
          rec->id = key;
          rec->typeBit = CompTypeReactor;
          rec->outputRate = (float) atof( argv[ 2 ] );
@@ -2180,7 +2510,12 @@ const char *DatPlugin::consoleCallback( CMDConsole *con, int id, int argc, const
       case Cmd_newShield:
       {
          const Int32 key = atoi( argv[ 1 ] );
-         SSShieldTypeRow *rec = shieldFindOrCreate( key );
+         ShieldDefinition *rec = shieldFindOrCreate( key );
+#if STARSIEGE_VERSION >= 1004
+         if( rec->defined && !gDatScriptsLoading )
+            break;
+         rec->defined = 1;
+#endif
          rec->id = key;
          rec->typeBit = CompTypeShield;
          rec->capacity = (float) atof( argv[ 2 ] );
@@ -2196,7 +2531,12 @@ const char *DatPlugin::consoleCallback( CMDConsole *con, int id, int argc, const
       case Cmd_newModulator:
       {
          const Int32 key = atoi( argv[ 1 ] );
-         SSModulatorTypeRow *row = findOrCreateModulatorTypeRow( key );
+         ShieldModulatorDefinition *row = findOrCreateModulatorTypeRow( key );
+#if STARSIEGE_VERSION >= 1004
+         if( row->defined && !gDatScriptsLoading )
+            break;
+         row->defined = 1;
+#endif
          row->id = key;
          row->typeBit = CompTypeShieldModulator;
          row->defB4 = (float) atof( argv[ 3 ] );
@@ -2208,7 +2548,12 @@ const char *DatPlugin::consoleCallback( CMDConsole *con, int id, int argc, const
       case Cmd_newAmplifier:
       {
          const Int32 key = atoi( argv[ 1 ] );
-         SSAmplifierTypeRow *row = findOrCreateAmplifierTypeRow( key );
+         ShieldAmplifierDefinition *row = findOrCreateAmplifierTypeRow( key );
+#if STARSIEGE_VERSION >= 1004
+         if( row->defined && !gDatScriptsLoading )
+            break;
+         row->defined = 1;
+#endif
          row->id = key;
          row->typeBit = CompTypeShieldAmplifier;
          row->defB4 = (float) atof( argv[ 3 ] );
@@ -2220,7 +2565,12 @@ const char *DatPlugin::consoleCallback( CMDConsole *con, int id, int argc, const
       case Cmd_newCapacitor:
       {
          const Int32 key = atoi( argv[ 1 ] );
-         SSCapacitorTypeRow *row = (SSCapacitorTypeRow *) capacitorFindOrCreate( key );
+         CapacitorDefinition *row = (CapacitorDefinition *) capacitorFindOrCreate( key );
+#if STARSIEGE_VERSION >= 1004
+         if( row->defined && !gDatScriptsLoading )
+            break;
+         row->defined = 1;
+#endif
          row->id = key;
          row->typeBit = findMountableTypeByName( argv[ 2 ] );
          row->capacity = (float) atof( argv[ 3 ] );
@@ -2242,7 +2592,12 @@ const char *DatPlugin::consoleCallback( CMDConsole *con, int id, int argc, const
          if( argc == 9 )
          {
             const Int32 key = atoi( argv[ 1 ] );
-            SSComputerTypeRow *rec = (SSComputerTypeRow *) ssComputerFindOrCreate( key );
+            ComputerDefinition *rec = (ComputerDefinition *) ssComputerFindOrCreate( key );
+#if STARSIEGE_VERSION >= 1004
+            if( rec->defined && !gDatScriptsLoading )
+               break;
+            rec->defined = 1;
+#endif
             rec->id = key;
             rec->typeBit = findMountableTypeByName( argv[ 2 ] );
             rec->zoom = (float) atof( argv[ 3 ] );
@@ -2264,7 +2619,12 @@ const char *DatPlugin::consoleCallback( CMDConsole *con, int id, int argc, const
       case Cmd_newBooster:
       {
          const Int32 key = atoi( argv[ 1 ] );
-         SSBoosterTypeRow *row = (SSBoosterTypeRow *) boosterFindOrCreate( key );
+         BoosterDefinition *row = (BoosterDefinition *) boosterFindOrCreate( key );
+#if STARSIEGE_VERSION >= 1004
+         if( row->defined && !gDatScriptsLoading )
+            break;
+         row->defined = 1;
+#endif
          row->id = key;
          row->typeBit = findMountableTypeByName( argv[ 2 ] );
          row->performanceScale = (float) atof( argv[ 3 ] );
@@ -2279,7 +2639,12 @@ const char *DatPlugin::consoleCallback( CMDConsole *con, int id, int argc, const
       case Cmd_newRepair:
       {
          const Int32 key = atoi( argv[ 1 ] );
-         SSRepairTypeRow *row = findOrCreateRepairTypeRow( key );
+         RepairModDefinition *row = findOrCreateRepairTypeRow( key );
+#if STARSIEGE_VERSION >= 1004
+         if( row->defined && !gDatScriptsLoading )
+            break;
+         row->defined = 1;
+#endif
          row->id = key;
          row->typeBit = CompTypeNanoRepair;
          row->repairRate = (float) atof( argv[ 3 ] );
@@ -2293,6 +2658,14 @@ const char *DatPlugin::consoleCallback( CMDConsole *con, int id, int argc, const
       {
          const Int32 key = atoi( argv[ 1 ] );
          m_curSensor = (UInt8 *) ssSensorFindOrCreate( key );
+#if STARSIEGE_VERSION >= 1004
+         if( curSensor()->defined && !gDatScriptsLoading )
+         {
+            m_curSensor = 0;
+            break;
+         }
+         curSensor()->defined = 1;
+#endif
          curSensor()->typeBit = CompTypeSensor;
          curSensor()->id = key;
          curSensor()->rangeFactor = (float) atof( argv[ 2 ] );
@@ -2321,6 +2694,8 @@ const char *DatPlugin::consoleCallback( CMDConsole *con, int id, int argc, const
          break;
       }
 
+#if STARSIEGE_VERSION < 1004
+      // 1.004 moves the three allow commands ahead of the data-script gate: the copy above.
       // allowVehicle( <id | keyword>, <bool> ): sets whether a vehicle may be chosen.  The keywords
       // (all, all_tanks, all_hercs, all_human, all_cybrid, display) apply to a family of definitions;
       // otherwise the id names one, and an unknown id is ignored.
@@ -2577,6 +2952,7 @@ const char *DatPlugin::consoleCallback( CMDConsole *con, int id, int argc, const
          }
          break;
       }
+#endif
 
       default:
          break;

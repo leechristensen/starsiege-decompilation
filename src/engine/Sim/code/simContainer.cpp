@@ -715,7 +715,12 @@ void SimContainerRenderContext::lock(SimObject* vp,TSRenderContext* renderContex
 	box.fMin = box.fMax = mat.p;
 }
 
-// The haze threshold is 0.0001 (f32), not 1.11's 0.015.
+// The haze threshold is 0.0001 (f32); 1.004 raises it to 0.015 (the constant after the function).
+#if STARSIEGE_VERSION >= 1004
+#define SIM_HAZE_THRESHOLD 0.015f
+#else
+#define SIM_HAZE_THRESHOLD 0.0001f
+#endif
 //@WRITTEN 0x00589ee8 SimContainerRenderContext::unlock
 void SimContainerRenderContext::unlock()
 {
@@ -749,7 +754,7 @@ void SimContainerRenderContext::unlock()
    for(ptr = backgroundList.begin(); ptr != backgroundList.end(); ptr++)
 	{
 		camera->pushVisibility((*ptr)->visibility);
-		if (!isOrtho && (*ptr)->hazeValue>0.0001f)
+		if (!isOrtho && (*ptr)->hazeValue>SIM_HAZE_THRESHOLD)
 		{
 			sfc->setHazeSource(GFX_HAZE_CONSTANT);
 			sfc->setConstantHaze((*ptr)->hazeValue);
@@ -765,7 +770,7 @@ void SimContainerRenderContext::unlock()
    for(ptr = foregroundList.begin(); ptr != foregroundList.end(); ptr++)
 	{
 		camera->pushVisibility((*ptr)->visibility);
-		if (!isOrtho &&(*ptr)->hazeValue>0.0001f)
+		if (!isOrtho &&(*ptr)->hazeValue>SIM_HAZE_THRESHOLD)
 		{
 			sfc->setHazeSource(GFX_HAZE_CONSTANT);
 			sfc->setConstantHaze((*ptr)->hazeValue);
@@ -782,7 +787,7 @@ void SimContainerRenderContext::unlock()
    for(ptr = translucentList.begin(); ptr != translucentList.end(); ptr++)
 	{
 		camera->pushVisibility((*ptr)->visibility);
-		if (!isOrtho && (*ptr)->hazeValue>0.0001f)
+		if (!isOrtho && (*ptr)->hazeValue>SIM_HAZE_THRESHOLD)
 		{
 			sfc->setHazeSource(GFX_HAZE_CONSTANT);
 			sfc->setConstantHaze((*ptr)->hazeValue);

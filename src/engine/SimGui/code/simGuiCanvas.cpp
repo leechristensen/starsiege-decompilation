@@ -1136,6 +1136,17 @@ void Canvas::invalidateControl(Control *ctrl)
       mouseCapturedControl = NULL;
    if(ctrl == topContentControl)
       topContentControl = NULL;
+#if STARSIEGE_VERSION >= 1004
+   // 1.004 also takes the control out of the tab list
+   for(int i = 0; i < tabList.size(); i++)
+   {
+      if(tabList[i] == ctrl)
+      {
+         tabList.erase(i);
+         return;
+      }
+   }
+#endif
 }
 
 void Canvas::onKeyDown(const Event &event)

@@ -371,7 +371,7 @@ static int CMD_base[] = {
  2094, 2350, 2350, 2350, 2350
 };
 
-#line 1 "/etc/yylex.c"
+#line 1 "c:/etc/yylex.c"
 /*
  * Copyright 1988, 1992 by Mortice Kern Systems Inc.  All rights reserved.
  * All rights reserved.
@@ -529,7 +529,7 @@ static int Sc_ScanHex();
 int CMDgetc();
 static int lineIndex;
 
-#line 127 "/etc/yylex.c"
+#line 127 "c:/etc/yylex.c"
 
 
 #ifndef YYLMAX
@@ -759,7 +759,7 @@ YYDECL {
 #line 48 "code\scan.l"
 	;
 
-#line 350 "/etc/yylex.c"
+#line 350 "c:/etc/yylex.c"
 
 
 
@@ -1106,7 +1106,7 @@ YYDECL {
 	return(ILLEGAL_TOKEN);
 	break;
 
-#line 472 "/etc/yylex.c"
+#line 472 "c:/etc/yylex.c"
 
 	}
 	YY_SCANNER;

@@ -1,5 +1,5 @@
-#ifndef _H_FEARPLAYERMANAGER_
-#define _H_FEARPLAYERMANAGER_
+#ifndef _PLAYERMANAGER_H_
+#define _PLAYERMANAGER_H_
 
 #include "fearDcl.h"
 #include "sim.h"
@@ -9,7 +9,6 @@ namespace AI{
    class Object;
 }
 
-//class PlayerTargetEvent;
 
 namespace Net
 {
@@ -75,7 +74,7 @@ public:
 // The game-info string is a member (its global had no reader); the ranges above stay reserved until
 // their storages move.
 // The offset comments on the prefix are this object's own offsets.
-class DLLAPI PlayerManager : public SimObject
+class PlayerManager : public SimObject
 {
    typedef SimObject Parent;
 
@@ -199,6 +198,9 @@ public:
    PlayerManager();
    ~PlayerManager();
 
+   // The manager's PlayerManager (PlayerManagerId), found and cast.
+   static PlayerManager *get( SimManager *manager );
+
    void onPlayerRemove( Int32 id );
    void postPlayerSelectVehicleEventFromDepot( const void *blob, long len );
    void startMission();
@@ -223,7 +225,6 @@ public:
    // a bare override that answers false to every query and does not reach SimObject::processQuery.
    bool processQuery(SimQuery *) { return false; }
 
-   static PlayerManager *get(SimManager *manager);
    // ESCSDelegate::onConnectionError's roster walk (the index copied, the array base through a register: this
    // inline over Vector::operator[]).
    PlayerRep *getPlayerRep( int index ) { return playerReps[ index ]; }
@@ -233,7 +234,7 @@ public:
    Vector<PlayerRep *> &getPlayerList() { return playerReps; }
 };
 
-inline PlayerManager *PlayerManager::get(SimManager *manager)
+inline PlayerManager *PlayerManager::get( SimManager *manager )
 {
    return dynamic_cast<PlayerManager *>( manager->findObject(PlayerManagerId) );   // __DynamicCast SimObject -> PlayerManager, as the original inline
 }

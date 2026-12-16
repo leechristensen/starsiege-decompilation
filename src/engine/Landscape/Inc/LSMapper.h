@@ -141,6 +141,10 @@ public:
 
    // new methods
    void  flushTextures();
+#if STARSIEGE_VERSION >= 1004
+   // 1.004: LS::flushTypes (the console string); flushTextures no longer clears the types
+   void  flushTypes(){terrainTypeList.clear(); numBaseTypes = 0;}
+#endif
    bool  addTerrainType(UInt8 tag, const char * description);
    int   getMaterialType(const char * name);
    bool  addTerrainTexture(const char * fileName, UInt32 sides, UInt8 rotations,

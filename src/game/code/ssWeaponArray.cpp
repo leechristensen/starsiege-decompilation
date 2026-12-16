@@ -81,24 +81,42 @@ void SSMount::updateTransformAndAnimation( const EulerF *angles,
    postTransform.identity();
    if( !shippedWeapon->ignoresMountAim )
    {
+      // 1.004 lets an aim a millionth of a radian past a limit count as
+      // within it (the original compares against the limit +/- 1e-6f)
       float pitch = angles->x;
+#if STARSIEGE_VERSION >= 1004
+      if( pitch > descriptor->maximumAimAngles[0] + 0.000001f )
+#else
       if( pitch > descriptor->maximumAimAngles[0] )
+#endif
       {
          pitch = descriptor->maximumAimAngles[0];
          withinLimits = false;
       }
+#if STARSIEGE_VERSION >= 1004
+      else if( pitch < descriptor->minimumAimAngles[0] - 0.000001f )
+#else
       else if( pitch < descriptor->minimumAimAngles[0] )
+#endif
       {
          pitch = descriptor->minimumAimAngles[0];
          withinLimits = false;
       }
       float yaw = angles->z;
+#if STARSIEGE_VERSION >= 1004
+      if( yaw > descriptor->maximumAimAngles[2] + 0.000001f )
+#else
       if( yaw > descriptor->maximumAimAngles[2] )
+#endif
       {
          yaw = descriptor->maximumAimAngles[2];
          withinLimits = false;
       }
+#if STARSIEGE_VERSION >= 1004
+      else if( yaw < descriptor->minimumAimAngles[2] - 0.000001f )
+#else
       else if( yaw < descriptor->minimumAimAngles[2] )
+#endif
       {
          yaw = descriptor->minimumAimAngles[2];
          withinLimits = false;
@@ -830,6 +848,23 @@ void WeaponArray::unpackWeaponLoadout( BitStream *bs )
       initialWeaponSelected = 1;
    }
 }
+
+
+#if STARSIEGE_VERSION >= 1004
+// 1.004: each mount's hard point aim limits (the two angles of each that are not zero) as 1/1024ths, for a
+// client of 1.004 or later.  Reader: Vehicle::unpackHardPointAimLimits.
+//@1004 0x004998c0
+void WeaponArray::packHardPointAimLimits( UInt32, BitStream *bs )
+{
+   for( Int32 i = 0; i < mounts.size(); i++ )
+   {
+      bs->writeInt( floatToFixed( mounts[ i ].mount.descriptor->minimumAimAngles[ 0 ] ), 32 );
+      bs->writeInt( floatToFixed( mounts[ i ].mount.descriptor->minimumAimAngles[ 2 ] ), 32 );
+      bs->writeInt( floatToFixed( mounts[ i ].mount.descriptor->maximumAimAngles[ 0 ] ), 32 );
+      bs->writeInt( floatToFixed( mounts[ i ].mount.descriptor->maximumAimAngles[ 2 ] ), 32 );
+   }
+}
+#endif
 
 
 // Empties every slot through putMountedItem( i, 0 ); a displaced item is marked for delete.

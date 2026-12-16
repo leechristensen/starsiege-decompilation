@@ -1,3 +1,4 @@
+
 #ifndef _FEARDCL_H_
 #define _FEARDCL_H_
 
@@ -18,10 +19,9 @@
 #define HudManagerId                      SimRangeNum(EsIdRange, 39)      // 651 = 0x28b, SimGui::HudManager (a TSControl)
 
 // object types
-#define CorpseObjectType					(1 << 30)
+#define CorpseObjectType               (1 << 30)   // purgeDebris deletes the objects that carry it
 
 // persist tags
-#define FearPersTagsRange	         	(512)
 
 // Snowfall's original persist tag: a original server ghosts a mission's Snowfall (dm_avalanche) to every
 // client by this number.

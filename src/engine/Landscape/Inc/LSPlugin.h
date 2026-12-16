@@ -20,6 +20,9 @@ class LSPlugin: public SimConsolePlugin
       LSApplyLandScape,    // to apply LandScape to terrain
       LSEdit,              // to bring up a pls editor dialog
       flushTextures,        // flush textures and terrain types from internal lists
+#if STARSIEGE_VERSION >= 1004
+      flushTypes,          // flush the terrain types (1.004: textures and types are flushed apart)
+#endif
       addTerrainTexture,   // add a terrain texture
       addTerrainType,      // register a new terrain type
       createGridFile,      // create a terrain data file

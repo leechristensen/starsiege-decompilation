@@ -155,7 +155,7 @@ public:
                              //        anonymous union, which put it.
    };
 
-   const SSComponentTypeRow *typeRow;   // 0 at init; the bound sensor row, an SSSensorTypeRow (ssSubsystemState.h)
+   const MountableDefinition *typeRow;   // 0 at init; the bound sensor row, an SensorDefinition (ssSubsystemState.h)
    Int32 mode;                     // 0 at init; toggled 0 <-> 1 by IDACTION_SENSOR_MODE_TOGGLE
    float detailScale;              // 1.0f at init; the 0.25 / 0.5 / 0.75 / 1.0 cycle
    float sweepRate;                    // 1.0f at init
@@ -197,7 +197,14 @@ public:
 // Not recovered further; SSShieldRecord::packOptionalQuantizedFields reads a float from it.
 struct SSShieldComponent
 {
-   void *hudHandle;            // tested for non-null by the HUD-attach arm; meaning not recovered
+#if STARSIEGE_VERSION >= 1004
+   // The shield's component row (ShieldDefinition), which 1.004 makes polymorphic (ssSubsystemState.h): its
+   // virtual table and the byte the constructor clears come first, and every column moves 8.
+   virtual void pack( UInt32, BitStream * )   {}
+   virtual void unpack( UInt32, BitStream * ) {}
+   UInt8 defined;
+#endif
+   void *hudHandle;           // tested for non-null by the HUD-attach arm; meaning not recovered
    UInt8 reserved[ 176 ];         // between the HUD handle and spawnLimit; nothing reads it
    float spawnLimit;       // the spawn-time limit spawnIntoWorld clamps the shield to
    float rechargeRate;     // the `rate` the shield binder pushes to the callback sink (ssShieldAbsorb.h)
@@ -293,13 +300,13 @@ public:
    void packSubsystemStateFlags( SSPvsFlagBuf *buf, Int32 bits1, Int32 unused, Int32 bits2 );   // the flag bytes applySubsystemStateFlags reads
 };
 
-class SSRepairTypeRow;
+class RepairModDefinition;
 class SSNanoRepairRecord
 {
 public:
    float level;      // not written by the constructor; the drain entry's level address (addCallbackEntry's second argument)
    UInt8 enabled;      // set to 1, a byte; meaning not recovered; its address is the drain's satisfied byte
-   const SSRepairTypeRow *typeRow;   // zeroed; the bound repair row
+   const RepairModDefinition *typeRow;   // zeroed; the bound repair row
    Damage::Component *damageEntry;               // zeroed; the vehicle's Damage entry
    float invMaxHits;                      // zeroed; 1.0f / damageEntry->maxHits, or 1.0f when there is no usable entry
 
@@ -1305,6 +1312,13 @@ class Vehicle : public SimMovement
    void flagViewpointNear( const void *ref );
    bool damageChanged( DamageChangedEvent *ev );
    void unpackImpulseOrClear( BitStream *bs );
+#if STARSIEGE_VERSION >= 1004
+   // 1.004: a create record for a game of version 4 or later also carries the server's data: each mount
+   // point's component row, the definition's movement columns and the hard points' aim limits (ssVehicleNet.cpp).
+   void packMountables( UInt32 version, BitStream *bs );
+   void unpackMountables( UInt32 version, BitStream *bs );
+   void unpackHardPointAimLimits( UInt32 version, BitStream *bs );
+#endif
    bool setHoldPositionOrder( SSObjectEvent *ev );
    bool setChatterSubjectAndTaskTarget( SSObjectEvent *ev );
    bool setChatterEffectFlagPair( SSObjectEvent *ev );

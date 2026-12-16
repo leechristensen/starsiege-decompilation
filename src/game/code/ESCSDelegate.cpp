@@ -54,7 +54,11 @@ extern Control *findControl(const char *name);
 void forceRenderSingleFrame();
 
 
+#if STARSIEGE_VERSION >= 1004
+Int32 g_ssVersionNumber = 4;
+#else
 Int32 g_ssVersionNumber = 3;
+#endif
 const char ssGameTag[] = "es3a";
 extern const char ssGameVersion[];
 extern const char ssGameVersion[] = "V 001.000r";
@@ -268,6 +272,34 @@ void ESCSDelegate::onConnectionRequested(DNet::VC *vc, BYTE *data, int datalen)
          reason = SimTagDictionary::getString(IDSTR_CN_ERR_BAD_NUM_COMPONENTS);
    }
 
+#if STARSIEGE_VERSION >= 1004
+   // 1.004 clients append their version number; a 1.003 client's request ends before it and reads as 0.
+   if(!reason)
+   {
+      char squad[24];
+      char team;
+      stream.readString(buf);
+      buf[22] = 0;
+      stream.readString(squad);
+      squad[22] = 0;
+      stream.read(&team);
+      bool autoDrop = stream.readFlag();
+      UInt32 clientVersion = 0;
+      if(datalen - (stream.getCurPos() >> 3) > 1)
+         stream.read(&clientVersion);
+      Console->printf("Connect: request from v1.00%d client", clientVersion);
+      if(clientVersion >= g_ssVersionNumber || Console->getBoolVariable("allowOldClients", false))
+      {
+         ssBuildConnectPacket(vc, clientVersion);
+Net::PacketStream *ps = reinterpret_cast<Net::PacketStream *>(vc->userData);
+         onPlayerAdd(playerManager, ps->getId(), buf, squad, team, blobLen, blob, autoDrop);
+         return;
+      }
+      else
+         reason = "Client upgrade required. Upgrades are available at www.starsiegeplayers.com";
+   }
+   vc->reject((BYTE *) reason, strlen(reason) + 1);
+#else
    if(!reason)
    {
       char squad[24];
@@ -284,6 +316,7 @@ Net::PacketStream *ps = reinterpret_cast<Net::PacketStream *>(vc->userData);
    }
    else
       vc->reject((BYTE *) reason, strlen(reason) + 1);
+#endif
 }
 
 // The parent's clients first, then the PlayerPacketStreamClient (told whether this is the server's
@@ -291,7 +324,11 @@ Net::PacketStream *ps = reinterpret_cast<Net::PacketStream *>(vc->userData);
 // flag set, added to the manager and the stream and named); only a server's ghost manager is
 // activated.  The server never ghosts anything without that activation.
 //@WRITTEN 0x0045e15c ESCSDelegate::addStreamClients
+#if STARSIEGE_VERSION >= 1004
+Net::PacketStreamClient *ESCSDelegate::addStreamClients(Net::PacketStream *ps)
+#else
 void ESCSDelegate::addStreamClients(Net::PacketStream *ps)
+#endif
 {
    Parent::addStreamClients(ps);
 
@@ -307,6 +344,9 @@ void ESCSDelegate::addStreamClients(Net::PacketStream *ps)
    ps->assignName(gm, "GhostManager");
    if(isServer)
       gm->activate();
+#if STARSIEGE_VERSION >= 1004
+   return gm;
+#endif
 }
 
 //@WRITTEN 0x0045e224 ESCSDelegate::playDemo
@@ -332,7 +372,13 @@ bool ESCSDelegate::playDemo(const char *fileName)
 }
 
 //@WRITTEN 0x0045e2d0 buildConnectPacket
+// The printed size is a local of its own (1.004's frame: its table entry puts the ghost manager below the
+// register cut; 1.003 compiles either form alike).
+#if STARSIEGE_VERSION >= 1004
+void ESCSDelegate::ssBuildConnectPacket(DNet::VC *vc, int clientVersion)
+#else
 void ESCSDelegate::ssBuildConnectPacket(DNet::VC *vc)
+#endif
 {
    Net::PacketStream *stream = new Net::PacketStream(vc, Net::PacketStream::ReplyMode, NULL);
    int id = managerIdGenerator.alloc();
@@ -407,9 +453,20 @@ void ESCSDelegate::ssBuildConnectPacket(DNet::VC *vc)
    for(i = 0; i < permissions.size(); i++)
       reply.writeFlag(permissions[i].allowed);
 
-   Console->printf("connect size: %d", reply.getBytePtr() - vc->getDataBuffer());
+#if STARSIEGE_VERSION >= 1004
+   // a 1.004 client gets the server's version number; a 1.003 one (version 0) a reply it can read
+   if(clientVersion > 0)
+      reply.write(g_ssVersionNumber);
+#endif
+   int size = reply.getBytePtr() - vc->getDataBuffer();
+   Console->printf("connect size: %d", size);
    vc->accept(vc->getDataBuffer(), reply.getBytePtr() - vc->getDataBuffer());
+#if STARSIEGE_VERSION >= 1004
+   Net::PacketStreamClient *ghostManager = addStreamClients(stream);
+   ghostManager->setRemoteVersion(clientVersion);
+#else
    addStreamClients(stream);
+#endif
    vc->userData = (DWORD) stream;
 }
 
@@ -449,7 +506,11 @@ void ESCSDelegate::onConnectionAccepted(DNet::VC *vc, BYTE *data, int datalen)
    Console->setVariable("recorderFileName", "");
    manager->addObject(pstream, remoteId);
 
+#if STARSIEGE_VERSION >= 1004
+   Net::PacketStreamClient *ghostManager = addStreamClients(pstream);
+#else
    addStreamClients(pstream);
+#endif
    vc->userData = (DWORD) pstream;
 
    UInt8 nameLength;
@@ -577,6 +638,16 @@ void ESCSDelegate::onConnectionAccepted(DNet::VC *vc, BYTE *data, int datalen)
       weapon->allowed = bs.readFlag();
    }
 
+#if STARSIEGE_VERSION >= 1004
+   // a 1.004 server appends its version number; a 1.003 server's accept ends before it and reads as 0
+   UInt32 serverVersion = 0;
+   int bytesRead = bs.getCurPos() >> 3;
+   if(datalen - bytesRead > 1)
+      bs.read(&serverVersion);
+   Console->printf("Accept: Server Version 1.00%d detected", serverVersion);
+   ghostManager->setRemoteVersion(serverVersion);
+#endif
+
    // reset the playerManager
    playerManager->destroyObjectArrayOfArrays();
 
@@ -675,6 +746,11 @@ bool ESCSDelegate::simConnect(const char *transportAddress)
       canvas->onMessage(0, IDGUI_LOADING);
       forceRenderSingleFrame();
    }
+#if STARSIEGE_VERSION >= 1004
+   // the version number goes last, where a 1.003 server stops reading (onConnectionRequested)
+   if(g_ssVersionNumber >= 4)
+      bstream.write(g_ssVersionNumber);
+#endif
 
    if(connect(transportAddress, buffer, bstream.getBytePtr() - buffer))
    {

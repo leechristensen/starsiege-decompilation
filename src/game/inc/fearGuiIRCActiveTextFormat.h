@@ -17,10 +17,11 @@ public:
    GuiIRCActiveTextFormat();
    ~GuiIRCActiveTextFormat();
 
-   void onMouseDown(const Event &);
+   void setClickAction(const char *text);
    bool isClickable();
-   void setStateOver(bool);
-   void setClickAction(const char *);
+   void setStateOver(bool over);
+
+   void onMouseDown(const Event &);
    void onRender(GFXSurface *, Point2I, const Box2I &);
 };
 

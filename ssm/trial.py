@@ -300,6 +300,27 @@ def normalise(text):
     return "\n".join(l.strip(" ") for l in t.split("\n"))
 
 
+_STATE_VA = {}
+
+
+def _state_va(cfg, label):
+    """symbol -> va of `label`'s DIFF and REF rows in state/functions.tsv: the address the last whole scan gave a
+    function that has none when its file is checked alone."""
+    key = (cfg.state, label)
+    if key not in _STATE_VA:
+        out = {}
+        try:
+            with open(os.path.join(cfg.state, "functions.tsv")) as f:
+                for line in f:
+                    p = line.rstrip("\n").split("\t")
+                    if len(p) >= 5 and p[3] == label and p[1] in ("DIFF", "REF") and p[0].startswith("0x"):
+                        out[p[4]] = int(p[0], 16)
+        except OSError:
+            pass
+        _STATE_VA[key] = out
+    return _STATE_VA[key]
+
+
 def _cache_key(cfg, src, text, what, at_va, wanted):
     """The key of a variant's row in the persistent cache: the variant's normalised text, the content
     of the headers the file's last compile read and of the compiler recipe, the state/ files the
@@ -498,6 +519,8 @@ def _score(job):
     u = hit[0]
     va = at_va if at_va is not None else u.va
     if va is None:
+        va = _state_va(cfg, label_of(cfg, src)).get(u.name)     # where the last whole scan placed it (cli.state_copies)
+    if va is None:
         sep = separated_marker(text, what, u.line[1] if u.line else None)
         return k, (name, u.status, -1, -1, 0, u.size, nmatch, sep or "no address known: pass --at 0xVA", -1, ""), None
     size = u.size if u.status in (MATCH, REF) else rr.extent(va)
@@ -566,7 +589,7 @@ def run(cfg, src, what, bodies, at_va, label_of, load_symbols, find_unit, jobs=N
     The debug twin is never compiled: the project's flags carry -v, so each object has its own
     function list (bcc._own_procs)."""
     src = os.path.abspath(src)
-    root = os.path.join(cfg.work, "try" if not bcc.lane() else "try-%d" % bcc.lane())
+    root = os.path.join(cfg.work, "try" if not bcc.lane(cfg) else "try-%d" % bcc.lane())
     shutil.rmtree(root, ignore_errors=True)
     label = label_of(cfg, src)
     rows = [None] * len(bodies)
@@ -855,6 +878,53 @@ def class_accessor(types, cname, member, how, seen=None):
     return None
 
 
+def method_decl(types, cname, m, seen=None):
+    """The one declaration of member function m in class cname or a base -> (result type, [parameter types]) as
+    the class body writes them, or None (not in view, static, overloaded, a parameter this cannot read)."""
+    from . import shapes
+    if types is None or not cname:
+        return None
+    seen = seen or set()
+    base = shapes.norm(cname).rstrip("&*").split("<")[0].split("::")[-1]
+    if base in seen:
+        return None
+    seen.add(base)
+    hit = types._class(base)
+    if hit is None:
+        return None
+    text, brace = hit[0], hit[1]
+    body = shapes._strip_comments(text[brace:shapes._brace_end(text, brace)])
+    found = []
+    for g in re.finditer(r"(?:^|[;{}:])\s*((?:virtual\s+|static\s+|inline\s+)*)((?:const\s+)?[\w:]+(?:\s*<[^;{}()]*>)?"
+                         r"[\s*&]*?)\s*\b%s\s*\(([^(){};]*)\)" % re.escape(m), body):
+        if "static" in g.group(1) or shapes.norm(g.group(2)) in ("return", "else", "new", "delete", ""):
+            return None
+        params = []
+        for part in [x.strip() for x in g.group(3).split(",")] if g.group(3).strip() not in ("", "void") else []:
+            part = part.split("=")[0].strip()
+            q = re.match(r"^(.*?[\w>*&])\s*\b(\w+)$", part)
+            # `T name`, `T *name`: the last word is the name unless the type is one word (`Int32`)
+            if q and (re.search(r"[*&>]\s*$", q.group(1)) or re.search(r"\w\s+\w|^\w[\w:]*$", q.group(1))) \
+                    and q.group(2) not in shapes.SCALARS:
+                part = q.group(1).strip()
+            if not part or "[" in part or "(" in part:
+                return None
+            params.append(part)
+        found.append((" ".join(g.group(2).split()), params))
+    if len(found) > 1:
+        return None
+    if found:
+        return found[0]
+    for b in hit[3]:
+        r = method_decl(types, shapes.norm(b), m, seen)
+        if r:
+            return r
+    return None
+
+
+CALL_CAP = 30
+
+
 def accessor_probes(text, first, last, cfg=None, cap=ACCESSOR_CAP):
     """The accessor locator: for each direct access in the function to a data member of another object (`p->m`,
     `p->m[ i ]`, `r.m` through a reference; not `this`'s, not a member function call), the access through a
@@ -896,15 +966,54 @@ def accessor_probes(text, first, last, cfg=None, cap=ACCESSOR_CAP):
     for n in fn.nodes:
         if n.kind == "simple":
             stmt_of[n.t0] = n
-    out = []
+    out, calls = [], []
     for i in range(b0, b1 - 1):
         if t[i].text not in ("->", ".") or t[i + 1].kind != "id":
             continue
         e = i + 2
-        if e < b1 and t[e].text in ("(", "::"):
-            continue                                         # a member function's call
+        if e < b1 and t[e].text == "::":
+            continue
         a = _chain_start(t, i - 1, b0 + 1)
         if a is None or t[a].text == "this":
+            continue
+        if e < b1 and t[e].text == "(":
+            # a member function's call on another object: through a pass-through inline of the object's class
+            # whose parameters take the arguments by value (each a record of its own: Damage::applyAmount)
+            if len(calls) >= CALL_CAP:
+                continue
+            c = shapes.match_close(t, e)
+            if t[a].text == "(" and a + 3 == i - 1 and t[a + 1].text == "&" and t[a + 2].kind == "id":
+                oty = (fn.type_of(a + 2, a + 3) or "").rstrip("&").strip()
+                oty = oty + " *" if oty and not oty.endswith("*") else None
+            else:
+                oty = fn.type_of(a, i)
+            if not oty:
+                continue
+            cls = (shapes._deref(oty) if t[i].text == "->" else oty.rstrip("&")).strip()
+            if not cls or cls.endswith("*") or (t[i].text == "->" and not oty.endswith("*")):
+                continue
+            member = t[i + 1].text
+            decl = method_decl(fn.types, cls, member)
+            if decl is None:
+                continue
+            ret, ptypes = decl
+            commas = [k for k, op, lv in shapes.top_ops(t, e + 1, c) if op == ","] if c > e + 1 else []
+            nargs = 0 if c == e + 1 else len(commas) + 1
+            if nargs != len(ptypes) or not nargs:
+                continue
+            obj = fn.tx(a, i)
+            objarg = obj if t[i].text == "->" else "&" + obj
+            names = ["a%d" % k for k in range(nargs)]
+            helper = "struct ssmProbe_%s : %s { %s call( %s ) { %s%s( %s ); } };" % (
+                member, cls, ret, ", ".join("%s %s" % (ty, nm) for ty, nm in zip(ptypes, names)),
+                "" if shapes.norm(ret) == "void" else "return ", member, ", ".join(names))
+            call = "static_cast<ssmProbe_%s *>( %s )->call( %s )" % (member, objarg, fn.tx(e + 1, c))
+            line = fn.line(t[a].s)
+            body = text[:head] + helper + "\n" + text[head:t[a].s] + call + text[t[c].e:]
+            what = "%s%s%s( .. ) called" % (obj, t[i].text, member)
+            calls.append(("%s: line %d %s -> an inline taking its %d argument%s by value" % (
+                ACCESSOR, line, what, nargs, "" if nargs == 1 else "s"), body,
+                {"line": line, "how": "call", "class": cls, "member": member, "what": what, "has": None}))
             continue
         if t[i].text == ".":
             # only through a reference: a local struct's member is no other object's
@@ -962,7 +1071,7 @@ def accessor_probes(text, first, last, cfg=None, cap=ACCESSOR_CAP):
         label = "%s: line %d %s -> %s" % (ACCESSOR, line, what, call if len(call) < 60 else call[:57] + "...")
         out.append((label, body, {"line": line, "how": how, "class": cls, "member": member, "what": what,
                                   "has": class_accessor(fn.types, cls, member, how)}))
-    return out
+    return out + calls
 
 
 def accessor_report(rows, infos, base, extent):
@@ -986,6 +1095,12 @@ def accessor_report(rows, infos, base, extent):
                                                                   "further" if d1 > d0 else "no nearer")
         has = ("the class has `%s()`: use it" % info["has"]) if info["has"] else \
             "no accessor in the class: a new one is a judgement: look for it in Tribes"
+        if info["how"] == "call":
+            has = ("the original calls %s::%s through an inline of that class whose parameters take the arguments "
+                   "by value (each a register candidate: below the cut it is stored before the call and loaded as "
+                   "the argument); constants among the arguments may be the inline's own (Damage::applyAmount( "
+                   "entry, amount ) { apply( entry, 0, amount, 0, 1 ); }): look for it in the class and in the "
+                   "other callers that pass the same constants" % (info["class"], info["member"]))
         out.append("accessor probe #%d: line %d, %s%s: the layout-blind score %+d (exact %+d)%s; %s" % (
             k, info["line"], info["what"], " (MATCH)" if r[1] == "MATCH" else "", r[3] - base[3], r[2] - base[2], size, has))
     if not hits:

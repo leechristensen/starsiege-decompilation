@@ -381,7 +381,7 @@ static int altHeldEventCount = 0;
 
 //------------------------------------------------------------------------------
 // Modifier tracking, the ALT-held event count, modifier/ascii stamping and the consumer hand-off.  No
-// action-handler break routing (Tribes 1.11 addition; SimActionHandler keeps its own makeList).
+// action-handler break routing (a Tribes addition; SimActionHandler keeps its own makeList).
 //@WRITTEN 0x0059e5cc SimInputManager::onSimInputEvent
 bool SimInputManager::onSimInputEvent(const SimInputEvent *ev)
 {

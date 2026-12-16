@@ -21,8 +21,11 @@ ABS, REL, TLS = "abs", "rel", "tls"
 KEEP_TYPES = False        # keep each object's type records (`ssm data --why` sizes the variables with them)
 
 
+_SEG_ALIGN = {1: 1, 2: 2, 3: 16, 4: 4096, 5: 4}      # SEGDEF's A field: byte, word, paragraph, page, dword
+
+
 class Section:
-    __slots__ = ("name", "cls", "virtual", "size", "data", "fixups", "records", "index", "unwritten")
+    __slots__ = ("name", "cls", "virtual", "size", "data", "fixups", "records", "index", "unwritten", "align")
 
     def __init__(self, name, cls, virtual, size, index):
         self.name, self.cls, self.virtual, self.size, self.index = name, cls, virtual, size, index
@@ -34,6 +37,7 @@ class Section:
         # assembled libraries' iterated data (LIDATA: an `xchg bx,bx` pad after a function, a table of
         # 1.0f) and their `dd ?` reservations; never a byte of bcc32's own objects.
         self.unwritten = ()
+        self.align = 4            # what its start is a multiple of (SEGDEF's A field; a virtual segment: 4)
 
     @property
     def is_code(self):
@@ -160,6 +164,7 @@ def parse(data, path="?", member=None, start=0):
             ni, j = _index(b, j)
             ci, j = _index(b, j)
             s = Section(lnames[ni], lnames[ci], False, size, len(o.sections))
+            s.align = _SEG_ALIGN.get(attr >> 5, 1)
             segs.append(s)
             o.sections.append(s)
         elif t == 0x8C or t == 0xB4:

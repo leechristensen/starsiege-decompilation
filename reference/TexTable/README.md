@@ -31,3 +31,6 @@ stack frames throughout), so its bytes are not a model for matching, only its te
 Three sibling tools (`VT.EXE`, `mpMerger.exe`, `zedLight.exe`) exist only in the Tribes source
 trees on this machine (1998-11 to 1999-02 builds of the Tribes-era engine), not in the original
 game folder; `extract.py` works on them unchanged.
+
+`lines.py` checks our source against these line numbers and `../RemapArt`'s (a second tool build with
+asserts on, 209 sites): `python3 reference/TexTable/lines.py [FILE ...]`; `../RemapArt/README.md` has what it showed.

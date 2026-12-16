@@ -440,7 +440,7 @@ LOCAL = ("order", "inline", "outline", "vorder", "taken")
 
 def link_positions(cfg):
     """{module key: its line in link.order}."""
-    p = os.path.join(cfg.root, link.ORDER)
+    p = cfg.order
     if not os.path.exists(p):
         return {}
     return {k: i for i, (k, _, _) in enumerate(link.parse_order(p)) if k}

@@ -31,7 +31,7 @@
 #include <ssDamage.h>
 #include <ssSubsystemState.h>
 
-static void bindBatteryTypeRow( const SSBatteryTypeRow **slot, Int32 key );
+static void bindBatteryTypeRow( const BatteryDefinition **slot, Int32 key );
 
 
 // Reactor::Reactor. The ticker's and the drain vector's (block size 5) constructors
@@ -55,11 +55,11 @@ Reactor::Reactor()
 //@WRITTEN 0x0054f294 Reactor::levelFraction
 float Reactor::levelFraction() const
 {
-   const SSReactorTypeRow *t;
+   const ReactorDefinition *t;
    if( ( t = type ) == 0 )
       return 0.0f;
 
-   const SSBatteryTypeRow * const &b = battery.row;
+   const BatteryDefinition * const &b = battery.row;
    if( IsZero( ( b ? b->capacity : 0.0f ) + t->baseCapacity ) )
       return 0.0f;
 
@@ -102,7 +102,7 @@ float Reactor::capacity() const
 {
    if( type )
    {
-      const SSBatteryTypeRow * const &b = battery.row;
+      const BatteryDefinition * const &b = battery.row;
       return type->baseCapacity                     // (the test's load, read again)
              + ( b ? b->capacity : 0.0f );
    }
@@ -286,8 +286,8 @@ float Reactor::totalDrainRate() const
 
 
 // The reactor and battery type registries.
-VectorPtr<SSReactorTypeRow *> gSsReactorTypeRows;
-VectorPtr<SSBatteryTypeRow *> gSsBatteryTypeRows;
+VectorPtr<ReactorDefinition *> gSsReactorTypeRows;
+VectorPtr<BatteryDefinition *> gSsBatteryTypeRows;
 
 // Reactor::packChargeLevelIfFlagged: the writer of the codec below. One flag, then
 // the level as a 7-bit sample. The GhostManager is never read.
@@ -340,20 +340,20 @@ void Reactor::bindReactorEntry( Int32 key, const Damage::Component *entryArg )
 // findOrCreateReactorTypeRow: newReactor's find-or-create. The first match by id
 // returns; otherwise a row is constructed in line and appended.
 //@WRITTEN 0x0054f91c findOrCreateReactorTypeRow
-SSReactorTypeRow *findOrCreateReactorTypeRow( Int32 key )
+ReactorDefinition *findOrCreateReactorTypeRow( Int32 key )
 {
    for( int i = 0; i < gSsReactorTypeRows.size(); i++ )
       if( key == gSsReactorTypeRows[ i ]->id )
          return gSsReactorTypeRows[ i ];
 
-   SSReactorTypeRow *row = new SSReactorTypeRow;
+   ReactorDefinition *row = new ReactorDefinition;
    gSsReactorTypeRows.push_back( row );
    return row;
 }
 
 // bindBatteryTypeRow: the first match by id, else null.
 //@WRITTEN 0x0054f9a8 bindBatteryTypeRow
-static void bindBatteryTypeRow( const SSBatteryTypeRow **slot, Int32 key )
+static void bindBatteryTypeRow( const BatteryDefinition **slot, Int32 key )
 {
    for( int i = 0; i < gSsBatteryTypeRows.size(); i++ )
       if( key == gSsBatteryTypeRows[ i ]->id )
@@ -367,13 +367,13 @@ static void bindBatteryTypeRow( const SSBatteryTypeRow **slot, Int32 key )
 // findOrCreateBatteryTypeRow: newBattery's find-or-create, the twin of the
 // reactor's.
 //@WRITTEN 0x0054f9e4 findOrCreateBatteryTypeRow
-SSBatteryTypeRow *findOrCreateBatteryTypeRow( Int32 key )
+BatteryDefinition *findOrCreateBatteryTypeRow( Int32 key )
 {
    for( int i = 0; i < gSsBatteryTypeRows.size(); i++ )
       if( key == gSsBatteryTypeRows[ i ]->id )
          return gSsBatteryTypeRows[ i ];
 
-   SSBatteryTypeRow *row = new SSBatteryTypeRow;
+   BatteryDefinition *row = new BatteryDefinition;
    gSsBatteryTypeRows.push_back( row );
    return row;
 }

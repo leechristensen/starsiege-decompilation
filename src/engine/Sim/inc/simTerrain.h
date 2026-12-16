@@ -16,10 +16,16 @@
 #include <simCollisionImages.h>
 #include <inspect.h>
 #include <simCoordDb.h>
+#if STARSIEGE_VERSION >= 1004
+#include <gOGLSfc.h>
+#endif
 
 class SimActionEvent;
 class MissionLighting;
 class SimSky;
+#if STARSIEGE_VERSION >= 1004
+class TerrainFile;
+#endif
 
 //--------------------------------------------------------------------------- 
 
@@ -101,12 +107,20 @@ public:
 protected:
    // Original SimTerrain::RenderImage (sizeof 0x550): GridRender and
    // Resource<GridFile> straight after the SimRenderImage base.  The Tribes back pointer
-   // to the terrain and its TerrainFile renderer do not exist in Starsiege (no TerrainFile class in
+   // to the terrain and its TerrainFile renderer do not exist in Starsiege 1.003 (no TerrainFile class in
    // the image; the constructor builds GridRender and zeroes the resource).
    class RenderImage: public SimRenderImage
    {
    public:
+#if STARSIEGE_VERSION >= 1004
+      // 1.004 adds Tribes' two members: the constructor stores the terrain at 0x14 and clears the
+      // word before gridFile (SimTerrain::SimTerrain, 0x0057db28), so every SimTerrain member after moves 8.
+      SimTerrain *myTerrain;
+#endif
       GridRender gridRender;
+#if STARSIEGE_VERSION >= 1004
+      TerrainFile *terrainFile;
+#endif
       Resource<GridFile> gridFile;
 		TMat3F transform;
 		TMat3F inverseTransform;
@@ -237,6 +251,11 @@ protected:
 	// Container database virtuals
 	void enterContainer(SimContainer*);
 	void leaveContainer(SimContainer*);
+#if STARSIEGE_VERSION >= 1004
+   // 1.004: a ghost registers it with OpenGL::Surface in onAdd and unregisters it in onRemove; on
+   // CreateSurface it makes the terrain file from the grid file (its body follows RenderImage::render).
+   static void surfaceEventCallback(const OpenGL::Surface::Event event, OpenGL::Surface *, const unsigned long data);
+#endif
 
 public:
    friend class LightInfoStrip;
@@ -288,11 +307,18 @@ public:
    float getFarDistance();
 
    GridFile* getGridFile();
+#if STARSIEGE_VERSION >= 1004
+   TerrainFile * getTerrainFile(){return(renderImage.terrainFile);}
+#endif
 	virtual void updateBoundingBox();
 
 	void buildLightMap();
    void buildLightMap(const Box2F& area );
    void buildAllLightMaps( LightingOptions * options );
+#if STARSIEGE_VERSION >= 1004
+   void rebuildTerrainFile();
+   void updateTerrainFileLightMaps();
+#endif
 
 
 	//

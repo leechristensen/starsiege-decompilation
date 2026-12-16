@@ -32,6 +32,9 @@ bool SimSoundCockpit::processEvent( const SimEvent *event )
 //@ 0x00551680
 void SimSoundCockpit::inspectRead( Inspect *insp )
 {
+#if STARSIEGE_VERSION >= 1004
+   Parent::inspectRead( insp );     // 1.004 calls SimObject's first
+#endif
    insp->read( IDCOMEDIT_ITG_SOUND, (Int32 &) soundId );
    insp->read( IDCOMEDIT_ITG_CHANNEL, channel );
 
@@ -44,6 +47,9 @@ void SimSoundCockpit::inspectRead( Inspect *insp )
 //@ 0x005516f0
 void SimSoundCockpit::inspectWrite( Inspect *insp )
 {
+#if STARSIEGE_VERSION >= 1004
+   Parent::inspectWrite( insp );    // 1.004 calls SimObject's first
+#endif
    insp->write( IDCOMEDIT_ITG_SOUND, (Int32) soundId );
    insp->write( IDCOMEDIT_ITG_CHANNEL, channel );
 }

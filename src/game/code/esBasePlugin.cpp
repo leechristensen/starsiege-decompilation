@@ -27,7 +27,11 @@
 #include <ssSubsystemQueries.h>
 #include <ssSensorQueries.h>
 #include <ssRunTimer.h>
-#include <grdFile.h>              // default-argument literals .dtb/.dtf/.sae lead the string pool
+#if STARSIEGE_VERSION >= 1004
+#include <ssChatFlood.h>          // 1.004: its three chat wrappers follow SSRunTimer's in the series
+#include <chatScheduler.h>        // 1.004: ignorePlayer
+#endif
+#include <grdFile.h>             // default-argument literals .dtb/.dtf/.sae lead the string pool
 #include <ssCampaignSquadState.h>
 #include <playDelegate.h>
 #include <ssMapViewDelegate.h>
@@ -452,6 +456,9 @@ void ESBasePlugin::init()
    console->addCommand( Cmd_checkDiskFreeSpace, "checkDiskFreeSpace", this );
    console->addCommand( Cmd_appendSearchPath, "appendSearchPath", this );
    console->addCommand( Cmd_isEqualIP, "isEqualIP", this );
+#if STARSIEGE_VERSION >= 1004
+   console->addCommand( Cmd_ignorePlayer, "ignorePlayer", this );
+#endif
    console->addVariable( 0, "suspended", CMDConsole::Bool, &gSSSuspended );
    console->addVariable( 0, "ESBasePlugin::postProduction", CMDConsole::Bool, &m_postProduction );
    console->addVariable( 0, "SimGui::firstPreRender", CMDConsole::Bool, &gSSSimGuiFirstPreRender );
@@ -530,6 +537,13 @@ void ESBasePlugin::endFrame()
 // client's and the server's.  Usage messages go to the global Console, not the console argument.
 static const char *sRedbookName = "redbook";                                    // cdAudioNew's CDAudio name
 
+#if STARSIEGE_VERSION >= 1004
+inline ChatScheduler *ChatScheduler::find( SimManager *manager )
+{
+   return static_cast<ChatScheduler *>( manager->findObject( ChatSchedulerId ) );
+}
+
+#endif
 //@WRITTEN 0x004b16a4 ESBasePlugin::consoleCallback
 const char *ESBasePlugin::consoleCallback( CMDConsole *console, int id, int argc, const char *argv[] )
 {
@@ -4001,10 +4015,15 @@ const char *ESBasePlugin::consoleCallback( CMDConsole *console, int id, int argc
 
       //------------------------------------------------------------------ 153 heapCheck
       // AssertISV( heapcheck() != _HEAPCORRUPT ) at the original file and line (code\esBasePlugin.cpp
-      // line 3911, 0xf47), then "Heap is clean".
+      // line 3911, 0xf47; 1.004's file has three lines more above it, 3914), then "Heap is clean".
       case Cmd_heapCheck:
          if( (BOOL)( heapcheck() != _HEAPCORRUPT ) == AFAILED )
-            Assert.process( ASSERT_ISV, "code\\esBasePlugin.cpp", 0xf47,
+            Assert.process( ASSERT_ISV, "code\\esBasePlugin.cpp",
+#if STARSIEGE_VERSION >= 1004
+                            0xf4a,
+#else
+                            0xf47,
+#endif
                             "Heap corrupt, report to Starsiege team" );
          Console->printf( "Heap is clean" );
          break;
@@ -4400,6 +4419,22 @@ const char *ESBasePlugin::consoleCallback( CMDConsole *console, int id, int argc
                   return "FALSE";
             return "TRUE";
          }
+#if STARSIEGE_VERSION >= 1004
+
+      //------------------------------------------------------------------ 172 ignorePlayer
+      // ignorePlayer( playerId [, true|false] ): 1.004.  The chat scheduler drops what the player sends.
+      case Cmd_ignorePlayer:
+         if( argc == 2 || argc == 3 )
+         {
+            ChatScheduler *scheduler = ChatScheduler::find( manager );
+            Int32 playerId = atoi( argv[1] );
+            bool  ignore   = true;
+            if( argc == 3 )
+               ignore = ( stricmp( argv[2], "true" ) == 0 );
+            scheduler->ignorePlayer( playerId, ignore );
+         }
+         break;
+#endif
       //@@NEXT@@
    }
    return "true";

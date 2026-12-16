@@ -70,8 +70,12 @@ class TextFormat : public ActiveCtrl
 		};
 
 	protected:
+#if STARSIEGE_VERSION >= 1004
+		// 1.004: a byte before mbUseLocalCopy (now 0x241) the constructor clears; formatControlString skips
+		// its control-code switch while it is set.  Named for that; no setter recovered yet.
+		bool mbSkipControlCodes;
+#endif
 		bool mbUseLocalCopy;
-		bool mbAllowBitmaps;
 		const char *mOrgTextPtr;
 		Vector<msgFormat> msgLines;
 

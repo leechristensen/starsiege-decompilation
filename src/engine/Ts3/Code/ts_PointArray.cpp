@@ -11,6 +11,12 @@
 #include "ts_PointArray.h"
 #include "ts_RenderContext.h"
 
+#if STARSIEGE_VERSION >= 1004
+// 1.004: set around a draw whose vertex colours are to carry a second pair of
+// texture coordinates (the OpenGL driver's lightmap pass reads them)
+bool gPointArrayHack;
+Point2F *gPointArrayHackCoords= NULL;
+#endif
 
 namespace TS {
 
@@ -609,12 +615,31 @@ void PointArray::drawPoly( int count, VertexIndexPair const* indices,
       int vis = vert->fStatus;
       if (usesFlags & usesTextures)
          vert->fTextureCoord = fpTextureArray[indices->fTextureIndex];
+#if STARSIEGE_VERSION >= 1004
+      if (gPointArrayHack)
+      {
+         vert->fColor.color.red = gPointArrayHackCoords[indices->fTextureIndex].x;
+         vert->fColor.color.green = gPointArrayHackCoords[indices->fTextureIndex].y;
+         vert->fColor.color.blue = 0;
+         usesFlags |= usesIntensities;
+      }
+#endif
 
       orVisFlags |= vis;
       andVisFlags &= vis;
    }
    if(andVisFlags)
+#if STARSIEGE_VERSION >= 1004
+   {
+      if(gPointArrayHack)
+      {
+         usesFlags &= ~usesIntensities;
+      }
       return;
+   }
+#else
+      return;
+#endif
 
    int *pointSrc = indexList;
    TransformedVertex *prev;
@@ -657,7 +682,15 @@ void PointArray::drawPoly( int count, VertexIndexPair const* indices,
                prev = cur;
             }
             if((count = nextCount) < 3) // if there aren't enough points to make a triangle, return.
+#if STARSIEGE_VERSION >= 1004
+            {
+               if(gPointArrayHack)
+                  usesFlags &= ~usesIntensities;
                return;
+            }
+#else
+               return;
+#endif
             int *temp = pointSrc;
             pointSrc = pointDst;
             pointDst = temp;
@@ -665,6 +698,10 @@ void PointArray::drawPoly( int count, VertexIndexPair const* indices,
          curClipMask <<= 1;
       }
    }
+#if STARSIEGE_VERSION >= 1004
+   if(gPointArrayHack)
+      usesFlags &= ~usesIntensities;
+#endif
    // if we made it this far then:
    // count is number of points to draw and
    // pointSrc holds the indices.

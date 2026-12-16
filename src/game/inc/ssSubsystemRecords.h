@@ -21,12 +21,12 @@
 // (Damage::Component::queued).
 class SimContainer;
 class Vehicle;
-class SSCapacitorTypeRow;
+class CapacitorDefinition;
 class SSScaledRecord
 {
 public:
    float level;   // 0 at init; cleared again by the event arms; the capacitor binder copies the row's level here
-   SSCapacitorTypeRow *typeRow;  // 0 at init; the bound component (the capacitor row)
+   CapacitorDefinition *typeRow;  // 0 at init; the bound component (the capacitor row)
    Damage::Component *damageEntry;           // 0 at init; the component's Damage entry
    float invMaxHits;               // 1.0f at init
 
@@ -41,13 +41,13 @@ public:
 
 // THE turbine-BOOST record in the Vehicle (0x14 B).  The gate is the component / entry pair
 // (handleInGameCommand's IDACTION_TURBO arm): component, then its Damage entry.
-class SSBoosterTypeRow;
+class BoosterDefinition;
 class SSTurbineBoostRecord
 {
 public:
    float level;   // 0 at init; the booster binder copies the row's level here
    bool  boostActive;                   // 0 at init; Vehicle::pack writes it as a flag
-   SSBoosterTypeRow *typeRow;    // 0 at init; the bound component (the booster row)
+   BoosterDefinition *typeRow;    // 0 at init; the bound component (the booster row)
    Damage::Component *damageEntry;           // 0 at init; the component's Damage entry
    float invMaxHits;                  // not written by the constructor; 1.0f / damageEntry->maxHits, written by the binder
 
@@ -67,7 +67,7 @@ class SSComputerRecord
 {
 public:
    float invMaxHits;                 // not written by the constructor; the binder stores 1.0f / entry->maxHits, so entry->curHits * invMaxHits is the computer's health fraction (every gate below multiplies by it)
-   const SSComputerTypeRow *typeRow;   // 0 at init; the bound computer component (the computer row)
+   const ComputerDefinition *typeRow;   // 0 at init; the bound computer component (the computer row)
    Damage::Component *damageEntry;           // 0 at init; the component's Damage entry
 
    // The computer entry binder, reached from applyLoadoutSlotByCode's
@@ -86,11 +86,11 @@ public:
 // The armor subsystem record. Its initialiser writes component = 0 and two flag bytes = 0.
 // The Damage's armor record points at it, and the damage pack test
 // reads its component.
-class SSArmorTypeRow;
+class ArmorDefinition;
 class SSArmorSubsystemRecord
 {
 public:
-   const SSArmorTypeRow *component;  // the bound armor component (the armour row), null until one is installed
+   const ArmorDefinition *component;  // the bound armor component (the armour row), null until one is installed
    UInt8  repairEnabled;             // the component's repair rate is positive; findClosestSubsystemInArc repairs the emptiest entry while it is set
    UInt8  balanceEnabled;            // the component's balance rate is positive; the same function moves hit points from the fullest entry into the emptiest while it is set
 
@@ -117,7 +117,7 @@ public:
    float elapsed;   // 0 at init; the proximity update accumulates elapsed seconds in it as a float
    SimObject *owner;      // the Vehicle that holds the record
    void   setOwner( SimObject *v ) { owner = v; }   // an inline setter taking a pointer: the Vehicle constructor spills and reloads the argument
-   void  *typeRow;   // 0 at init; the bound component row: an SSEcmTypeRow for the ECM record, an SSThermalTypeRow for the diffuser (handleInGameCommand's ECM arm tests it)
+   void  *typeRow;   // 0 at init; the bound component row: an ECMDefinition for the ECM record, an ThermalDiffuserDefinition for the diffuser (handleInGameCommand's ECM arm tests it)
    Damage::Component *damageEntry;   // 0 at init; the component's Damage entry, whose destroyed byte is the destroyed flag
 
    // the ECM binder, the Vehicle's first state record; applyLoadoutSlotByCode's arm.
@@ -137,7 +137,7 @@ public:
 class SSShieldAttachment
 {
 public:
-   const SSComponentTypeRow *typeRow;  // the matched registry row, 0 when unbound
+   const MountableDefinition *typeRow;  // the matched registry row, 0 when unbound
    Damage::Component *damageEntry;           // the vehicle's Damage entry
    float invMaxHits;                  // 1.0f / damageEntry->maxHits; not written by the constructor
 
@@ -155,7 +155,7 @@ public:
    void bindAmplifier( Int32 key, Damage::Component *entry );
 
    // the amplifier's gain on the rate, ( row->defB4 - 1 ) * the installed item's health fraction + 1;
-   // 1.0f with no amplifier bound.  The row is the amplifier's (ssSubsystemState.h SSAmplifierTypeRow).
+   // 1.0f with no amplifier bound.  The row is the amplifier's (ssSubsystemState.h ShieldAmplifierDefinition).
    float amplifierFactor() const;
 };
 

@@ -24,13 +24,14 @@ public:
    int  getCurPos() const;
    void setCurPos(const UInt32);
 
-   // The read limit, exposed read-only.  readBits() silently declines any read that would pass it
-   // -- it sets error and returns WITHOUT advancing bitNum -- so a record that runs off the end of
-   // a packet reports fewer bits consumed rather than failing loudly.  Section counts taken after
-   // that point are fiction.  An instrument that reports consumption has to be able to say whether
-   // the stream was still healthy, and it cannot without this.  Adds no behaviour.
-   int  getMaxReadBitNum() const { return maxReadBitNum; }
-   bool hasError() const         { return error; }
+#if STARSIEGE_VERSION < 1004
+   // Stand-ins, not the studio's text; nothing calls them.  With these two members more declared
+   // here than Tribes' BitStream has, five functions of simVolumetric.cpp get the frame the 1.003
+   // image has; without them they get a smaller one (1.004's needs neither).  The frame follows
+   // the names declared, not only their number: what 1.003's headers declared is not known.
+   bool hasError() const { return error; }
+   void clearError() { error = false; }
+#endif
 
    BitStream(void *bufPtr, int bufSize, int maxSize = 0) { setBuffer(bufPtr, bufSize,maxSize); }
    void clear();

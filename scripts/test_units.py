@@ -688,8 +688,56 @@ def test_move_registration():
           "outline --placement --json")
 
 
+def test_line_pins():
+    """`#line N` pins: one in a branch the build skips is not read, a trailing comment is allowed."""
+    from ssm import match
+    text = ["a", "#if STARSIEGE_VERSION < 1004   // why", "x", "#line 3", "#endif", "b",
+            "#line 40 // why", "c", "#ifdef FOO", "#line 90", "#endif", "d"]
+    saved = match.DEFINES
+    try:
+        match.DEFINES = {}
+        assert match._live_pins(text) == [(4, 3), (7, 40), (10, 90)], match._live_pins(text)
+        match.DEFINES = {"STARSIEGE_VERSION": "1004"}
+        assert match._live_pins(text) == [(7, 40), (10, 90)], match._live_pins(text)
+    finally:
+        match.DEFINES = saved
+    print("ok  line pins")
+
+
+def test_lane_claim():
+    """Two runs in one scratch directory claim different lanes; a run alone, or after the other ended,
+    gets lane 0; `SSM_LANE` set is taken as it is and claims nothing."""
+    import tempfile
+    child = ("import sys, types; from ssm import bcc; "
+             "print(bcc.lane(types.SimpleNamespace(work=sys.argv[1])), bcc.lane(), bcc.lane_prefix(3), flush=True); "
+             "sys.stdin.read()")
+    env = dict(os.environ, PYTHONPATH=os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+    env.pop("SSM_LANE", None)
+
+    def start(work, e=env):
+        p = subprocess.Popen([sys.executable, "-c", child, work], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                             stderr=subprocess.DEVNULL, env=e, text=True)
+        return p, p.stdout.readline().split()
+
+    with tempfile.TemporaryDirectory() as work:
+        a, la = start(work)
+        b, lb = start(work)
+        c, lc = start(work, dict(env, SSM_LANE="7"))
+        assert la == ["0", "0", "3"], la
+        assert lb == ["60", "60", str(100 + 40 * 60 + 3)], lb
+        assert lc == ["7", "7", str(100 + 40 * 7 + 3)], lc
+        for p in (a, b, c):
+            p.communicate("")
+        d, ld = start(work)
+        d.communicate("")
+        assert ld == ["0", "0", "3"], ld
+    print("ok  lane claim")
+
+
 if __name__ == "__main__":
     try:
+        test_line_pins()
+        test_lane_claim()
         test_cover_every_file()
         test_extents()
         test_series_bytes()

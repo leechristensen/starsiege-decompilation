@@ -202,6 +202,10 @@ class ESBasePlugin : public SimConsolePlugin
       Cmd_convertSpaces                        = 169,
       Cmd_appendSearchPath                     = 170,
       Cmd_isEqualIP                            = 171
+#if STARSIEGE_VERSION >= 1004
+      ,
+      Cmd_ignorePlayer                         = 172     // 1.004: "ignorePlayer"
+#endif
    };
 
    ESBasePlugin();

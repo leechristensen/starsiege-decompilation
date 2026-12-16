@@ -34,7 +34,7 @@
 0x006d86e0	2924	game/code/ssDamageCtor	_DATA	16	16
 0x006d9270	1708	game/code/ssVehicleModule	_DATA	110	110
 0x006d9c7c	444	game/code/ssSensorAiModule	_DATA	52	52
-0x006d9e4c	184	game/code/ssVehiclePersist	_DATA	10	10
+0x006d9e4c	184	game/code/ssVehicleNet	_DATA	10	10
 0x006d9f1c	20	game/code/ssVehicleRenderImage	_DATA	2	2
 0x006d9f50	336	game/code/ssAreaDetach	_DATA	20	20
 0x006da0d0	20	game/code/ssOnAddInit	_DATA	1	1

@@ -1,5 +1,7 @@
-#ifndef _INC_FEARMISSIONPLUGIN
-#define _INC_FEARMISSIONPLUGIN
+#ifndef _FEARMISSIONPLUGIN_H_
+#define _FEARMISSIONPLUGIN_H_
+
+#include <simConsolePlugin.h>
 
 class FearMissionPlugin : public SimConsolePlugin
 {
@@ -15,23 +17,22 @@ class FearMissionPlugin : public SimConsolePlugin
       CameraToObject,
       ObjectToSC,
       CreateObject,
-   
-      // console callbacks
+
       onSelected,
       onUnselected,
       onSelectionCleared,
       onUseTerrainGrid,
 
-      // 
+      //
       PlaceBookmark,
       GotoBookmark,
-            
-      // 
+
+      //
       DeleteSelection,
       CopySelection,
       CutSelection,
       PasteSelection,
-      PasteFile,   
+      PasteFile,
       DuplicateSelection,
       CreateGroup,
       DropSelection,
@@ -39,7 +40,7 @@ class FearMissionPlugin : public SimConsolePlugin
       Undo,
       Redo,
       Save,
-      
+
       MissionLight,
       RebuildCommandMap,
 	};

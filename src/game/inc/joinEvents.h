@@ -19,7 +19,7 @@ class SimManager;
 class BitStream;
 namespace Net { class PacketStream; }
 
-// The persist tags are this tree's own (FearPersTagsRange 60..62), not the Starsiege type ids, which
+// The persist tags are this tree's own (60..62), not the Starsiege type ids, which
 // this tree allocates to other events (0x44d, 0x457, 0x461). They need DECLARE_PERSISTENT: without a
 // class, getPersistTag() is NULL and writePacket dies.
 

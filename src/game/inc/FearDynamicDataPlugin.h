@@ -1,7 +1,6 @@
 //----------------------------------------------------------------------------
 // Description:   Original dynamic data plugin
 //
-// $Workfile$     FearDynamicDataPlugin.h
 // $Revision$     1.0
 // $Author  $     Robert Mobbs (robertm@dynamix.com)
 // $Modtime $     04/11/98
@@ -16,6 +15,7 @@
 #include "persist.h"
 #include <dynamicDataBlockClass.h>
 
+// Borland C++ 5.0 names the RTTI class typeinfo
 #if defined(__BORLANDC__) && (__BORLANDC__ < 0x0530)
 typedef typeinfo type_info;
 #endif
@@ -43,10 +43,18 @@ class DynamicDataPlugin : public SimConsolePlugin, public CMDDataManager
    typedef SimConsolePlugin Parent;
 
 public:
-   typedef Persistent::AbstractTaggedClass::Field Field;
+   void registerClassBegin( const char *className, const char *superClassName, int dbmType );
+   void registerClassEnd();
+   void registerData( const char *fieldName, int type, int offset, int elementCount = 1 );
+
+   // CMDDataManager
+   void declareDataBlock( StringTableEntry className, StringTableEntry objectName );
+   const char *getDataField( StringTableEntry objectName, StringTableEntry slotName, const char *array );
+   void setDataField( StringTableEntry objectName, StringTableEntry slotName, const char *array, int argc, const char **argv );
+
 private:
+   Vector<Persistent::AbstractTaggedClass::Field> tempFields;   // the class being registered
    static DynamicDataBlockClass *classes; // original global head
-   Vector<Field> tempFields;
    DynamicDataBlockClass *curClass;
    int currentFieldRank;
    static void readObjectFields( StreamIO &stream,
@@ -54,9 +62,6 @@ private:
                                  bool ownStrings );
 
 public:
-   void declareDataBlock(StringTableEntry className, StringTableEntry objectName);
-   const char *getDataField(StringTableEntry objectName, StringTableEntry slotName, const char *array1);
-   void setDataField(StringTableEntry objectName, StringTableEntry slotName, const char *array1, int argc, const char **argv);
    static bool readDetachedClassRecords(
       StreamIO &stream, Vector<DataBlockManager::DataBlockBase *> &records );
 
@@ -66,9 +71,6 @@ public:
 	void init();
    const char *consoleCallback( CMDConsole *, int id, int argc, const char *argv[] );
 protected:
-   void registerClassBegin(const char *className, const char *superclass, int dbmType);
-   void registerClassEnd();
-   void registerData(const char *fieldName, int type,int offset,int count=1);
    void writeObjectByName( FileWStream &stream, const char *name );
    void readObjectByName( FileRStream &stream, const char *name );
    void writeClassType( FileWStream &stream, int type );

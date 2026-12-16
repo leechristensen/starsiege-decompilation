@@ -5,6 +5,9 @@
 #include "fearmissionplugin.h"
 #include "FearMissionEditor.h"
 #include "simterrain.h"
+#if STARSIEGE_VERSION >= 1004
+#include "simTed.h"            // 1.004: Save reads SimTed::dataChanged
+#endif
 #include <process.h>
 
 bool isWriteable(const char * file);
@@ -547,6 +550,9 @@ const char * FearMissionPlugin::consoleCallback( CMDConsole *, int id, int argc,
             }
 
             // save ted
+#if STARSIEGE_VERSION >= 1004
+            if( SimTed::dataChanged )           // 1.004: only a changed terrain
+#endif
             console->evaluate( "saveTerrain(\"terrain\",$Ted::currFile);", true );
 
             // save med

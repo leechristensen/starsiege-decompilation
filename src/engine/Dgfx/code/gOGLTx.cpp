@@ -31,6 +31,10 @@ bool g_prefOGLUse32BitTex      = false;
 bool g_prefOGLNoPackedTex      = false;
 bool g_prefOGLNoMipmapping     = false;
 
+#if STARSIEGE_VERSION >= 1004
+UInt32 g_totalNumBytes = 0;
+#endif
+
 UInt32 g_handleSearches  = 0;
 UInt32 g_handleCompares  = 0;
 float  g_handleSearchLen = 0.0f;
@@ -111,15 +115,23 @@ max(UInt32 one, UInt32 two)
 namespace OpenGL {
 
 UInt32            Surface::TextureCache::sm_currFlushNum        = 1;
+#if STARSIEGE_VERSION >= 1004
+char const* const Surface::TextureCache::sm_pMultiTextureExtStringARB = "GL_ARB_multitexture";
+#else
 char const* const Surface::TextureCache::sm_pMultiTextureExtStringARB = "GL_ARB_multitextureBOOGY";
 char const* const Surface::TextureCache::sm_pMultiTextureExtStringSGI = "GL_SGIS_multitexture";
+#endif
 char const* const Surface::TextureCache::sm_pPackedPixelsExtString    = "GL_EXT_packed_pixels";
 char const* const Surface::TextureCache::sm_pEdgeClampString          = "GL_EXT_texture_edge_clamp";
 
 UInt32       Surface::TextureCache::sm_cacheMagic        = 0xDEAD;
 const UInt32 Surface::TextureCache::csm_sizeIndices[6] = {    8,   16,   32,  64, 128, 256 };
-//const UInt32 Surface::TextureCache::csm_cacheDSize[6]  = { 2048, 1024, 1024, 512,  16,   4 };
+#if STARSIEGE_VERSION >= 1004
+// 1.004: one dynamic texture per arena
+const UInt32 Surface::TextureCache::csm_cacheDSize[6]  = {    1,    1,    1,   1,   1,   1 };
+#else
 const UInt32 Surface::TextureCache::csm_cacheDSize[6]  = { 2048, 1024, 1024, 512,  32,   2 };
+#endif
 
 
 inline UInt32
@@ -225,19 +237,39 @@ Surface::TextureCache::TextureCache(Surface* io_pSurface)
 
    m_pTranslationBuffer = new UInt8[256 * 256 * 4];
 
+#if STARSIEGE_VERSION < 1004
    memset(&m_multiTexExtSGI, 0, sizeof(m_multiTexExtSGI));
+#endif
    memset(&m_multiTexExtARB, 0, sizeof(m_multiTexExtARB));
    determineExtensions();
 
-   // No g_prefOGLNoPackedTex arm, the source format is always GL_RGBA, and the dummy texels are zeroed, not 0xFF.
+   // 1.003: no g_prefOGLNoPackedTex arm, the source format is always GL_RGBA, and the dummy texels are
+   // zeroed, not 0xFF.  1.004 has the arm, the source format and the 0xFF.
    GLenum dstFmt;
    if (g_prefOGLUse32BitTex)
       dstFmt = GL_RGBA8;
+#if STARSIEGE_VERSION >= 1004
+   else {
+      if (g_prefOGLNoPackedTex)
+         dstFmt = GL_RGB;
+      else
+         dstFmt = GL_RGB5_A1;
+   }
+
+   GLenum srcFmt = GL_RGBA;
+   if (g_prefOGLNoPackedTex)
+      srcFmt = GL_RGB;
+#else
    else
       dstFmt = GL_RGB5_A1;
+#endif
 
    UInt8* pDummyData = new UInt8[256 * 256 * 4];
+#if STARSIEGE_VERSION >= 1004
+   memset(pDummyData, 0xFF, 256 * 256 * 2);
+#else
    memset(pDummyData, 0, 256 * 256 * 2);
+#endif
 
    for (int i = 0; i < sizeof(csm_sizeIndices) / sizeof(UInt32); i++) {
       DCEntryVector& rVector = m_dynamicEntries[i];
@@ -257,14 +289,22 @@ Surface::TextureCache::TextureCache(Surface* io_pSurface)
                       dstFmt,
                       csm_sizeIndices[i], csm_sizeIndices[i],
                       0,
+#if STARSIEGE_VERSION >= 1004
+                      srcFmt,
+#else
                       GL_RGBA,
+#endif
                       GL_UNSIGNED_BYTE,
                       pDummyData);
 
          rCEntry.frameKey   = 0xFFFFFFFF;
       }
 
+#if STARSIEGE_VERSION >= 1004
+      g_totalNumBytes += csm_sizeIndices[i] * csm_sizeIndices[i] * rVector.size() * 2;
+#else
       // (no g_totalNumBytes tally here in the original body)
+#endif
 
       rVector[rVector.size() - 1].pPrev = &(rVector[rVector.size() - 2]);
       rVector[rVector.size() - 1].pNext = NULL;
@@ -310,6 +350,14 @@ Surface::TextureCache::determineExtensions()
 {
    const char* pExtString = m_pSurface->m_pExtensionsString;
 
+#if STARSIEGE_VERSION >= 1004
+   // 1.004: ARB multitexture is the one bound
+   if (strstr(pExtString, sm_pMultiTextureExtStringARB) != NULL) {
+      m_multiTexExtARB.glMTexCoord2fv  = (void (__stdcall*)(GLenum, GLfloat*)) wglGetProcAddress("glMultiTexCoord2fvARB");
+      m_multiTexExtARB.glMTexCoord4fv  = (void (__stdcall*)(GLenum, GLfloat*)) wglGetProcAddress("glMultiTexCoord4fvARB");
+      m_multiTexExtARB.glActiveTexture = (void (__stdcall*)(GLenum))           wglGetProcAddress("glActiveTextureARB");
+   }
+#else
    // An ARB match loads nothing and skips the SGIS test; the ARB string is "GL_ARB_multitextureBOOGY", so
    // in practice only SGIS is ever bound.
    // No AssertISV follows the three lookups in the original body.
@@ -321,6 +369,7 @@ Surface::TextureCache::determineExtensions()
       m_multiTexExtSGI.glMTexCoord4fv  = (void (__stdcall*)(GLenum, GLfloat*)) wglGetProcAddress("glMultiTexCoord4fvSGIS");
       m_multiTexExtSGI.glSelectTexture = (void (__stdcall*)(GLenum))           wglGetProcAddress("glSelectTextureSGIS");
    }
+#endif
 
    if (strstr(pExtString, sm_pPackedPixelsExtString) != NULL)
       m_supportsPackedPixels = true;
@@ -343,7 +392,11 @@ Surface::TextureCache::setTexMode(const GLenum in_mode0,
    }
 
    if (m_texUnitMode[1] != in_mode1) {
+#if STARSIEGE_VERSION >= 1004
+      if (supportsARBMultiTexture() == true) {
+#else
       if (supportsSGIMultiTexture() == true) {
+#endif
          setTexUnit(1);
          glTexEnvi(GL_TEXTURE_ENV, GL_TEXTURE_ENV_MODE, in_mode1);
       }
@@ -370,7 +423,11 @@ Surface::TextureCache::enableTexUnits(const bool in_texUnit0,
    }
 
    if (m_texUnitState[1] != desired1) {
+#if STARSIEGE_VERSION >= 1004
+      if (supportsARBMultiTexture() == true) {
+#else
       if (supportsSGIMultiTexture() == true) {
+#endif
          setTexUnit(1);
          if (in_texUnit1) {
             glEnable(GL_TEXTURE_2D);
@@ -525,6 +582,45 @@ Surface::TextureCache::cacheBitmap(const GFXBitmap*      in_pBitmap,
    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, minFilter);
 }
 
+#if STARSIEGE_VERSION >= 1004
+// 1.004: a 16-bit bitmap, one level, always linear filtered
+//@1004 0x0064da5c
+void
+Surface::TextureCache::cacheBitmap16(const GFXBitmap*      in_pBitmap,
+                                     GFXBitmap::CacheInfo& in_rCacheInfo,
+                                     int                   in_texUnit,
+                                     const bool            in_clampMode)
+{
+   AssertFatal(in_pBitmap != NULL, "Error, no bitmap");
+
+   GLenum magFilter, minFilter;
+
+   if (isFromCurrentRound(in_rCacheInfo) == false) {
+      setTexUnit(in_texUnit);
+
+      m_currNormalNames.increment();
+      GLuint& rName = m_currNormalNames.last();
+      glGenTextures(1, &rName);
+
+      in_rCacheInfo.cacheDefined0 = sm_currFlushNum;
+      in_rCacheInfo.cacheDefined1 = rName;
+      glBindTexture(GL_TEXTURE_2D, rName);
+      m_currentTexName[in_texUnit] = rName;
+
+      magFilter = GL_LINEAR;
+      minFilter = GL_LINEAR;
+
+      if (supportsPackedPixels() == false || (g_prefOGLUse32BitTex || g_prefOGLNoPackedTex))
+         dumpOGLTextureNormal16(in_pBitmap, in_clampMode);
+      else
+         dumpOGLTexturePacked16(in_pBitmap, in_clampMode);
+   }
+
+   glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, magFilter);
+   glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, minFilter);
+}
+#endif
+
 // Callbacks are never refreshed, we don't need to worry about them...
 void
 Surface::TextureCache::refreshBitmap(const GFXBitmap*      in_pBitmap,
@@ -552,6 +648,30 @@ Surface::TextureCache::refreshBitmap(const GFXBitmap*      in_pBitmap,
    }
 }
 
+#if STARSIEGE_VERSION >= 1004
+//@1004 0x0064dc4c
+void
+Surface::TextureCache::refreshBitmap16(const GFXBitmap*      in_pBitmap,
+                                       GFXBitmap::CacheInfo& in_rCacheInfo,
+                                       const UInt32          texUnit)
+{
+   AssertFatal(in_pBitmap != NULL, "Error, no bitmap");
+
+   if (isFromCurrentRound(in_rCacheInfo) == false) {
+      cacheBitmap16(in_pBitmap, in_rCacheInfo, texUnit, false);
+   } else {
+      setTexUnit(texUnit);
+      glBindTexture(GL_TEXTURE_2D, getTexName(in_rCacheInfo));
+      m_currentTexName[texUnit] = getTexName(in_rCacheInfo);
+
+      if (supportsPackedPixels() == false || (g_prefOGLUse32BitTex || g_prefOGLNoPackedTex))
+         refreshOGLTextureNormal16(in_pBitmap, true);
+      else
+         refreshOGLTexturePacked16(in_pBitmap, true);
+   }
+}
+#endif
+
 bool
 Surface::TextureCache::setTexture(GFXBitmap::CacheInfo& in_rCacheInfo, int in_texUnit)
 {
@@ -570,6 +690,44 @@ Surface::TextureCache::setTexture(GFXBitmap::CacheInfo& in_rCacheInfo, int in_te
 
    return true;
 }
+
+#if STARSIEGE_VERSION >= 1004
+//@1004 0x0064dda0
+bool
+Surface::TextureCache::setTexture16(GFXBitmap::CacheInfo& in_rCacheInfo, int in_texUnit)
+{
+   if (isFromCurrentRound(in_rCacheInfo) == false)
+      return false;
+
+   touchEntryIfNecessary(in_rCacheInfo);
+   if (m_currentTexName[in_texUnit] == (int)getTexName(in_rCacheInfo))
+      return true;
+
+   // Bind the texture
+   setTexUnit(in_texUnit);
+   glBindTexture(GL_TEXTURE_2D, getTexName(in_rCacheInfo));
+   m_currentTexName[in_texUnit] = getTexName(in_rCacheInfo);
+   OGL_ERROR_CHECK(__LINE__);
+
+   return true;
+}
+
+// 1.004: bind a texture the caller named itself
+//@1004 0x0064de30
+bool
+Surface::TextureCache::setTexture(const GLuint texName, int in_texUnit)
+{
+   if (m_currentTexName[in_texUnit] == texName)
+      return true;
+
+   setTexUnit(in_texUnit);
+   glBindTexture(GL_TEXTURE_2D, texName);
+   m_currentTexName[in_texUnit] = texName;
+   OGL_ERROR_CHECK(__LINE__);
+
+   return true;
+}
+#endif
 
 bool
 Surface::TextureCache::setLightmap(GFXBitmap::CacheInfo& in_rCacheInfo, int in_texUnit)
@@ -974,7 +1132,11 @@ Surface::TextureCache::dumpOGLTextureNormal(const GFXBitmap* in_pBitmap,
       if (g_prefOGLUse32BitTex)
          dstFmt = GL_RGB8;
       else
+#if STARSIEGE_VERSION >= 1004
+         dstFmt = GL_RGB;
+#else
          dstFmt = GL_RGB5;
+#endif
 
    // Download the miplevels, translating as we go...
    //
@@ -1021,6 +1183,69 @@ Surface::TextureCache::dumpOGLTextureNormal(const GFXBitmap* in_pBitmap,
       glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, in_clamp ? GL_CLAMP_TO_EDGE : GL_REPEAT);
    }
 }
+
+#if STARSIEGE_VERSION >= 1004
+// 1.004: a 16-bit (4444) bitmap expanded to 8 bits a channel, one level
+//@1004 0x0064ef14
+void
+Surface::TextureCache::dumpOGLTextureNormal16(const GFXBitmap* in_pBitmap,
+                                              const bool       in_clamp)
+{
+   g_texDownloadThisFrame++;
+   AssertFatal(in_pBitmap != NULL, "No bitmap to dump");
+   AssertFatal(m_pTranslationBuffer != NULL, "No translation buffer!");
+
+   // And dump.
+   GLenum srcFmt = GL_RGB;
+   GLenum dstFmt;
+   if (g_prefOGLAlwaysRGBA)
+      if (g_prefOGLUse32BitTex)
+         dstFmt = GL_RGBA8;
+      else
+         dstFmt = GL_RGBA4;
+   else
+      if (g_prefOGLUse32BitTex)
+         dstFmt = GL_RGB8;
+      else
+         dstFmt = GL_RGB5;
+
+   // Translate
+   int pixelMul = g_prefOGLAlwaysRGBA ? 4 : 3;
+
+   for (Int32 y = 0; y < in_pBitmap->getHeight(); y++) {
+      UInt8* pDest        = m_pTranslationBuffer + (y * in_pBitmap->getWidth() * pixelMul);
+      const UInt16* pSrc  = (const UInt16*)in_pBitmap->pMipBits[0] + (y * in_pBitmap->getWidth());
+
+      for (Int32 x = 0; x < in_pBitmap->getWidth(); x++) {
+         UInt16 color = pSrc[x];
+
+         *(pDest++) = (((color >> 4) & 0xf0) | 0x0f) & 0xff;
+         *(pDest++) = (((color >> 0) & 0xf0) | 0x0f) & 0xff;
+         *(pDest++) = (((color << 4) & 0xf0) | 0x0f) & 0xff;
+
+         if (g_prefOGLAlwaysRGBA == true)
+            *(pDest++) = 255;
+      }
+   }
+
+   glTexImage2D(GL_TEXTURE_2D,
+                0,
+                dstFmt,
+                in_pBitmap->getWidth(), in_pBitmap->getHeight(),
+                0,
+                srcFmt,
+                GL_UNSIGNED_BYTE,
+                m_pTranslationBuffer);
+
+   if (supportsEdgeClamp() == false) {
+      glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, in_clamp ? GL_CLAMP : GL_REPEAT);
+      glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, in_clamp ? GL_CLAMP : GL_REPEAT);
+   } else {
+      glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, in_clamp ? GL_CLAMP_TO_EDGE : GL_REPEAT);
+      glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, in_clamp ? GL_CLAMP_TO_EDGE : GL_REPEAT);
+   }
+}
+#endif
 
 void
 Surface::TextureCache::dumpOGLTextureNormalDyn(const GFXBitmap* in_pBitmap,
@@ -1119,7 +1344,11 @@ Surface::TextureCache::dumpOGLTextureAlpha(const GFXBitmap* in_pBitmap,
       // And dump.
       glTexImage2D(GL_TEXTURE_2D,
                    i,
+#if STARSIEGE_VERSION >= 1004
+                   (g_prefOGLUse32BitTex ? GL_RGBA8 : GL_RGBA),
+#else
                    (g_prefOGLUse32BitTex ? GL_RGBA8 : GL_RGBA4),
+#endif
                    padMipWidth, padMipHeight,
                    0,
                    GL_RGBA,
@@ -1178,7 +1407,11 @@ Surface::TextureCache::dumpOGLTextureTransparent(const GFXBitmap* in_pBitmap,
       // And dump.
       glTexImage2D(GL_TEXTURE_2D,
                    i,
+#if STARSIEGE_VERSION >= 1004
+                   (g_prefOGLUse32BitTex ? GL_RGBA8 : GL_RGBA),
+#else
                    (g_prefOGLUse32BitTex ? GL_RGBA8 : GL_RGBA4),
+#endif
                    padMipWidth, padMipHeight,
                    0,
                    GL_RGBA,
@@ -1306,6 +1539,55 @@ Surface::TextureCache::refreshOGLTextureNormal(const GFXBitmap* in_pBitmap,
       glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, in_clamp ? GL_CLAMP_TO_EDGE : GL_REPEAT);
    }
 }
+
+#if STARSIEGE_VERSION >= 1004
+//@1004 0x00650140
+void
+Surface::TextureCache::refreshOGLTextureNormal16(const GFXBitmap* in_pBitmap,
+                                                 const bool       in_clamp)
+{
+   g_texDownloadThisFrame++;
+   AssertFatal(in_pBitmap != NULL, "No bitmap to dump");
+   AssertFatal(m_pTranslationBuffer != NULL, "No translation buffer!");
+
+   GLenum srcFmt = (g_prefOGLAlwaysRGBA ? GL_RGBA : GL_RGB);
+
+   // Translate
+   int pixelMul = g_prefOGLAlwaysRGBA ? 4 : 3;
+
+   for (Int32 y = 0; y < in_pBitmap->getHeight(); y++) {
+      UInt8* pDest        = m_pTranslationBuffer + (y * in_pBitmap->getHeight() * pixelMul);
+      const UInt16* pSrc  = (const UInt16*)in_pBitmap->pMipBits[0] + (y * in_pBitmap->getWidth());
+
+      for (Int32 x = 0; x < in_pBitmap->getWidth(); x++) {
+         UInt16 color = pSrc[x];
+
+         *(pDest++) = (((color >> 4) & 0xf0) | 0x0f) & 0xff;
+         *(pDest++) = (((color >> 0) & 0xf0) | 0x0f) & 0xff;
+         *(pDest++) = (((color << 4) & 0xf0) | 0x0f) & 0xff;
+
+         if (g_prefOGLAlwaysRGBA == true)
+            *(pDest++) = 255;
+      }
+   }
+
+   glTexSubImage2D(GL_TEXTURE_2D,
+                   0,
+                   0, 0,
+                   in_pBitmap->getWidth(), in_pBitmap->getHeight(),
+                   srcFmt,
+                   GL_UNSIGNED_BYTE,
+                   m_pTranslationBuffer);
+
+   if (supportsEdgeClamp() == false) {
+      glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, in_clamp ? GL_CLAMP : GL_REPEAT);
+      glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, in_clamp ? GL_CLAMP : GL_REPEAT);
+   } else {
+      glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, in_clamp ? GL_CLAMP_TO_EDGE : GL_REPEAT);
+      glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, in_clamp ? GL_CLAMP_TO_EDGE : GL_REPEAT);
+   }
+}
+#endif
 
 void
 Surface::TextureCache::refreshOGLTextureAlpha(const GFXBitmap* in_pBitmap,
@@ -1480,12 +1762,15 @@ Surface::TextureCache::dumpOGLTexturePacked(const GFXBitmap* in_pBitmap,
                    GL_RGBA,
                    srcFmt,
                    m_pTranslationBuffer);
-      // Starsiege's dumpOGLTexturePacked does not accumulate this counter.  The original
+#if STARSIEGE_VERSION >= 1004
+      g_totalNumBytes += padMipWidth * padMipHeight * 2;
+#else
+      // Starsiege 1.003's dumpOGLTexturePacked does not accumulate this counter.  The original
       // bytes run straight from the loop body into the increment, where the rebuild had
       //     load the padMipWidth ; multiply by padMipHeight ; double ; add to the global
-      // first.  Same class of difference as the sendEvent(CreateSurface) line removed from
-      // OpenGL::Surface::create: a statement belonging to the reference tree's engine
-      // revision and not to Starsiege's.
+      // first.  Same class of difference as the sendEvent(CreateSurface) line in
+      // OpenGL::Surface::create: a statement 1.004 has and 1.003 does not.
+#endif
    }
 
    if (supportsEdgeClamp() == false) {
@@ -1496,6 +1781,45 @@ Surface::TextureCache::dumpOGLTexturePacked(const GFXBitmap* in_pBitmap,
       glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, in_clamp ? GL_CLAMP_TO_EDGE : GL_REPEAT);
    }
 }
+
+#if STARSIEGE_VERSION >= 1004
+// 1.004: a 16-bit bitmap's 4444 texels, alpha moved from the top nibble to the bottom
+//@1004 0x00650ebc
+void
+Surface::TextureCache::dumpOGLTexturePacked16(const GFXBitmap* in_pBitmap,
+                                              const bool       in_clamp)
+{
+   g_texDownloadThisFrame++;
+
+   memcpy(m_pTranslationBuffer, in_pBitmap->pMipBits[0],
+          in_pBitmap->getWidth() * in_pBitmap->getHeight() * 2);
+
+   UInt16* pTrans = (UInt16*)m_pTranslationBuffer;
+   for (UInt32 i = 0; i < in_pBitmap->getWidth() * in_pBitmap->getHeight(); i++) {
+      UInt16 color = *pTrans;
+      *(pTrans++) = (color << 4) | (color >> 12);
+   }
+
+   GLenum srcFmt = GL_UNSIGNED_SHORT_4_4_4_4;
+   GLenum dstFmt = GL_RGBA4;
+   glTexImage2D(GL_TEXTURE_2D,
+                0,
+                dstFmt,
+                in_pBitmap->getWidth(), in_pBitmap->getHeight(),
+                0,
+                GL_RGBA,
+                srcFmt,
+                m_pTranslationBuffer);
+
+   if (supportsEdgeClamp() == false) {
+      glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, in_clamp ? GL_CLAMP : GL_REPEAT);
+      glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, in_clamp ? GL_CLAMP : GL_REPEAT);
+   } else {
+      glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, in_clamp ? GL_CLAMP_TO_EDGE : GL_REPEAT);
+      glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, in_clamp ? GL_CLAMP_TO_EDGE : GL_REPEAT);
+   }
+}
+#endif
 
 void
 Surface::TextureCache::dumpOGLTexturePackedDyn(const GFXBitmap* in_pBitmap,
@@ -1581,7 +1905,12 @@ Surface::TextureCache::refreshOGLTexturePacked(const GFXBitmap* in_pBitmap,
       // Translate
       for (Int32 y = 0; y < mipHeight; y++) {
          UInt16* pDest     = (UInt16*)(m_pTranslationBuffer + (y * padMipWidth * pixelMul));
+#if STARSIEGE_VERSION >= 1004
+         // 1.004: each detail level from its own mip bits
+         const UInt8* pSrc = in_pBitmap->pMipBits[i] + (y * mipWidth);
+#else
          const UInt8* pSrc = in_pBitmap->pMipBits[0] + (y * mipWidth);
+#endif
 
          for (Int32 x = 0; x < mipWidth; x++) {
             *(pDest++) = pTable[pSrc[x]];
@@ -1605,6 +1934,41 @@ Surface::TextureCache::refreshOGLTexturePacked(const GFXBitmap* in_pBitmap,
       glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, in_clamp ? GL_CLAMP_TO_EDGE : GL_REPEAT);
    }
 }
+
+#if STARSIEGE_VERSION >= 1004
+//@1004 0x0065164c
+void
+Surface::TextureCache::refreshOGLTexturePacked16(const GFXBitmap* in_pBitmap,
+                                                 const bool       in_clamp)
+{
+   g_texDownloadThisFrame++;
+
+   memcpy(m_pTranslationBuffer, in_pBitmap->pMipBits[0],
+          in_pBitmap->getWidth() * in_pBitmap->getHeight() * 2);
+
+   UInt16* pTrans = (UInt16*)m_pTranslationBuffer;
+   for (UInt32 i = 0; i < in_pBitmap->getWidth() * in_pBitmap->getHeight(); i++) {
+      UInt16 color = *pTrans;
+      *(pTrans++) = (color << 4) | (color >> 12);
+   }
+
+   glTexSubImage2D(GL_TEXTURE_2D,
+                   0,
+                   0, 0,
+                   in_pBitmap->getWidth(), in_pBitmap->getHeight(),
+                   GL_RGBA,
+                   GL_UNSIGNED_SHORT_4_4_4_4,
+                   m_pTranslationBuffer);
+
+   if (supportsEdgeClamp() == false) {
+      glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, in_clamp ? GL_CLAMP : GL_REPEAT);
+      glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, in_clamp ? GL_CLAMP : GL_REPEAT);
+   } else {
+      glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, in_clamp ? GL_CLAMP_TO_EDGE : GL_REPEAT);
+      glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, in_clamp ? GL_CLAMP_TO_EDGE : GL_REPEAT);
+   }
+}
+#endif
 
 void
 Surface::TextureCache::dumpOGLLightmapPacked(GFXLightMap* io_pLM)

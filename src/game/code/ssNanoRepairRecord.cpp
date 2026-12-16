@@ -103,7 +103,7 @@ bool SSNanoRepairRecord::tryConsumeSubsystemCharge( ESDamage *damage, Vehicle *v
    return false;
 }
 
-VectorPtr<SSRepairTypeRow*>        gSsRepairRows;
+VectorPtr<RepairModDefinition*>        gSsRepairRows;
 
 //@WRITTEN 0x0041032c SSNanoRepairRecord::bindRepair
 void SSNanoRepairRecord::bindRepair( Int32 key, Damage::Component *entry, Reactor *state )
@@ -126,12 +126,12 @@ void SSNanoRepairRecord::bindRepair( Int32 key, Damage::Component *entry, Reacto
 
 // the twin of findOrCreateBatteryTypeRow with a 0xbc-byte row.
 //@WRITTEN 0x004103cc findOrCreateRepairTypeRow
-SSRepairTypeRow *findOrCreateRepairTypeRow( Int32 key )
+RepairModDefinition *findOrCreateRepairTypeRow( Int32 key )
 {
    for( int i = 0; i < gSsRepairRows.size(); i++ )
       if( key == gSsRepairRows[ i ]->id )
          return gSsRepairRows[ i ];
-   SSRepairTypeRow *row = new SSRepairTypeRow;
+   RepairModDefinition *row = new RepairModDefinition;
    gSsRepairRows.push_back( row );
    return row;
 }

@@ -166,7 +166,7 @@ def freshness(cfg, objs, out_dir=None):
     if not rep.get("exe") or "objects" not in rep:
         return False, "the last link wrote no PE" if not rep.get("exe") else "the last link predates its object record"
     have = rep["objects"]
-    p = os.path.join(cfg.root, ORDER)
+    p = cfg.order
     if os.path.exists(p) and rep.get("order") != file_sha1(p):
         return False, "link.order changed since the last link"
     changed = [k for k, path in objs.items() if k not in have or not os.path.exists(path) or file_sha1(path) != have[k]]
@@ -183,7 +183,7 @@ def order_objects(cfg):
     and its prebuilt objects under src/, and [(key, why)] of those left out.  The scan judges what the
     link links: without these, the original's code they give (stdlib.asm's __ftol and _stricmp, mipBlit's
     _MipBlt) is unclaimed, or claimed by a runtime member the link does not pull."""
-    p = os.path.join(cfg.root, ORDER)
+    p = cfg.order
     if not os.path.exists(p):
         return {}, []
     out, left, asm = {}, [], []
@@ -1110,7 +1110,7 @@ def cmd_link(cfg, a):
         rc_bad = {k: log for k, (p, log) in rc_built.items() if p is None}
         rc_warn = {k: log for k, (p, log) in rc_built.items() if p and log}
         t2 = time.time()
-        order_path = os.path.join(cfg.root, ORDER)
+        order_path = cfg.order
         if a.derive_order:
             print(derive(cfg, order_path, asm_objs))
         if not os.path.exists(order_path):

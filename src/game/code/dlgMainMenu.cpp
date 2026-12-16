@@ -13,6 +13,9 @@ bool setRedbookMusicMode( SimGui::Delegate *in_owner, SSRedbookMode in_mode );
 void startShellMusic();
 CDAudio *getRedbookDevice();
 void loadModule( const char *in_pName );
+#if STARSIEGE_VERSION >= 1004
+extern bool gDatScriptsLoading;   // ssDatPlugin.cpp
+#endif
 
 namespace SimGui
 {
@@ -63,6 +66,12 @@ DWORD MainMenuDelegate::onMessage( SimObject *sender, DWORD msg )
       case IDSTR_SINGLEPLAYER:
          if( ::setRedbookMusicMode( this, SSRedbookMode( 2 ) ) )
             selectMainMenuTab( IDMMT_SP );
+#if STARSIEGE_VERSION >= 1004
+         // 1.004 reloads the game data whenever single player is chosen
+         gDatScriptsLoading = true;
+         Console->evaluate( "exec(\"datLoad.cs\");", true, 0, 0 );
+         gDatScriptsLoading = false;
+#endif
          return msg;
       case IDSTR_LOAD_GAME:
          Console->setBoolVariable( "$Gui::LoadGame", true );

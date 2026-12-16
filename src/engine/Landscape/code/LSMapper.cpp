@@ -77,10 +77,11 @@ bool LSMapper::create( SimTerrain *pTerrain )
 
    // attempt to load default rules & textures, if these fail then the 
    // user is must specify rules through the plugin
-   
+#if STARSIEGE_VERSION < 1004   // 1.004 no longer loads the default rules and textures here; its text is a line longer (#line: the saveRules assert)
    setRules("rules.dat");
    setTextures("terrain.dml", "grid.dat");
-
+#line 83
+#endif
    return ( pLS != NULL );
 }   
 
@@ -1395,8 +1396,11 @@ Point2I& LSMapper::worldToGrid( Point2F& pt )
 //@WRITTEN 0x0060185c LSMapper::flushTextures
 void LSMapper::flushTextures()
 {
+#if STARSIEGE_VERSION < 1004   // 1.004 keeps the terrain types; both number alike again below (#line: the createGridFile assert)
    terrainTypeList.clear();
-   textureList.clear();   
+#endif
+#line 1399
+   textureList.clear();
    numBaseTypes = 0;
    numBaseTextures = 0;
    numPicks = 0;

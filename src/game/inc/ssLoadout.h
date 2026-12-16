@@ -28,7 +28,7 @@ enum LoadoutSlot                   // the depot's slot index (GuiCompList::m_slo
 enum TechBase { TechCybrid = 1, TechHuman = 2, TechAdvanced = 4, TechCommon = 7 };   // SSComponent::techMask, classMask
 enum MountSize { MountSmall = 0, MountMedium = 1, MountLarge = 2, MountXLarge = 3 };  // sizeClass / sizeCode
 
-enum ComponentTypeBit             // SSComponentTypeRow::typeBit; a slot's allowedComponentTypes ORs them
+enum ComponentTypeBit             // MountableDefinition::typeBit; a slot's allowedComponentTypes ORs them
 {
    CompTypeArmor = 0x1,
    CompTypeEngine = 0x4,
@@ -62,9 +62,18 @@ enum ComponentTypeBit             // SSComponentTypeRow::typeBit; a slot's allow
 // flatSum, ...) With comments claiming the original offsets, so a walk reading three fixed columns
 // of the pointer the registry handed it read the wrong columns (the live herc's tech level came out as
 // a float's bits, its mass as the chassis alone). The registry now hands out the real records' own addresses.
+class BitStream;
+class SimManager;
 struct SSComponent
 {
-   Int32  key;                     // what findRegistryEntryByKey matches on
+#if STARSIEGE_VERSION >= 1004
+   // The same row as MountableDefinition (ssSubsystemState.h), which 1.004 makes polymorphic: its
+   // virtual table and the byte the constructor clears come first, and every column moves 8.
+   virtual void pack( UInt32, BitStream * )   {}
+   virtual void unpack( UInt32, BitStream * ) {}
+   UInt8  defined;
+#endif
+   Int32  key;                    // what findRegistryEntryByKey matches on
    UInt32 typeBit;                 // ANDed with the slot's typeMask
    Int32  sizeCode;                // must be <= the slot's maxSize
    float  hitPoints;                  // Info2's Damage column (the entry's hit points)

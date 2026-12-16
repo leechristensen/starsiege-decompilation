@@ -238,18 +238,18 @@ void SSSubsystemRateRecord::bindEngineEntry( Int32 key, const Damage::Component 
 
 // The engine registry belongs to this unit: its static initialiser follows the find-or-create below, while the
 // reactor and battery registries are initialised in ssSubsystemState.cpp's unit.
-VectorPtr<SSEngineType *>     gSsEngineRegistry;
+VectorPtr<EngineDefinition *>     gSsEngineRegistry;
 
 // newEngine's find-or-create (DatPlugin arm): the twin of the reactor's, with a 0xc0-byte row, over the
 // engine registry.
 //@WRITTEN 0x00410fb0 engineFindOrCreate
-SSEngineType *engineFindOrCreate( Int32 key )
+EngineDefinition *engineFindOrCreate( Int32 key )
 {
    for( int i = 0; i < gSsEngineRegistry.size(); i++ )
       if( key == gSsEngineRegistry[ i ]->id )
          return gSsEngineRegistry[ i ];
 
-   SSEngineType *row = new SSEngineType;
+   EngineDefinition *row = new EngineDefinition;
    gSsEngineRegistry.push_back( row );
    return row;
 }

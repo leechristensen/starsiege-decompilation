@@ -29,6 +29,10 @@
 #include "ts_material.h"
 #include "g_surfac.h"
 #include "gOGLSfc.h"
+#if STARSIEGE_VERSION >= 1004
+#include "terrData.h"
+extern TerrainFile *createFileFromGridFile(GridFile *gf);
+#endif
 #include "simSky.h"
 #include "simCanvas.h"
 #include <ssDetailPreferences.h>
@@ -124,6 +128,10 @@ SimTerrain::SimTerrain()
    sky = NULL;
    terrainCrc = 0xffffffff;
    collisionImage.gridFile = NULL;
+#if STARSIEGE_VERSION >= 1004
+   renderImage.terrainFile = NULL;
+   renderImage.myTerrain = this;
+#endif
 
 	setContext(EulerF(.0f,.0f,.0f),Point3F(0.0f,0.0f,0.0f));
 	updateBoundingBox();
@@ -143,16 +151,24 @@ SimTerrain::SimTerrain()
    applyUserPrefs();
    suspendRender = false;
    interiorMask = SimInteriorObjectType;
+#if STARSIEGE_VERSION >= 1004
+
+   renderImage.terrainFile = NULL;
+#endif
 
    netFlags.set(SimNetObject::ScopeAlways);
    netFlags.set(SimNetObject::Ghostable);
 }
 
 // Runs only the member and base destructors (lightList, collisionImage, the RenderImage's resource and
-// GridRender, SimContainer).
+// GridRender, SimContainer).  1.004 first deletes the terrain file and clears the pointer.
 //@WRITTEN 0x0057ab14 SimTerrain::~SimTerrain
 SimTerrain::~SimTerrain()
 {
+#if STARSIEGE_VERSION >= 1004
+   delete renderImage.terrainFile;
+   renderImage.terrainFile = NULL;
+#endif
 }
 
 //@WRITTEN 0x0057ab90 SimTerrain::getScopeVisibleDist
@@ -180,6 +196,12 @@ bool SimTerrain::create( const char *terrName, int GFsize, int GFgroundScale, in
    rm->add(ResourceType::typeof(terrName), terrName, gf);
    gf->setResourceManager(rm);
    renderImage.gridFile = rm->load(terrName);
+
+#if STARSIEGE_VERSION >= 1004
+   // 1.004 drops the terrain file here and makes none (Tribes makes one from the grid file).
+   delete renderImage.terrainFile;
+   renderImage.terrainFile = NULL;
+#endif
 
    createGridBlocks( GBsize, GBlightScale );
 
@@ -289,6 +311,14 @@ bool SimTerrain::load(const char *filename)
 
       loadMaterials();  // may or may not load materials, check bool(materialList);
 
+#if STARSIEGE_VERSION >= 1004
+      // 1.004: a ghost drops its terrain file and makes none (Tribes makes one from the grid file).
+      if(isGhost())
+      {
+         delete renderImage.terrainFile;
+         renderImage.terrainFile = NULL;
+      }
+#endif
 	  	renderImage.gridRender.setHeightRange(renderImage.gridFile->getHeightRange());
 		renderImage.gridRender.setScale(renderImage.gridFile->getScale());
 		setContext(context.rot,context.pos);
@@ -350,8 +380,13 @@ bool SimTerrain::save(const char *volumeName)
    else
       Console->setBoolVariable( "$TED::terrainNameChange", false );
    
+#if STARSIEGE_VERSION >= 1004
+   // 1.004 returns the save's result without the local (no store to EBX before the destructors).
+   return( getGridFile()->save( volumeName ) );
+#else
    bool saved = getGridFile()->save( volumeName );
    return( saved );
+#endif
 }
 
 //----------------------------------------------------------------------------
@@ -447,9 +482,12 @@ void SimTerrain::applyUserPrefs()
    // The three scenery-detail outputs are these pref statics: the detail interpolation set drives them
    // (ssCpuPreferences.cpp), and applyUserPrefs reads them back.
    visibility.visibleDist = min(maxVisibility.visibleDist, PrefVisibleDistance);
+#if STARSIEGE_VERSION < 1004
+   // 1.004 drops the OpenGL cap (no canvas or dynamic_cast in its applyUserPrefs).
    SimCanvas *canvas = SimCanvas::canvasList.size() ? SimCanvas::canvasList[0] : NULL;
    if (canvas && dynamic_cast<OpenGL::Surface*>(canvas->getSurface()))
       visibility.visibleDist = min(visibility.visibleDist, PrefOpenGLVisibleDistanceCap);
+#endif
    visibility.hazeDist    = maxVisibility.hazeDist*hazeFactor;
    visibility.hazeVerticalMin = maxVisibility.hazeVerticalMin;
    visibility.hazeVerticalMax = maxVisibility.hazeVerticalMax;
@@ -560,14 +598,55 @@ bool SimTerrain::processEvent(const SimEvent* event)
 	{
 		onEvent(SimActionEvent);
       onEvent(SimMessageEvent);
+#if STARSIEGE_VERSION >= 1004
+      onEvent(SimRegisterTextureEvent);
+#endif
 	}
 	// SimContainer base wants delete notifys.
 	return Parent::processEvent(event);
 }
 
+#if STARSIEGE_VERSION >= 1004
+// 1.004 adds it: processEvent's third case (SimRegisterTextureEventType) calls it, and its body follows
+// processEvent at 0x0057f044.
+//@1004 0x0057f044
+bool
+SimTerrain::onSimRegisterTextureEvent(const SimRegisterTextureEvent *event)
+{
+   GridFile* grdFile = getGridFile();
+   if (grdFile == NULL)
+      return true;
+
+   GFXSurface* pSurface = const_cast<GFXSurface*>(event->pSurface);
+   if (dynamic_cast<OpenGL::Surface*>(pSurface) == NULL)
+      return true;
+
+   TSMaterialList* pMaterialList = grdFile->getMaterialList();
+   AssertFatal(pMaterialList != NULL, "No Material list?");
+
+   for (int i = 0; i < pMaterialList->getMaterialsCount(); i++) {
+      TS::Material& rMaterial = (*pMaterialList)[i];
+      if ((rMaterial.fParams.fFlags & TS::Material::MatFlags) == TS::Material::MatTexture) {
+         const GFXBitmap* pBitmap = rMaterial.getTextureMap();
+         if (pBitmap == NULL)
+            continue;
+
+         pSurface->setTextureMap(pBitmap);
+
+         pSurface->lock();
+         pSurface->drawBitmap2d(pBitmap, &Point2I(0, 0));
+         pSurface->unlock();
+         pSurface->flip();
+      }
+   }
+
+   return true;
+}
+#endif
+
 //@WRITTEN 0x0057be24 SimTerrain::onSimMessageEvent
-// Original handles only BuildLightMapMessage and SaveTerrainMessage; RefreshClientMessage (posted by onAdd)
-// falls to the default.  The 1.11 re-post-every-30s case is not in this build.
+// 1.003 handles only BuildLightMapMessage and SaveTerrainMessage; RefreshClientMessage (posted by onAdd)
+// falls to the default.  1.004 adds the break after the save and Tribes' re-post-every-30s case.
 bool SimTerrain::onSimMessageEvent(const SimMessageEvent *event)
 {
    switch (event->message) {
@@ -590,8 +669,20 @@ bool SimTerrain::onSimMessageEvent(const SimMessageEvent *event)
             getGridFile()->markLoadedBlocksAsDirty();
             save( tedVol.fileName() );
          }
-         // Original has no break here: the case falls into the default (returns false).
+#if STARSIEGE_VERSION >= 1004
+			break;
       }
+		case RefreshClientMessage: {
+			// Refresh client visiblity to make sure they aren't cheating.
+	      setMaskBits(VisibilityMask);
+			SimMessageEvent::post(this,manager->getCurrentTime() + 30.0f,
+				RefreshClientMessage);
+			break;
+		}
+#else
+         // 1.003 has no break here: the case falls into the default (returns false).
+      }
+#endif
       default:
          return false;
    }
@@ -613,22 +704,32 @@ bool SimTerrain::onAdd()
             Net::setLastError(avar("Could not verify Terrain: %s", tedFile));
             return(false);
          }
-         // DIAG (temporary instrument): the ghost compares against 0xffffffff.  createGhost sets
-         // updateMask=0xFFFFFFFF (netGhostManager.cpp:830) and packUpdate writes terrainCrc under
-         // CrcMask, so the field SHOULD ship with the first update -- which leaves the possibility
-         // that the SERVER's own value is 0xffffffff, i.e. its calcCrc never produced one.  Print it
-         // at the moment it is computed.
          setMaskBits(CrcMask);
       }
       else // ghost
       {
          // check the validity of this file
          UInt32 ghostCrc;
+#if STARSIEGE_VERSION >= 1004
+         // 1.004 tells the two failures apart, with Tribes' messages.
+         if( !calcCrc(tedFile, ghostCrc))
+         {
+            Net::setLastError(avar("You don't have the custom map the server is running.  Check the Server Info for a possible download site.  Missing map file: %s.", tedFile));
+            return(false);
+         }
+
+         if((ghostCrc != terrainCrc))
+         {
+            Net::setLastError(avar("The server has a different version of the map.  Check the Server Info for a possible download site.  Incorrect map file: %s.", tedFile));
+            return(false);
+         }
+#else
          if( !calcCrc(tedFile, ghostCrc) || ghostCrc != terrainCrc )
          {
             Net::setLastError(avar("Could not verify Terrain: %s", tedFile));
             return(false);
          }
+#endif
       }
       load(tedFile);
    }
@@ -640,12 +741,24 @@ bool SimTerrain::onAdd()
 	root->addObject(this);
    manager->assignId( this, SimTerrainId );
 
+#if STARSIEGE_VERSION >= 1004
+	// Start refresh messages on the server
+	if (!isGhost())
+		SimMessageEvent::post(this,manager->getCurrentTime() + 15.0f,
+			RefreshClientMessage);
+   else
+      OpenGL::Surface::registerInterestFunction(surfaceEventCallback, (unsigned long)this);
+#endif
 	return true;
 }
 
 //@ 0x0057bfec
 void SimTerrain::onRemove()
 {
+#if STARSIEGE_VERSION >= 1004
+   if (isGhost())
+      OpenGL::Surface::unregisterInterestFunction(surfaceEventCallback, (unsigned long)this);
+#endif
    if (!manager->isServer())
    {
       gSSTerrainVisibleDistance = -1.0f;
@@ -1018,6 +1131,9 @@ void SimTerrain::buildLightMap()
 
 		sceneLights->unlock();
    }
+#if STARSIEGE_VERSION >= 1004
+   updateTerrainFileLightMaps();
+#endif
 
    Console->evaluate("flushTextureCache();", false);
 }
@@ -1247,11 +1363,76 @@ void SimTerrain::buildAllLightMaps( LightingOptions * options )
             elm.block->setHiresLightMap(mapData[j]);
             
             // set the flag back
-            lightingOptions.mFlags.set(LightingOptions::AllowHires);   
+            lightingOptions.mFlags.set(LightingOptions::AllowHires);
          }
       }
    }
+#if STARSIEGE_VERSION >= 1004
+   updateTerrainFileLightMaps();
+#endif
 }
+
+#if STARSIEGE_VERSION >= 1004
+//----------------------------------------------------------------------------
+// 1.004: throws the terrain file away and builds it again from the grid file, for the terrain that
+// renders (found as updateTerrainFileLightMaps finds it).  Nothing in the image calls it; the name
+// is ours.
+
+//@1004 0x00581264
+void SimTerrain::rebuildTerrainFile()
+{
+   SimTerrain *terrain = this;
+   if (manager->getId() == ServerManagerId)
+   {
+      terrain = NULL;
+      SimManager *clientManager = SimGame::get()->getManager(SimGame::CLIENT);
+      for (SimSetIterator itr(clientManager); *itr; ++itr)
+         if ((terrain = dynamic_cast<SimTerrain *>(*itr)) != NULL)
+            break;
+      if (!terrain)
+         return;
+   }
+
+   delete terrain->renderImage.terrainFile;
+   terrain->renderImage.terrainFile = createFileFromGridFile(terrain->renderImage.gridFile);
+}
+
+//----------------------------------------------------------------------------
+// 1.004: copies each grid block's light map into the terrain file.  On the server's manager the
+// terrain that renders is the client's, so that one is found first.
+
+//@1004 0x0058135c
+void SimTerrain::updateTerrainFileLightMaps()
+{
+   SimTerrain *terrain = this;
+   if (manager->getId() == ServerManagerId)
+   {
+      terrain = NULL;
+      SimManager *clientManager = SimGame::get()->getManager(SimGame::CLIENT);
+      for (SimSetIterator itr(clientManager); *itr; ++itr)
+         if ((terrain = dynamic_cast<SimTerrain *>(*itr)) != NULL)
+            break;
+      if (!terrain)
+         return;
+   }
+
+   if (terrain->renderImage.terrainFile && bool(terrain->renderImage.gridFile))
+   {
+      GridFile &gridFile = *terrain->renderImage.gridFile;
+      GridBlockList *bList = gridFile.getBlockList();
+      for (GridBlockList::iterator itr = bList->begin(); itr != bList->end(); itr++)
+      {
+         GridBlockListElem &elm = **itr;
+         if (!bool(elm.block))
+            bList->findBlock(elm.blockId);
+         Point2I pos;
+         if (!gridFile.getBlockOrigin(elm.block->getId(), pos))
+            return;
+         terrain->renderImage.terrainFile->setLightmap(pos, elm.block->getSize().x, elm.block->getLightMap());
+      }
+   }
+}
+#endif
 
 //----------------------------------------------------------------------------
 
@@ -2138,7 +2319,13 @@ SimTerrain::write(StreamIO &s,int version,int b)
 
 //----------------------------------------------------------------------------
 
-// GridRender only (no OpenGL TerrainFile path, no diagnostics).  The camera push/pop are the TS::Camera inlines.
+#if STARSIEGE_VERSION >= 1004
+// 1.004: the byte 1 after the module's other statics, read by render.
+bool gRenderSimTerrain = true;
+#endif
+
+// 1.003: GridRender only (no OpenGL TerrainFile path, no diagnostics).  The camera push/pop are the TS::Camera
+// inlines.
 //@WRITTEN 0x00580434 RenderImage::render
 void SimTerrain::RenderImage::render( TSRenderContext &rc )
 {
@@ -2150,6 +2337,19 @@ void SimTerrain::RenderImage::render( TSRenderContext &rc )
       float screenSize = gridRender.getScreenSize();
       if(camera->getCameraType() == TS::OrthographicCameraType)
          gridRender.setScreenSize(0.01f);
+#if STARSIEGE_VERSION >= 1004
+      // 1.004 renders through the terrain file on an OpenGL surface (no test of the file or of
+      // gRenderSimTerrain, which Tribes has here).
+      else if(dynamic_cast<OpenGL::Surface*>(rc.getSurface()))
+      {
+	      terrainFile->setVisibleDistance(myTerrain->getVisibleDistance());
+         terrainFile->setHazeDistance(myTerrain->getHazeDistance());
+         terrainFile->setScreenSize(gridRender.getScreenSize());
+         terrainFile->render(rc);
+         camera->popTransform();
+         return;
+   	}
+#endif
       gridRender.setHeightRange(gridFile->getHeightRange());
 		gridRender.setScale(gridFile->getScale());
    	gridRender.setContext(rc);
@@ -2161,3 +2361,17 @@ void SimTerrain::RenderImage::render( TSRenderContext &rc )
    	camera->popTransform();
    }
 }
+
+#if STARSIEGE_VERSION >= 1004
+//@1004 0x00583cfc
+void SimTerrain::surfaceEventCallback(const OpenGL::Surface::Event event, OpenGL::Surface *, const unsigned long data)
+{
+   SimTerrain *terrain = (SimTerrain *) data;
+   if (event == OpenGL::Surface::CreateSurface)
+   {
+      if (bool(terrain->renderImage.gridFile) && terrain->renderImage.gridFile->getMaterialList() != NULL &&
+          terrain->renderImage.terrainFile == NULL)
+         terrain->renderImage.terrainFile = createFileFromGridFile(terrain->renderImage.gridFile);
+   }
+}
+#endif

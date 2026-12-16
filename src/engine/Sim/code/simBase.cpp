@@ -118,7 +118,7 @@ int _USERENTRY compare(const SimEvent *a,const SimEvent *b)
 }
 
 // Inside the queue lock, every queued event is rebased onto the new clock (time - currentTime + ctime)
-// before currentTime is set.  Tribes 1.11 only set currentTime.
+// before currentTime is set.  Tribes only sets currentTime.
 //@WRITTEN 0x0058d6c0 SimEventQueue::setCurrentTime
 void SimEventQueue::setCurrentTime(SimTime ctime)
 {
@@ -816,7 +816,7 @@ void SimSet::onDeleteNotify(SimObject *object)
 
 // A member that fails to register is reported with typeid(**ptr).name() (the RTTI name, null-checked vptr)
 // and handed to SimManager::deleteObject INSIDE the loop; deleteObject only queues it on the manager's
-// delete list, so the list is not rearranged.  Tribes 1.11 collected a deletion list and printed
+// delete list, so the list is not rearranged.  Tribes collects a deletion list and prints
 // getClassName().
 //@WRITTEN 0x0058e70c SimSet::onAdd
 bool SimSet::onAdd()
@@ -1388,7 +1388,7 @@ void SimManager::deleteObject(SimObject* obj)
 	// SimManager::deleteObject DEFERS: it sets the deleted flag, removes the object from the group and id
 	// dictionaries and pushes it on the delete list.  No unregister, no delete here: the object is
 	// unregistered and destroyed by clearDeleteList, which advanceToTime runs after each dispatched event (and
-	// when none ran).  Tribes 1.11 commented the pushBack out and deleted at once, which freed IntroDelegate
+	// when none ran).  Tribes has the pushBack commented out and deletes at once, which freed IntroDelegate
 	// inside its own onKeyDown before Responder::onKeyDown ran on it.
 	deleteList.pushBack(obj);
 }

@@ -43,7 +43,7 @@ game/code/ssFlyerMovement.cpp                            # 0x0043c42c
 game/code/flyerMotion.cpp                                # 0x00441744
 game/code/turret.cpp                                     # 0x00443d54
 game/code/MDFmem.cpp                                     # 0x00449190
-game/code/projectile.cpp                        # 0x00449990
+game/code/projectile.cpp                                 # 0x00449990
 game/code/ssSmokePuff.cpp                                # 0x004505cc
 game/code/ssDamageState.cpp                              # 0x00450ca4
 game/code/ssShapeObject.cpp                              # 0x0045110c
@@ -51,7 +51,7 @@ game/code/staticInterior.cpp                             # 0x00458a60
 game/code/oneShotScoper.cpp                              # 0x00459aa8
 game/code/ssActionCoordinator.cpp                        # 0x0045a368
 game/code/ssDustPool.cpp                                 # 0x0045cdd0
-game/code/ESCSDelegate.cpp                        # 0x0045dab4
+game/code/ESCSDelegate.cpp                               # 0x0045dab4
 game/code/ssCpuPreferences.cpp                           # 0x00462164
 game/code/ssSplineUpdateEvent.cpp                        # 0x00462a7c
 game/code/ssInitializeServer.cpp                         # 0x00462cdc
@@ -60,7 +60,6 @@ game/code/ssVehicleParts.cpp                             # 0x004669f0
 game/code/ssVehicleModule.cpp                            # 0x004684b0
 game/code/ssSensorAiModule.cpp                           # 0x0047c5a4
 game/code/ssVehicleNet.cpp                               # 0x0048071c
-game/code/ssVehiclePersist.cpp                           # 0x0048298c
 game/code/ssVehicleRenderImage.cpp                       # 0x0048344c
 game/code/ssAreaDetach.cpp                               # 0x00484a14
 game/code/ssOnAddInit.cpp                                # 0x00484ff0
@@ -76,7 +75,7 @@ game/code/ssVehiclePack.cpp                              # 0x00495440
 game/code/ssVehicleGhost.cpp                             # 0x00495600
 game/code/ssWeaponArray.cpp                              # 0x004958e8
 game/code/ssWeapon.cpp                                   # 0x00498e80
-game/code/ssHercInit.cpp                       # 0x0049c0a8
+game/code/ssHercInit.cpp                                 # 0x0049c0a8
 game/code/ssMissionLoco.cpp                              # 0x0049db8c
 game/code/ssAnimSelect.cpp                               # 0x004a068c
 game/code/ssAnimMovementModes.cpp                        # 0x004a2158
@@ -743,6 +742,7 @@ engine/Core/code/CORE.CPP                                # no address
 engine/DNet/code/servcmd.cpp                             # no address
 engine/Dgfx/code/ddrawerr.cpp                            # no address
 engine/Dgfx/code/g_sub.cpp                               # no address
+engine/Interior/code/itrlightmapmanager.cpp              # no address
 engine/Ml/Code/template.cpp                              # no address
 engine/Sim/code/genericActions.cpp                       # no address
 engine/Sim/code/netTemplates.cpp                         # no address
@@ -750,6 +750,9 @@ engine/Sim/code/pch.cpp                                  # no address
 engine/Sim/code/simTemplates.cpp                         # no address
 engine/SimObjects/Code/simObjectTemplates.cpp            # no address
 engine/Terrain/Code/grdTemplate.cpp                      # no address
+engine/Terrain2/code/gridToTerr.cpp                      # no address
+engine/Terrain2/code/terrData.cpp                        # no address
+engine/Terrain2/code/terrRender.cpp                      # no address
 engine/Window/Code/gwControlProxy.cpp                    # no address
 engine/Window/Code/gwEditProxy.cpp                       # no address
 engine/Window/Code/gwLog.cpp                             # no address

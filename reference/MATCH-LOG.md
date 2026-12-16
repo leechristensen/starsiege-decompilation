@@ -109,7 +109,7 @@ definition over that merge.
 
 ## 1. `registerOrReplaceEntry` 0x0041a52c (src/game/code/ssMountableTypes.cpp, 119 bytes, was DIFF)
 
-2026-12-09 11:32, merge f82c63ca2.
+2026-12-09 11:32, merge 20cfce6ae.
 - The last five functions by the maintainer's ruling: the linked file is identical
 
 ```diff
@@ -215,7 +215,7 @@ definition over that merge.
 
 ## 2. `ssProjectilePointVisibleToLocalView` 0x0044d9ac (src/game/code/ssShippedProjectile.cpp, 284 bytes, was DIFF)
 
-2026-12-09 11:32, merge f82c63ca2.
+2026-12-09 11:32, merge 20cfce6ae.
 - The last five functions by the maintainer's ruling: the linked file is identical
 
 ```diff
@@ -339,12 +339,12 @@ definition over that merge.
 -// `return true` arm) MATCH 98/98; at 2, 2.5 and 3: 79/98 (ownerId EBP, point EDI: a tie at 3 goes to point, made first); at 4 and
 -// more: 74 (ownerId, made before detail and viewPos, wins their tie at 4 and enters the first three).  So the original's EDI
 -// entry weighs strictly more than 3 and less than 4, or exactly 4 and is MADE AFTER viewPos: an unnamed optimizer temporary
-... (133 more lines: git diff -W a7f671d0e f82c63ca2 -- src/game/code/ssShippedProjectile.cpp)
+... (133 more lines: git diff -W 0c0710d9f 20cfce6ae -- src/game/code/ssShippedProjectile.cpp)
 ```
 
 ## 3. `SimGui::SPMainDelegate::onNewContentControl` 0x005428dc (src/game/code/ssSPMainDelegate.cpp, 1427 bytes, was DIFF)
 
-2026-12-09 11:32, merge f82c63ca2.
+2026-12-09 11:32, merge 20cfce6ae.
 - The last five functions by the maintainer's ruling: the linked file is identical
 
 ```diff
@@ -468,12 +468,12 @@ definition over that merge.
 -// the top for both lookups (`alloc --cut`: one entry fewer; button and squadLogo were both EAX).  Left: the frame, 148 against
 -// 156 bytes: the original has 8 bytes no instruction touches between `oldGui` and `human`.  DIAGNOSTIC, each MATCH, none
 -// committed (the owner rules on unused declarations): `Point2I extent;` after `button`, or before it, or `Control *a, *b;`,
-... (119 more lines: git diff -W a7f671d0e f82c63ca2 -- src/game/code/ssSPMainDelegate.cpp)
+... (119 more lines: git diff -W 0c0710d9f 20cfce6ae -- src/game/code/ssSPMainDelegate.cpp)
 ```
 
 ## 4. `SimGui::MapViewDelegate::onNewContentControl` 0x00549bf0 (src/game/code/ssMapViewDelegate.cpp, 115 bytes, was DIFF)
 
-2026-12-09 11:32, merge f82c63ca2.
+2026-12-09 11:32, merge 20cfce6ae.
 - The last five functions by the maintainer's ruling: the linked file is identical
 
 ```diff
@@ -546,7 +546,7 @@ definition over that merge.
 
 ## 5. `SimGui::InputConfigDelegate::onNewContentControl` 0x0054c7fc (src/game/code/ssInputConfigDelegate.cpp, 52 bytes, was DIFF)
 
-2026-12-09 11:32, merge f82c63ca2.
+2026-12-09 11:32, merge 20cfce6ae.
 - The last five functions by the maintainer's ruling: the linked file is identical
 
 ```diff
@@ -604,7 +604,7 @@ definition over that merge.
 
 ## 6. `Vehicle::buildDamageRegionNodeTables` 0x00469ee4 (src/game/code/ssVehicleModule.cpp, 1236 bytes, was DIFF)
 
-2026-12-09 03:37, merge 0686d9f56.
+2026-12-09 03:37, merge 8abacba77.
 - Vehicle::buildDamageRegionNodeTables matches: if/else break in the region loop, next initialised in the link loop
 
 ```diff
@@ -728,12 +728,12 @@ definition over that merge.
 -// link loop reading `vehicleDefinition->auxiliaryNodeIndices` in place (the first getNode parameter and a temporary came back
 -// inside the 31-entry cut).  Left, proved by forcing it in the compiler: `ids` and the inner counter are refused registers by
 -// STATEMENT DEMAND (reference/BCC32-ALLOCATOR.md, "The demand": a Sethi-Ullman count per statement, a call 3 + its arguments):
-... (147 more lines: git diff -W 376a7c9d0 0686d9f56 -- src/game/code/ssVehicleModule.cpp)
+... (147 more lines: git diff -W fa47162ed 8abacba77 -- src/game/code/ssVehicleModule.cpp)
 ```
 
 ## 7. `SimGui::HudMtrRadar` 0x00516be4 (src/engine/SimGui/code/ssHudMtrRadar.cpp, 1188 bytes, was DIFF)
 
-2026-12-09 03:37, merge 0686d9f56.
+2026-12-09 03:37, merge 8abacba77.
 - HudMtrRadar::HudMtrRadar matches: chordSquared's difference as one expression into t
 
 ```diff
@@ -825,7 +825,7 @@ definition over that merge.
 
 ## 8. `ESCSDelegate::unusedStub1` 0x00461a34 (src/game/code/ssShippedCSDelegate.cpp, 3 bytes, was absent)
 
-2026-12-08 23:56, merge 32810776a.
+2026-12-08 23:56, merge 611bd44e7.
 - ESCSDelegate: the three unreferenced stubs after activateTransport
 
 ```diff
@@ -871,7 +871,7 @@ definition over that merge.
 
 ## 9. `ESCSDelegate::unusedStub2` 0x00461a38 (src/game/code/ssShippedCSDelegate.cpp, 3 bytes, was absent)
 
-2026-12-08 23:56, merge 32810776a.
+2026-12-08 23:56, merge 611bd44e7.
 - ESCSDelegate: the three unreferenced stubs after activateTransport
 
 ```diff
@@ -917,7 +917,7 @@ definition over that merge.
 
 ## 10. `ESCSDelegate::unusedStub3` 0x00461a3c (src/game/code/ssShippedCSDelegate.cpp, 3 bytes, was absent)
 
-2026-12-08 23:56, merge 32810776a.
+2026-12-08 23:56, merge 611bd44e7.
 - ESCSDelegate: the three unreferenced stubs after activateTransport
 
 ```diff
@@ -963,7 +963,7 @@ definition over that merge.
 
 ## 11. `SimGui::SPMainDelegate::loadVehicleDefWithInventory` 0x005426f0 (src/game/code/ssSPMainDelegate.cpp, 492 bytes, was DIFF)
 
-2026-12-08 23:53, merge 3ed2ed9ba.
+2026-12-08 23:53, merge 0fac66fe2.
 - loadVehicleDefWithInventory matches (recycled loop temporaries); damage node links through next
 
 ```diff
@@ -1087,12 +1087,12 @@ definition over that merge.
           continue;
        Vehicle *vehicle = static_cast<Vehicle *>( loadPersistentFromMemory( snapshot.length, snapshot.data ) );
        counted.m_chassisQuota[ vehicle->definitionId ]++;
-... (108 more lines: git diff -W 5d0d4782a 3ed2ed9ba -- src/game/code/ssSPMainDelegate.cpp)
+... (108 more lines: git diff -W 1478c3735 0fac66fe2 -- src/game/code/ssSPMainDelegate.cpp)
 ```
 
 ## 12. `SimGui::HostDelegate::loadTeamDisableSettings` 0x0053568c (src/game/code/ssHostDelegate.cpp, 780 bytes, was DIFF)
 
-2026-12-08 22:37, merge 5d0d4782a.
+2026-12-08 22:37, merge 1478c3735.
 - HostDelegate::loadTeamDisableSettings: MATCH, one ActiveCtrl pointer for the four fields
 
 ```diff
@@ -1216,12 +1216,12 @@ definition over that merge.
           {
              button->active = teamGame;
              if( !teamGame )
-... (46 more lines: git diff -W d1f79dc9a 5d0d4782a -- src/game/code/ssHostDelegate.cpp)
+... (46 more lines: git diff -W e32b36b8b 1478c3735 -- src/game/code/ssHostDelegate.cpp)
 ```
 
 ## 13. `SSAiTaskOwner::computeBearingToTarget` 0x0042bb08 (src/game/code/aiManeuverFiring.cpp, 276 bytes, was DIFF)
 
-2026-12-08 21:52, merge d1f79dc9a.
+2026-12-08 21:52, merge e32b36b8b.
 - SSAiTaskOwner::computeBearingToTarget: MATCH, the owner read through the task twice, engine inlines
 
 ```diff
@@ -1345,12 +1345,12 @@ definition over that merge.
            ? 1.0f
            : ( ( c <= -1.0f ) ? -1.0f : c );                           // 0x0042bbc3 .. 0x0042bbf2
  
-... (188 more lines: git diff -W 5554b5381 d1f79dc9a -- src/game/code/aiManeuverFiring.cpp)
+... (188 more lines: git diff -W 95ac9713c e32b36b8b -- src/game/code/aiManeuverFiring.cpp)
 ```
 
 ## 14. `updateVehicleStatValue` 0x00479cec (src/game/code/ssVehicleModule.cpp, 456 bytes, was DIFF)
 
-2026-12-08 21:52, merge d1f79dc9a.
+2026-12-08 21:52, merge e32b36b8b.
 - Merge: the four stat-cap functions and computeBearingToTarget match
 
 ```diff
@@ -1395,7 +1395,7 @@ definition over that merge.
  //
  // It is tested BEFORE fnResolve, so a client does not even rebuild its name table here.
  //
- // WHAT THE 1.11 ENGINE HAS AND THE SHIPPED CODE DOES NOT: SimTrigger::callScript tests
+ // WHAT TRIBES' ENGINE HAS AND THE SHIPPED CODE DOES NOT: SimTrigger::callScript tests
  // `netFlags.test(SimNetObject::Ghostable)` between the server guard and fnResolve and returns NULL
  // for a ghost.  There is no such test in the 109 bytes.  Noted so the reference is not copied in.
  //
@@ -1474,12 +1474,12 @@ definition over that merge.
 -      have = SS_STAT_ROUND1( vehicle->techLevel );                           // 0x00479d0e..0x00479d33
 -      if( SS_STAT_ROUND1( capTech ) < have )                                 // 0x00479d36..0x00479d5e
 +      if( SS_STAT_ROUND1( vehicle->techLevel ) > SS_STAT_ROUND1( capTech ) ) // 0x00479d0e..0x00479d5e
-... (182 more lines: git diff -W 5554b5381 d1f79dc9a -- src/game/code/ssVehicleModule.cpp)
+... (182 more lines: git diff -W 95ac9713c e32b36b8b -- src/game/code/ssVehicleModule.cpp)
 ```
 
 ## 15. `ssVehicleStatsFitCaps` 0x00479eb4 (src/game/code/ssVehicleModule.cpp, 260 bytes, was DIFF)
 
-2026-12-08 21:52, merge d1f79dc9a.
+2026-12-08 21:52, merge e32b36b8b.
 - Merge: the four stat-cap functions and computeBearingToTarget match
 
 ```diff
@@ -1524,7 +1524,7 @@ definition over that merge.
  //
  // It is tested BEFORE fnResolve, so a client does not even rebuild its name table here.
  //
- // WHAT THE 1.11 ENGINE HAS AND THE SHIPPED CODE DOES NOT: SimTrigger::callScript tests
+ // WHAT TRIBES' ENGINE HAS AND THE SHIPPED CODE DOES NOT: SimTrigger::callScript tests
  // `netFlags.test(SimNetObject::Ghostable)` between the server guard and fnResolve and returns NULL
  // for a ghost.  There is no such test in the 109 bytes.  Noted so the reference is not copied in.
  //
@@ -1603,12 +1603,12 @@ definition over that merge.
 -      have = SS_STAT_ROUND1( vehicle->techLevel );                           // 0x00479d0e..0x00479d33
 -      if( SS_STAT_ROUND1( capTech ) < have )                                 // 0x00479d36..0x00479d5e
 +      if( SS_STAT_ROUND1( vehicle->techLevel ) > SS_STAT_ROUND1( capTech ) ) // 0x00479d0e..0x00479d5e
-... (182 more lines: git diff -W 5554b5381 d1f79dc9a -- src/game/code/ssVehicleModule.cpp)
+... (182 more lines: git diff -W 95ac9713c e32b36b8b -- src/game/code/ssVehicleModule.cpp)
 ```
 
 ## 16. `ssVehicleStatsWarningTag` 0x00479fb8 (src/game/code/ssVehicleModule.cpp, 488 bytes, was DIFF)
 
-2026-12-08 21:52, merge d1f79dc9a.
+2026-12-08 21:52, merge e32b36b8b.
 - Merge: the four stat-cap functions and computeBearingToTarget match
 
 ```diff
@@ -1653,7 +1653,7 @@ definition over that merge.
  //
  // It is tested BEFORE fnResolve, so a client does not even rebuild its name table here.
  //
- // WHAT THE 1.11 ENGINE HAS AND THE SHIPPED CODE DOES NOT: SimTrigger::callScript tests
+ // WHAT TRIBES' ENGINE HAS AND THE SHIPPED CODE DOES NOT: SimTrigger::callScript tests
  // `netFlags.test(SimNetObject::Ghostable)` between the server guard and fnResolve and returns NULL
  // for a ghost.  There is no such test in the 109 bytes.  Noted so the reference is not copied in.
  //
@@ -1732,12 +1732,12 @@ definition over that merge.
 -      have = SS_STAT_ROUND1( vehicle->techLevel );                           // 0x00479d0e..0x00479d33
 -      if( SS_STAT_ROUND1( capTech ) < have )                                 // 0x00479d36..0x00479d5e
 +      if( SS_STAT_ROUND1( vehicle->techLevel ) > SS_STAT_ROUND1( capTech ) ) // 0x00479d0e..0x00479d5e
-... (182 more lines: git diff -W 5554b5381 d1f79dc9a -- src/game/code/ssVehicleModule.cpp)
+... (182 more lines: git diff -W 95ac9713c e32b36b8b -- src/game/code/ssVehicleModule.cpp)
 ```
 
 ## 17. `ssVehicleStatsAddWarningTag` 0x0047a1a0 (src/game/code/ssVehicleModule.cpp, 276 bytes, was DIFF)
 
-2026-12-08 21:52, merge d1f79dc9a.
+2026-12-08 21:52, merge e32b36b8b.
 - Merge: the four stat-cap functions and computeBearingToTarget match
 
 ```diff
@@ -1782,7 +1782,7 @@ definition over that merge.
  //
  // It is tested BEFORE fnResolve, so a client does not even rebuild its name table here.
  //
- // WHAT THE 1.11 ENGINE HAS AND THE SHIPPED CODE DOES NOT: SimTrigger::callScript tests
+ // WHAT TRIBES' ENGINE HAS AND THE SHIPPED CODE DOES NOT: SimTrigger::callScript tests
  // `netFlags.test(SimNetObject::Ghostable)` between the server guard and fnResolve and returns NULL
  // for a ghost.  There is no such test in the 109 bytes.  Noted so the reference is not copied in.
  //
@@ -1861,12 +1861,12 @@ definition over that merge.
 -      have = SS_STAT_ROUND1( vehicle->techLevel );                           // 0x00479d0e..0x00479d33
 -      if( SS_STAT_ROUND1( capTech ) < have )                                 // 0x00479d36..0x00479d5e
 +      if( SS_STAT_ROUND1( vehicle->techLevel ) > SS_STAT_ROUND1( capTech ) ) // 0x00479d0e..0x00479d5e
-... (182 more lines: git diff -W 5554b5381 d1f79dc9a -- src/game/code/ssVehicleModule.cpp)
+... (182 more lines: git diff -W 95ac9713c e32b36b8b -- src/game/code/ssVehicleModule.cpp)
 ```
 
 ## 18. `ESCSDelegate::simConnect` 0x0045f4d0 (src/game/code/ssShippedCSDelegate.cpp, 885 bytes, was DIFF)
 
-2026-12-08 19:23, merge 5554b5381.
+2026-12-08 19:23, merge 95ac9713c.
 - ESCSDelegate::simConnect: MATCH, one byte local for the three table sizes
 
 ```diff
@@ -1990,12 +1990,12 @@ definition over that merge.
     }
  
     if(connect(transportAddress, buffer, bstream.getBytePtr() - buffer))
-... (11 more lines: git diff -W 88124bdc8 5554b5381 -- src/game/code/ssShippedCSDelegate.cpp)
+... (11 more lines: git diff -W 09bd63053 95ac9713c -- src/game/code/ssShippedCSDelegate.cpp)
 ```
 
 ## 19. `SimGui::GuiPilotSummaryCtrl::load` 0x004dbd40 (src/game/code/ssPilotSummary.cpp, 2241 bytes, was DIFF)
 
-2026-12-08 19:23, merge 5554b5381.
+2026-12-08 19:23, merge 95ac9713c.
 - GuiPilotSummaryCtrl::load: MATCH, the bio control through its own TextFormat pointer
 
 ```diff
@@ -2119,12 +2119,12 @@ definition over that merge.
 -   SimpleText *skill = (SimpleText *) root->getContentControl()->findControlWithTag( IDPSC_CTRL_TEXT_PILOT );
 -   skill->setText( ssPilotSkillLabel( pilot ) ? ssPilotSkillLabel( pilot ) : empty );   // 0x004dbf6b
 +   ctl = root->getContentControl()->findControlWithTag( IDPSC_CTRL_TEXT_PILOT );
-... (83 more lines: git diff -W 88124bdc8 5554b5381 -- src/game/code/ssPilotSummary.cpp)
+... (83 more lines: git diff -W 09bd63053 95ac9713c -- src/game/code/ssPilotSummary.cpp)
 ```
 
 ## 20. `compareServerListEntries` 0x004e6af0 (src/game/code/ssServerList.cpp, 1161 bytes, was DIFF)
 
-2026-12-08 19:23, merge 5554b5381.
+2026-12-08 19:23, merge 95ac9713c.
 - compareServerListEntries: MATCH, GameInfo::getVersionNumber() with its local
 
 ```diff
@@ -2248,12 +2248,12 @@ definition over that merge.
        {
           case 0:
              r = stricmp( a->name, b->name );
-... (112 more lines: git diff -W 88124bdc8 5554b5381 -- src/game/code/ssServerList.cpp)
+... (112 more lines: git diff -W 09bd63053 95ac9713c -- src/game/code/ssServerList.cpp)
 ```
 
 ## 21. `SimGui::HudMapView::drawSensorRangeRings` 0x00512b58 (src/game/code/ssMapViewSave.cpp, 1460 bytes, was DIFF)
 
-2026-12-08 19:23, merge 5554b5381.
+2026-12-08 19:23, merge 95ac9713c.
 - drawSensorRangeRings: MATCH, the table loop as a plain for with its own counter
 - drawSensorRangeRings: 390/391, a named clip rect and the fill arm ending in continue
 
@@ -2378,12 +2378,12 @@ definition over that merge.
              UInt32 teamColor = ssTeamColourCodeFromMask(m_icons[i].teamMask);
              Point2I previous;
              Point2I current;
-... (23 more lines: git diff -W 88124bdc8 5554b5381 -- src/game/code/ssMapViewSave.cpp)
+... (23 more lines: git diff -W 09bd63053 95ac9713c -- src/game/code/ssMapViewSave.cpp)
 ```
 
 ## 22. `Flyer::updateGroundNavigationState` 0x0043ec90 (src/game/code/ssFlyerMovement.cpp, 3224 bytes, was DIFF)
 
-2026-12-08 18:27, merge 88124bdc8.
+2026-12-08 18:27, merge 09bd63053.
 - Flyer::updateGroundNavigationState: MATCH, toTarget.set( delta.x, delta.y ) and *= on it
 
 ```diff
@@ -2507,12 +2507,12 @@ definition over that merge.
 -// OPEN (sweep j, 2026-12-02): a locator: arm 6's `float z; z = delta.z; if( z > 2.0f ) .. else if( delta.z < -2.0f )` gives
 -// 774/785 (779) at 3224 bytes (the same with `{ float dz = delta.z; .. }`; z in both tests 737/774): one more float entry
 -// above c39 puts arm 7's first m_dot pointer in its home.  Not the source: ours then copies delta.z (`mov ecx,[esp+S]; mov
-... (342 more lines: git diff -W 0a67f0b4a 88124bdc8 -- src/game/code/ssFlyerMovement.cpp)
+... (342 more lines: git diff -W 5be98da55 09bd63053 -- src/game/code/ssFlyerMovement.cpp)
 ```
 
 ## 23. `ESCSDelegate::onConnectionAccepted` 0x0045e9cc (src/game/code/ssShippedCSDelegate.cpp, 2608 bytes, was DIFF)
 
-2026-12-08 18:27, merge 88124bdc8.
+2026-12-08 18:27, merge 09bd63053.
 - ESCSDelegate::onConnectionAccepted: MATCH, one flag read by value into by-value setters
 
 ```diff
@@ -2636,12 +2636,12 @@ definition over that merge.
 -// then a named `bool teams = teamsByte != 0;` (604/644: exact up, layout down; the byte-then-bool record order, but a
 -// contortion).  Left: the inline whose bool result is recorded after its byte.
 -// OPEN (pass 7, opus): 598/689 (648) with the weapon loop's counter declared before it (`int n; for( n = 0; ..)`, +1/+1,
-... (235 more lines: git diff -W 0a67f0b4a 88124bdc8 -- src/game/code/ssShippedCSDelegate.cpp)
+... (235 more lines: git diff -W 5be98da55 09bd63053 -- src/game/code/ssShippedCSDelegate.cpp)
 ```
 
 ## 24. `HercPlugin::consoleCallback` 0x004a6ae8 (src/game/code/ssHercPlugin.cpp, 15560 bytes, was DIFF)
 
-2026-12-08 18:27, merge 88124bdc8.
+2026-12-08 18:27, merge 09bd63053.
 - HercPlugin::consoleCallback: MATCH, dataDump's third loop has its own counter
 
 ```diff
@@ -2765,12 +2765,12 @@ definition over that merge.
 -// OPEN (pass 5, the cut): 127 table entries, made in this order: 75 values assigned in loops (arm order), then this, con, id,
 -// argc, argv, .. (the 52nd record of the list is the last with an entry).  A table rewrite under the debugger (the two j-loop
 -// else-branch `( *j )->getId()` results, creation c13/c40 at 0.156, into the 0.234 tie group; cameraLockFocus' end() `this`
-... (1481 more lines: git diff -W 0a67f0b4a 88124bdc8 -- src/game/code/ssHercPlugin.cpp)
+... (1481 more lines: git diff -W 5be98da55 09bd63053 -- src/game/code/ssHercPlugin.cpp)
 ```
 
 ## 25. `ESBasePlugin::consoleCallback` 0x004b16a4 (src/game/code/ssServerCommands.cpp, 49000 bytes, was DIFF)
 
-2026-12-08 18:27, merge 88124bdc8.
+2026-12-08 18:27, merge 09bd63053.
 - ESBasePlugin::consoleCallback: MATCH, inlines applied to PlayerManager::get's result
 
 ```diff
@@ -2894,12 +2894,12 @@ definition over that merge.
 -// (ESI), j c58 EBX, objB c61 0.09 #70 and its operator[] index copy c60 0.09 #69 out.  Arm 105: i c104 0.41 #3, obj c108
 -// #11.  `--rewrite`: 'c61@24,c60@24' 9671/12633 (48996 B); with `c56@40` 10188/12607; '-c56' 9691/12568; 'c104@40'
 -// 9953/12518; 'c61@24,c60@24,c104@40' 9710/12599; 'c61@24,c60@24,c104@40,c56@41' 11644/12659, 49004 B (the best: objB
-... (3948 more lines: git diff -W 0a67f0b4a 88124bdc8 -- src/game/code/ssServerCommands.cpp)
+... (3948 more lines: git diff -W 5be98da55 09bd63053 -- src/game/code/ssServerCommands.cpp)
 ```
 
 ## 26. `SimGui::HudMapView::buildMapObjectList` 0x00510c04 (src/game/code/ssMapViewSave.cpp, 3864 bytes, was DIFF)
 
-2026-12-08 18:27, merge 88124bdc8.
+2026-12-08 18:27, merge 09bd63053.
 - buildMapObjectList: MATCH, the squad cast on the lookup and the range test as a continue
 - buildMapObjectList: the contact distance as the engine's m_dist (700/885)
 
@@ -3024,12 +3024,12 @@ definition over that merge.
        bool sensorActive;
        if (i == 0) {
           viewerTeam = icon.teamMask;
-... (123 more lines: git diff -W 0a67f0b4a 88124bdc8 -- src/game/code/ssMapViewSave.cpp)
+... (123 more lines: git diff -W 5be98da55 09bd63053 -- src/game/code/ssMapViewSave.cpp)
 ```
 
 ## 27. `SSAiTaskOwner::computeDistanceToContainerBounds` 0x00428cd4 (src/game/code/aiManeuverFiring.cpp, 856 bytes, was DIFF)
 
-2026-12-08 17:54, merge 0a67f0b4a.
+2026-12-08 17:54, merge 5be98da55.
 - SSAiTaskOwner::computeDistanceToContainerBounds: MATCH as a member over the hit's SimObject
 
 ```diff
@@ -3153,12 +3153,12 @@ definition over that merge.
        {
           float v = task->steer;                           // an INTEGER reload
           task->steer =                                    // 0x00428b23 .. 0x00428b52
-... (193 more lines: git diff -W 20917ea97 0a67f0b4a -- src/game/code/aiManeuverFiring.cpp)
+... (193 more lines: git diff -W 7ea69efe2 5be98da55 -- src/game/code/aiManeuverFiring.cpp)
 ```
 
 ## 28. `WeaponArray::processQuery` 0x00497b04 (src/game/code/ssWeaponArray.cpp, 190 bytes, was DIFF)
 
-2026-12-08 17:54, merge 0a67f0b4a.
+2026-12-08 17:54, merge 5be98da55.
 - WeaponArray::processQuery: MATCH through HardPoint::getCollisionImage()
 
 ```diff
@@ -3286,7 +3286,7 @@ definition over that merge.
 
 ## 29. `Vehicle::runCallbackOverSetMembers` 0x004adb90 (src/game/code/ssSquadCommand.cpp, 298 bytes, was DIFF)
 
-2026-12-08 17:54, merge 0a67f0b4a.
+2026-12-08 17:54, merge 5be98da55.
 - Vehicle::runCallbackOverSetMembers: MATCH as a Vehicle member
 
 ```diff
@@ -3368,7 +3368,7 @@ definition over that merge.
 
 ## 30. `SimGui::HudDlgChat::onKeyDown` 0x0052a8a0 (src/game/code/ssHudDlgChat.cpp, 304 bytes, was DIFF)
 
-2026-12-08 17:54, merge 0a67f0b4a.
+2026-12-08 17:54, merge 5be98da55.
 - HudDlgChat::onKeyDown: MATCH, the quote loop walks its own pointer
 
 ```diff
@@ -3477,7 +3477,7 @@ definition over that merge.
 
 ## 31. `SimGui::HostDelegate::setupWaitRoomCallbacks` 0x00533b1c (src/game/code/ssHostDelegate.cpp, 675 bytes, was DIFF)
 
-2026-12-08 17:54, merge 0a67f0b4a.
+2026-12-08 17:54, merge 5be98da55.
 - HostDelegate::setupWaitRoomCallbacks: MATCH, the port as activateUDP/IPX's parameter
 
 ```diff
@@ -3600,7 +3600,7 @@ definition over that merge.
 
 ## 32. `ssApplyEnabledStateChange` 0x0046abd0 (src/game/code/ssVehicleModule.cpp, 764 bytes, was DIFF)
 
-2026-12-08 17:00, merge 20917ea97.
+2026-12-08 17:00, merge 7ea69efe2.
 - ssApplyEnabledStateChange: MATCH, a message local per half and the server arm as the if of the else
 
 ```diff
@@ -3724,12 +3724,12 @@ definition over that merge.
        vehicle->lockClientId = clientId;
  
        vehicle->setMaskBits( 0x40000 );        // 0x0046ac0d
-... (159 more lines: git diff -W 49f88994a 20917ea97 -- src/game/code/ssVehicleModule.cpp)
+... (159 more lines: git diff -W 0477f070d 7ea69efe2 -- src/game/code/ssVehicleModule.cpp)
 ```
 
 ## 33. `Vehicle::pullOffPart` 0x00473984 (src/game/code/ssVehicleModule.cpp, 756 bytes, was DIFF)
 
-2026-12-08 17:00, merge 20917ea97.
+2026-12-08 17:00, merge 7ea69efe2.
 - Vehicle::pullOffPart: MATCH, one node local, world before debris, obj = debris[ i ] = new
 
 ```diff
@@ -3853,12 +3853,12 @@ definition over that merge.
 -// `&part->fRootDeltaTransform` once; its debris calls take the new object's value, not debris[ i ].  Tried again (whole
 -// loop body): `part` + `SimPartDebris *obj` (debris[ i ] = obj) 116/175 at 736 B, the same with part, obj, world and i
 -// declared C-style above the loop (the same code), `part` alone with debris[ i ] at each use 168/215 (776 B).
-... (125 more lines: git diff -W 49f88994a 20917ea97 -- src/game/code/ssVehicleModule.cpp)
+... (125 more lines: git diff -W 0477f070d 7ea69efe2 -- src/game/code/ssVehicleModule.cpp)
 ```
 
 ## 34. `ESNavMarker::onSimRenderQueryImage` 0x0048d670 (src/game/code/esNavMarker.cpp, 1012 bytes, was DIFF)
 
-2026-12-08 17:00, merge 20917ea97.
+2026-12-08 17:00, merge 7ea69efe2.
 - ESNavMarker::onSimRenderQueryImage: MATCH, EulerF( .. ).makeMatrix( &spin ) on a named matrix
 
 ```diff
@@ -3982,12 +3982,12 @@ definition over that merge.
     inst->getThread( 0 )->AdvanceTime( manager->getCurrentTime() - lastAnimationTime );   // 0x0048d9a6..0x0048d9c6
     lastAnimationTime = manager->getCurrentTime();                    // 0x0048d9cb..0x0048d9d4
     inst->animate();                                                  // 0x0048d9e0  0x0062ef38
-... (16 more lines: git diff -W 49f88994a 20917ea97 -- src/game/code/esNavMarker.cpp)
+... (16 more lines: git diff -W 0477f070d 7ea69efe2 -- src/game/code/esNavMarker.cpp)
 ```
 
 ## 35. `SimGui::HudBaseCtrl::onAdd` 0x0050e690 (src/engine/SimGui/code/ssHudBaseCtrl.cpp, 268 bytes, was DIFF)
 
-2026-12-08 17:00, merge 20917ea97.
+2026-12-08 17:00, merge 7ea69efe2.
 - HudBaseCtrl::onAdd: MATCH through HudLayout::getFraction( group ) by value
 
 ```diff
@@ -4071,7 +4071,7 @@ definition over that merge.
 
 ## 36. `SimGui::HudMtrCommand::setCanvasMeetsMinimumResolution` 0x005293ac (src/game/code/ssHudMtrCommand.cpp, 648 bytes, was DIFF)
 
-2026-12-08 17:00, merge 20917ea97.
+2026-12-08 17:00, merge 7ea69efe2.
 - HudMtrCommand::setCanvasMeetsMinimumResolution: MATCH through SSCampaignRoster::getPilot
 
 ```diff
@@ -4195,12 +4195,12 @@ definition over that merge.
 -               Int32 slot = commandSquadSlots[i];
 -               CampaignState *pilot = slot < 1 || slot > 3 ? 0 : gCampaignRoster.pilots[slot];
 +               CampaignState *pilot = gCampaignRoster.getPilot(commandSquadSlots[i]);
-... (42 more lines: git diff -W 49f88994a 20917ea97 -- src/game/code/ssHudMtrCommand.cpp)
+... (42 more lines: git diff -W 0477f070d 7ea69efe2 -- src/game/code/ssHudMtrCommand.cpp)
 ```
 
 ## 37. `Vehicle::onAdd` 0x0046b534 (src/game/code/ssVehicleModule.cpp, 1372 bytes, was DIFF)
 
-2026-12-08 15:25, merge 0105af1e2.
+2026-12-08 15:25, merge c04366489.
 - Vehicle::onAdd matches: server manager named, ghost manager from the cast stream
 
 ```diff
@@ -4324,12 +4324,12 @@ definition over that merge.
              this->demoRecordingActive = psc->ssIsRecordPending();         // 0x0046b6c3..0x0046b6eb
           }
        }
-... (88 more lines: git diff -W f1d7880d4 0105af1e2 -- src/game/code/ssVehicleModule.cpp)
+... (88 more lines: git diff -W 290ee3457 c04366489 -- src/game/code/ssVehicleModule.cpp)
 ```
 
 ## 38. `SimGui::GuiIRCListBox::onRender` 0x004c6b88 (src/game/code/ssIRCListBox.cpp, 1038 bytes, was DIFF)
 
-2026-12-08 15:25, merge 0105af1e2.
+2026-12-08 15:25, merge c04366489.
 - GuiIRCListBox::onRender matches: font declared at its use (scope label)
 
 ```diff
@@ -4431,7 +4431,7 @@ definition over that merge.
 
 ## 39. `SimGui::HudMtrRadar::onRender` 0x00519b8c (src/engine/SimGui/code/ssHudMtrRadar.cpp, 2552 bytes, was DIFF)
 
-2026-12-08 15:25, merge 0105af1e2.
+2026-12-08 15:25, merge c04366489.
 - HudMtrRadar::onRender matches: Vehicle::getThrottle, turret arm as if/else, slope 0.93 - 0.87
 
 ```diff
@@ -4555,12 +4555,12 @@ definition over that merge.
           if( g_ssTeamsEnabled )                                            // 0x0051a238
              color = ( target->getType() & HUD_BLIP_TYPE_TEAMED ) ? teamColor : HUD_TEAM_COLOR_NEUTRAL;   // 0x0051a242..0x0051a265
           else if( target->getType() & HUD_BLIP_TYPE_VEHICLE_LIKE )         // 0x0051a267..0x0051a287
-... (88 more lines: git diff -W f1d7880d4 0105af1e2 -- src/engine/SimGui/code/ssHudMtrRadar.cpp)
+... (88 more lines: git diff -W 290ee3457 c04366489 -- src/engine/SimGui/code/ssHudMtrRadar.cpp)
 ```
 
 ## 40. `SimGui::GuiVehCustController::updateVehicleStatsDisplay` 0x004f22d8 (src/game/code/ssVehCustController.cpp, 1696 bytes, was DIFF)
 
-2026-12-08 14:27, merge 14efe995c.
+2026-12-08 14:27, merge 4e22b7a8e.
 - updateVehicleStatsDisplay matches: the mass limit applied through a by-value member inline
 
 ```diff
@@ -4684,12 +4684,12 @@ definition over that merge.
           ESShapeInstance *shape = static_cast<ESShapeInstance *>( query.shapeInstance );
           if( shape->shapeHasTextureOverride() )
           {
-... (174 more lines: git diff -W 568adabe9 14efe995c -- src/game/code/ssVehCustController.cpp)
+... (174 more lines: git diff -W f89998015 4e22b7a8e -- src/game/code/ssVehCustController.cpp)
 ```
 
 ## 41. `PlayerManager::handleTargetedVehicleEvent` 0x00420f60 (src/game/code/PlayerManager.cpp, 1512 bytes, was DIFF)
 
-2026-12-08 14:25, merge 568adabe9.
+2026-12-08 14:25, merge f89998015.
 - handleTargetedVehicleEvent: MATCH with a named resume and one team-caps gate
 
 ```diff
@@ -4813,12 +4813,12 @@ definition over that merge.
 -               {
 -                  result = 1;
 -                  ready = false;
-... (72 more lines: git diff -W 23a923a98 568adabe9 -- src/game/code/PlayerManager.cpp)
+... (72 more lines: git diff -W ba02e16d1 f89998015 -- src/game/code/PlayerManager.cpp)
 ```
 
 ## 42. `SSAiTaskOwner::updateOwnerRelativeGeometry` 0x0042d80c (src/game/code/aiManeuverFiring.cpp, 1764 bytes, was DIFF)
 
-2026-12-08 12:33, merge 23a923a98.
+2026-12-08 12:33, merge ba02e16d1.
 - updateOwnerRelativeGeometry: SSAiTaskOwner member, named detent: MATCH
 
 ```diff
@@ -4942,12 +4942,12 @@ definition over that merge.
              stamps.mode      = 2;
              stateBlock.subState = 4;
           }
-... (211 more lines: git diff -W 3fac5154c 23a923a98 -- src/game/code/aiManeuverFiring.cpp)
+... (211 more lines: git diff -W ff3639c40 ba02e16d1 -- src/game/code/aiManeuverFiring.cpp)
 ```
 
 ## 43. `SimGui::GuiCompList::setSelected` 0x004ebc60 (src/game/code/ssGuiCompList.cpp, 3817 bytes, was DIFF)
 
-2026-12-08 12:33, merge 23a923a98.
+2026-12-08 12:33, merge ba02e16d1.
 - GuiCompList::setSelected: bar one through setEnabled, warning reuses name
 
 ```diff
@@ -5071,12 +5071,12 @@ definition over that merge.
           name->setText( label ? label : SimTagDictionary::getString( manager, IDSTR_DEFAULT ) );
           name->enable( !oversize );
        }
-... (222 more lines: git diff -W 3fac5154c 23a923a98 -- src/game/code/ssGuiCompList.cpp)
+... (222 more lines: git diff -W ff3639c40 ba02e16d1 -- src/game/code/ssGuiCompList.cpp)
 ```
 
 ## 44. `SimGui::GuiMisBriefController::buildObjectiveControls` 0x004ff550 (src/engine/SimGui/code/ssGuiMisBriefController.cpp, 2024 bytes, was DIFF)
 
-2026-12-08 12:33, merge 23a923a98.
+2026-12-08 12:33, merge ba02e16d1.
 - buildObjectiveControls: set() for the button, one i for the objective loops
 
 ```diff
@@ -5200,12 +5200,12 @@ definition over that merge.
                 text->extent.x = list->extent.x - MIS_BRIEF_TEXT_WIDTH_INSET;
                 text->m_entryKey = i + 1;
                 text->message = IDSPB_OBJ_ACTIVE_ARRAY;
-... (103 more lines: git diff -W 3fac5154c 23a923a98 -- src/engine/SimGui/code/ssGuiMisBriefController.cpp)
+... (103 more lines: git diff -W ff3639c40 ba02e16d1 -- src/engine/SimGui/code/ssGuiMisBriefController.cpp)
 ```
 
 ## 45. `SimGui::HudMtrAimReticle::renderAiDebugOverlay` 0x0051ed68 (src/engine/SimGui/code/ssHudMtrAimReticle.cpp, 2520 bytes, was DIFF)
 
-2026-12-08 12:33, merge 23a923a98.
+2026-12-08 12:33, merge ba02e16d1.
 - renderAiDebugOverlay: at.set() and one size local for both arms: MATCH
 - HudMtrAimReticle::renderAiDebugOverlay: OPEN note, set() and the cut proven
 
@@ -5330,12 +5330,12 @@ definition over that merge.
           }
           at.x += cell;                                                        // 0x0051f687
        }
-... (21 more lines: git diff -W 3fac5154c 23a923a98 -- src/engine/SimGui/code/ssHudMtrAimReticle.cpp)
+... (21 more lines: git diff -W ff3639c40 ba02e16d1 -- src/engine/SimGui/code/ssHudMtrAimReticle.cpp)
 ```
 
 ## 46. `SimGui::DebriefDelegate::resolveVehicleDefsForLoadout` 0x00544f74 (src/game/code/ssDebriefDelegate.cpp, 1794 bytes, was DIFF)
 
-2026-12-08 12:33, merge 23a923a98.
+2026-12-08 12:33, merge ba02e16d1.
 - resolveVehicleDefsForLoadout: one snapshot pointer, named array, MATCH
 - resolveVehicleDefsForLoadout: OPEN note, three forms and the cut proven
 
@@ -5460,12 +5460,12 @@ definition over that merge.
        SSWeaponTypeDefinition *weapon = ssTickFindGlobalTypeById( w );
        if( weapon && weapon->techLevel <= gCampaignRoster.campaign->techLevel )
        {
-... (132 more lines: git diff -W 3fac5154c 23a923a98 -- src/game/code/ssDebriefDelegate.cpp)
+... (132 more lines: git diff -W ff3639c40 ba02e16d1 -- src/game/code/ssDebriefDelegate.cpp)
 ```
 
 ## 47. `ChatPlugin::consoleCallback` 0x00550a10 (src/game/code/ssChatPlugin.cpp, 2888 bytes, was DIFF)
 
-2026-12-03 05:04, merge 6f166fd14.
+2026-12-03 05:04, merge 5a0f94cbc.
 - ChatPlugin::consoleCallback: MATCH, else-delete forms and Say's break test
 
 ```diff
@@ -5589,12 +5589,12 @@ definition over that merge.
                 for( ; entry != players->playerReps.end(); ++entry )
                 {
                    if( (*entry)->id == recipient )
-... (230 more lines: git diff -W 180a1c257 6f166fd14 -- src/game/code/ssChatPlugin.cpp)
+... (230 more lines: git diff -W 42a612269 5a0f94cbc -- src/game/code/ssChatPlugin.cpp)
 ```
 
 ## 48. `VehicleRenderImage::updateGroundMaterial` 0x0048441c (src/game/code/ssVehicleRenderImage.cpp, 824 bytes, was DIFF)
 
-2026-12-03 04:38, merge 180a1c257.
+2026-12-03 04:38, merge 42a612269.
 - updateGroundMaterial: MATCH, the interior arm's list indexed with operator[]
 - updateGroundMaterial: one materialIndex for both arms (214/217, 824 B)
 
@@ -5719,12 +5719,12 @@ definition over that merge.
 -// ours `movzx`) before the list is still the lead.
 -// OPEN (pass 7, opus): 176/217 (200).  The widening `xor edx,edx; mov dl,..` is, by lessons/types.md, a byte read through an
 -// accessor returning an int (no such accessor on GridBlock::Material here or in darkstar; --probe-accessor: 1 site, no rise).
-... (83 more lines: git diff -W 17aae0396 180a1c257 -- src/game/code/ssVehicleRenderImage.cpp)
+... (83 more lines: git diff -W 0155556ae 42a612269 -- src/game/code/ssVehicleRenderImage.cpp)
 ```
 
 ## 49. `PlayerManager::buildScoreboardColumns` 0x0041d32c (src/game/code/PlayerManager.cpp, 522 bytes, was DIFF)
 
-2026-12-03 02:25, merge 172e4b365.
+2026-12-03 02:25, merge 64343958a.
 - PlayerManager::buildScoreboardColumns matches: one n, for( n = 1; ; ) header loops
 
 ```diff
@@ -5848,12 +5848,12 @@ definition over that merge.
  
           s = Console->getVariable( buf );
           if( !s || !*s )
-... (23 more lines: git diff -W 44dc2a3d4 172e4b365 -- src/game/code/PlayerManager.cpp)
+... (23 more lines: git diff -W abd467d8d 64343958a -- src/game/code/PlayerManager.cpp)
 ```
 
 ## 50. `ssPostLoadoutActionEvents` 0x0047b21c (src/game/code/ssVehicleModule.cpp, 374 bytes, was DIFF)
 
-2026-12-03 02:25, merge 172e4b365.
+2026-12-03 02:25, merge 64343958a.
 - ssPostLoadoutActionEvents matches: one slot local for both mounts, DWORD descTag
 
 ```diff
@@ -5977,12 +5977,12 @@ definition over that merge.
     }
  
     if( !( (float) run > sample ) )                                           // 0x0047b29b `jbe`
-... (34 more lines: git diff -W 44dc2a3d4 172e4b365 -- src/game/code/ssVehicleModule.cpp)
+... (34 more lines: git diff -W abd467d8d 64343958a -- src/game/code/ssVehicleModule.cpp)
 ```
 
 ## 51. `Navigation::buildNavigationGrid` 0x00488224 (src/game/code/ssNavigation.cpp, 1896 bytes, was DIFF)
 
-2026-12-03 02:25, merge 172e4b365.
+2026-12-03 02:25, merge 64343958a.
 - Navigation::buildNavigationGrid matches: clearing loop on a, own lattice inner counters
 
 ```diff
@@ -6106,12 +6106,12 @@ definition over that merge.
              Int32 k = ( y >> 2 ) * CellWrap + ( x >> 2 );
  
              if( cells[ k ].height < h )
-... (115 more lines: git diff -W 44dc2a3d4 172e4b365 -- src/game/code/ssNavigation.cpp)
+... (115 more lines: git diff -W abd467d8d 64343958a -- src/game/code/ssNavigation.cpp)
 ```
 
 ## 52. `Damage::repair` 0x00463ee8 (src/game/code/ssDamageCtor.cpp, 504 bytes, was DIFF)
 
-2026-12-03 01:49, merge 44dc2a3d4.
+2026-12-03 01:49, merge abd467d8d.
 - Damage::repair matches: self arm first, else-if after the fill, locals in place
 
 ```diff
@@ -6235,12 +6235,12 @@ definition over that merge.
  
           if( rem > 0.0f )                                              // 0x00463dd6, jbe
              entry->curHits -= taken;                                  // 0x00463ddb, fld taken ; fsubr
-... (220 more lines: git diff -W 1bc43a0bb 44dc2a3d4 -- src/game/code/ssDamageCtor.cpp)
+... (220 more lines: git diff -W 6abbe5fc8 abd467d8d -- src/game/code/ssDamageCtor.cpp)
 ```
 
 ## 53. `StaticShape::playingAnimationsChanged` 0x004525b0 (src/game/code/ssShapeObject.cpp, 131 bytes, was DIFF)
 
-2026-12-03 00:05, merge 1bc43a0bb.
+2026-12-03 00:05, merge 6abbe5fc8.
 - playingAnimationsChanged matches: playing flag declared before the loop, else arm
 
 ```diff
@@ -6364,12 +6364,12 @@ definition over that merge.
        }
     }
     setMaskBits( NetMaskPartFlags );                                          // 0x00452623..0x0045262a
-... (13 more lines: git diff -W b10f797b3 1bc43a0bb -- src/game/code/ssShapeObject.cpp)
+... (13 more lines: git diff -W 901ef809f 6abbe5fc8 -- src/game/code/ssShapeObject.cpp)
 ```
 
 ## 54. `DynamicDataPlugin::readObjectFields` 0x005537c8 (src/game/code/FearDynamicDataPlugin.cpp, 488 bytes, was DIFF)
 
-2026-12-03 00:05, merge 1bc43a0bb.
+2026-12-03 00:05, merge 6abbe5fc8.
 - readObjectFields matches with slot initialised to NULL; OPEN notes
 
 ```diff
@@ -6465,7 +6465,7 @@ definition over that merge.
 
 ## 55. `StaticShape::applyDamageMaterialOverride` 0x00451ab8 (src/game/code/ssShapeObject.cpp, 118 bytes, was DIFF)
 
-2026-12-02 23:42, merge b10f797b3.
+2026-12-02 23:42, merge 901ef809f.
 - Merge: the setMaterial trio and WaitRoomDelegate::preRender match (member inlines)
 
 ```diff
@@ -6492,7 +6492,7 @@ definition over that merge.
  // fear/code/ssSpawnHooks.cpp; its comment has the long form.
  //
  // THE TRAILING ZERO IS privilegeLevel, AND THAT IS NOW SETTLED.  inc/ssSpawnHooks.h records it as
- // "NOT RECOVERED ... carried through this typedef rather than dropped".  The 1.11 engine declares
+ // "NOT RECOVERED ... carried through this typedef rather than dropped".  The engine declares
  // `const char *execute(int argc, const char* argv[], int privelegeLevel = 0)` at inc/console.h:117,
  // a fourth parameter defaulting to the very value the shipped site pushes.  A header in the tree,
  // sharing no basis with the disassembly, names the argument.
@@ -6589,12 +6589,12 @@ definition over that merge.
 -   }
 +      shapeInstance->setDamageMaterial( m_partIndex748, ssGetDamageMaterials()[ material ] );   // 0x00451ad3..0x00451b26
  }
-... (2 more lines: git diff -W ab17405c5 b10f797b3 -- src/game/code/ssShapeObject.cpp)
+... (2 more lines: git diff -W 71beaa0a2 901ef809f -- src/game/code/ssShapeObject.cpp)
 ```
 
 ## 56. `ESDamage::applyNodeMaterialOverride` 0x00464eb4 (src/game/code/ssDamageCtor.cpp, 91 bytes, was DIFF)
 
-2026-12-02 23:42, merge b10f797b3.
+2026-12-02 23:42, merge 901ef809f.
 - Merge: the setMaterial trio and WaitRoomDelegate::preRender match (member inlines)
 
 ```diff
@@ -6718,12 +6718,12 @@ definition over that merge.
 -// OPEN (pass 4, opus): 22/32 (25 layout).  `alloc --scratch`: request #7 is the inline's `index` copied out of material's
 -// EDX (`mov eax,edx`), a request the original lacks (its index is material's register itself, so fMaterials takes EAX).
 -// Tried: `int material` (22), `Int32 material; material = ..;` (22), `getMaterial( material ) = ..` (19); in ts_material.h
-... (30 more lines: git diff -W ab17405c5 b10f797b3 -- src/game/code/ssDamageCtor.cpp)
+... (30 more lines: git diff -W 71beaa0a2 901ef809f -- src/game/code/ssDamageCtor.cpp)
 ```
 
 ## 57. `ESDamage::destroyEntry` 0x00464f10 (src/game/code/ssDamageCtor.cpp, 90 bytes, was DIFF)
 
-2026-12-02 23:42, merge b10f797b3.
+2026-12-02 23:42, merge 901ef809f.
 - Merge: the setMaterial trio and WaitRoomDelegate::preRender match (member inlines)
 
 ```diff
@@ -6847,12 +6847,12 @@ definition over that merge.
 -// OPEN (pass 4, opus): 22/32 (25 layout).  `alloc --scratch`: request #7 is the inline's `index` copied out of material's
 -// EDX (`mov eax,edx`), a request the original lacks (its index is material's register itself, so fMaterials takes EAX).
 -// Tried: `int material` (22), `Int32 material; material = ..;` (22), `getMaterial( material ) = ..` (19); in ts_material.h
-... (30 more lines: git diff -W ab17405c5 b10f797b3 -- src/game/code/ssDamageCtor.cpp)
+... (30 more lines: git diff -W 71beaa0a2 901ef809f -- src/game/code/ssDamageCtor.cpp)
 ```
 
 ## 58. `SimGui::WaitRoomDelegate::preRender` 0x0053ee08 (src/game/code/ssWaitRoomDelegate.cpp, 316 bytes, was DIFF)
 
-2026-12-02 23:42, merge b10f797b3.
+2026-12-02 23:42, merge 901ef809f.
 - WaitRoomDelegate::preRender reads the name field's flag through takeChanged()
 
 ```diff
@@ -6976,12 +6976,12 @@ definition over that merge.
     }
  }
  
-... (1 more lines: git diff -W ab17405c5 b10f797b3 -- src/game/code/ssWaitRoomDelegate.cpp)
+... (1 more lines: git diff -W 71beaa0a2 901ef809f -- src/game/code/ssWaitRoomDelegate.cpp)
 ```
 
 ## 59. `Vehicle::updateArtilleryState` 0x0046c0c0 (src/game/code/ssVehicleModule.cpp, 2376 bytes, was DIFF)
 
-2026-12-02 22:04, merge ab17405c5.
+2026-12-02 22:04, merge 71beaa0a2.
 - Vehicle::updateArtilleryState: name the server manager and case 7's, MATCH
 
 ```diff
@@ -7105,12 +7105,12 @@ definition over that merge.
  //
  // THE GHIDRA NAME IS A THIRD OF THE TRUTH AND THE OTHER TWO THIRDS ARE THE FUNCTION. Five of the
  // twenty-five cases do invoke scripts called ArtilleryMissed / ArtilleryHit / ArtilleryOutOfRange /
-... (353 more lines: git diff -W 80e54905c ab17405c5 -- src/game/code/ssVehicleModule.cpp)
+... (353 more lines: git diff -W 44db2f90d 71beaa0a2 -- src/game/code/ssVehicleModule.cpp)
 ```
 
 ## 60. `ssAreaRunPartDestructionWalk` 0x004756b8 (src/game/code/ssVehicleModule.cpp, 3232 bytes, was DIFF)
 
-2026-12-02 22:04, merge ab17405c5.
+2026-12-02 22:04, merge 71beaa0a2.
 - ssAreaRunPartDestructionWalk: weapon sweep as one && test, MATCH
 
 ```diff
@@ -7234,12 +7234,12 @@ definition over that merge.
        // strict-IEEE compiler would take the other branch for a NaN and the note is here so that
        // is caught rather than discovered.
        if( (Int32) vehicle->shieldRecord.shield != 0                      // 0x00475782
-... (496 more lines: git diff -W 80e54905c ab17405c5 -- src/game/code/ssVehicleModule.cpp)
+... (496 more lines: git diff -W 44db2f90d 71beaa0a2 -- src/game/code/ssVehicleModule.cpp)
 ```
 
 ## 61. `Reactor::capacity` 0x0054f380 (src/game/code/ssSubsystemState.cpp, 48 bytes, was DIFF)
 
-2026-12-02 20:41, merge 80e54905c.
+2026-12-02 20:41, merge 44db2f90d.
 - Reactor::capacity matches: type read twice keeps this live
 
 ```diff
@@ -7344,7 +7344,7 @@ definition over that merge.
 
 ## 62. `SimGui::GuiFancyList::columnAtPoint` 0x004fb070 (src/engine/SimGui/code/simGuiFancyList.cpp, 408 bytes, was DIFF)
 
-2026-12-02 20:13, merge c92fa6647.
+2026-12-02 20:13, merge 02ad520be.
 - GuiFancyList::columnAtPoint MATCH: toLeft, toRight declared at the top
 
 ```diff
@@ -7465,7 +7465,7 @@ definition over that merge.
 
 ## 63. `SimGui::GuiCompList::loadPlaceholderSlotBitmaps` 0x004eadd8 (src/game/code/ssGuiCompList.cpp, 1739 bytes, was DIFF)
 
-2026-12-02 18:32, merge 4e6741b35.
+2026-12-02 18:32, merge 8c39c30f4.
 - ssGuiCompList: loadPlaceholderSlotBitmaps matches (declaration and copy order)
 - ssGuiCompList: loadPlaceholderSlotBitmaps field copies in label/small/large order
 
@@ -7590,12 +7590,12 @@ definition over that merge.
              case 4:
                 smallA = "no_engine_s.bmp";
                 largeA = "no_engine_l.bmp";
-... (147 more lines: git diff -W e3c8a708d 4e6741b35 -- src/game/code/ssGuiCompList.cpp)
+... (147 more lines: git diff -W 57e125e2f 8c39c30f4 -- src/game/code/ssGuiCompList.cpp)
 ```
 
 ## 64. `Herc::locoTestImage` 0x0049f8fc (src/game/code/ssMissionLoco.cpp, 1160 bytes, was DIFF)
 
-2026-12-02 17:00, merge e3c8a708d.
+2026-12-02 17:00, merge 57e125e2f.
 - Herc::locoTestImage matches: no block around the terrain surface; OPEN notes
 
 ```diff
@@ -7719,12 +7719,12 @@ definition over that merge.
 -// getTransform().p, getLinearPosition(), groundZ uninitialised or `groundZ( K )`, --probe: all worse or equal.
 -// OPEN (pass 2, opus): --shapes --climb: `float savedZ;` declared FIRST in the function (before terrain), assigned at its use,
 -// gives every instruction (294 layout) but a frame 4 bytes larger (1164 B, 227 exact): so a variable declared ahead of the
-... (164 more lines: git diff -W 729b3528d e3c8a708d -- src/game/code/ssMissionLoco.cpp)
+... (164 more lines: git diff -W 584cab274 57e125e2f -- src/game/code/ssMissionLoco.cpp)
 ```
 
 ## 65. `SimGui::GuiEncyEntry::drawControlBorderBox` 0x00502bac (src/game/code/ssGuiEncyEntry.cpp, 279 bytes, was DIFF)
 
-2026-12-02 17:00, merge e3c8a708d.
+2026-12-02 17:00, merge 57e125e2f.
 - GuiEncyEntry::drawControlBorderBox matches: the border lines' points not in blocks
 
 ```diff
@@ -7794,7 +7794,7 @@ definition over that merge.
 
 ## 66. `SimGui::WaitRoomDelegate::load` 0x0053f410 (src/game/code/ssWaitRoomDelegate.cpp, 3783 bytes, was DIFF)
 
-2026-12-02 16:24, merge 729b3528d.
+2026-12-02 16:24, merge 584cab274.
 - WaitRoomDelegate::load matches: the first loop's counter has no scope of its own
 
 ```diff
@@ -7918,12 +7918,12 @@ definition over that merge.
 -// round {EDX,ECX}: ours a candidate, the original's EDX is that round's next, a statement temporary; so `width` is the locator
 -// of one more table entry (the frame), not the original's value.  `--against --solve --solve-budget 150` (81 entries): no
 -// change improves (width ties a `<temp>` and was counted first; reranking it 1006 still).  The shapes climb (readlocal ..
-... (223 more lines: git diff -W 7fdb78e1b 729b3528d -- src/game/code/ssWaitRoomDelegate.cpp)
+... (223 more lines: git diff -W 080b395c6 584cab274 -- src/game/code/ssWaitRoomDelegate.cpp)
 ```
 
 ## 67. `ssAiUpdateMaintainRangeTask` 0x0042bc1c (src/game/code/aiManeuverFiring.cpp, 1768 bytes, was DIFF)
 
-2026-12-02 15:37, merge 7fdb78e1b.
+2026-12-02 15:37, merge 080b395c6.
 - ssAiUpdateMaintainRangeTask matches: the post inside if( !latch ), no time store
 
 ```diff
@@ -8047,12 +8047,12 @@ definition over that merge.
  
           // In range: an artillery piece within its primary part's reach, or between the two bounds.
           Vehicle *owner = ssAiTaskOf( t )->profile.owner;          // 0x0042bca5
-... (161 more lines: git diff -W 1305ba808 7fdb78e1b -- src/game/code/aiManeuverFiring.cpp)
+... (161 more lines: git diff -W bdc2e35d4 080b395c6 -- src/game/code/aiManeuverFiring.cpp)
 ```
 
 ## 68. `Vehicle::buildScopeAndCameraInfo` 0x0046f708 (src/game/code/ssVehicleModule.cpp, 3420 bytes, was DIFF)
 
-2026-12-02 14:30, merge 1305ba808.
+2026-12-02 14:30, merge bdc2e35d4.
 - buildScopeAndCameraInfo matches from the sweep's nested gate; sweep j filed
 
 ```diff
@@ -8176,12 +8176,12 @@ definition over that merge.
           continue;
        Vehicle *mo = (Vehicle *) o;                     // [esp+0x48], spilled
        if( !live )                                                        // 0x0046fba2
-... (127 more lines: git diff -W 5d4b39309 1305ba808 -- src/game/code/ssVehicleModule.cpp)
+... (127 more lines: git diff -W a5cf30700 bdc2e35d4 -- src/game/code/ssVehicleModule.cpp)
 ```
 
 ## 69. `SimGui::ProfileDelegate::onMessage` 0x00532a64 (src/game/code/ssCampaignScreen.cpp, 1165 bytes, was DIFF)
 
-2026-12-02 12:40, merge e57cbdb04.
+2026-12-02 12:40, merge ab9506b3f.
 - ProfileDelegate::onMessage matches: a combo local, one blank-skip pointer
 
 ```diff
@@ -8305,12 +8305,12 @@ definition over that merge.
           if( !faceName )
              error = IDSTR_ERROR_FACE_REQUIRED;
           bool squadHasText = false;
-... (54 more lines: git diff -W dc350b273 e57cbdb04 -- src/game/code/ssCampaignScreen.cpp)
+... (54 more lines: git diff -W 010235807 ab9506b3f -- src/game/code/ssCampaignScreen.cpp)
 ```
 
 ## 70. `ssParseSquadOrder` 0x004ab52c (src/game/code/ssSquadCommand.cpp, 8115 bytes, was DIFF)
 
-2026-12-02 11:54, merge dc350b273.
+2026-12-02 11:54, merge 010235807.
 - ssParseSquadOrder: MATCH, Attack and Guard work inside their target tests
 
 ```diff
@@ -8434,12 +8434,12 @@ definition over that merge.
 +         if( pSet != 0 )                                                 // 0x004ab9d1
           {
 -            if( tSet != 0 )                                           // 0x004ab9ea
-... (290 more lines: git diff -W 43844ba4c dc350b273 -- src/game/code/ssSquadCommand.cpp)
+... (290 more lines: git diff -W 5639db41c 010235807 -- src/game/code/ssSquadCommand.cpp)
 ```
 
 ## 71. `ssRecordPacketEvent` 0x0041b720 (src/game/code/FearPlayerPSC.cpp, 66 bytes, was DIFF)
 
-2026-12-02 09:25, merge 96abbe3b8.
+2026-12-02 09:25, merge 5a81c2c96.
 - ssRecordPacketEvent: a DWORD tag from the classify call homes object: MATCH
 
 ```diff
@@ -8510,7 +8510,7 @@ definition over that merge.
 
 ## 72. `SimGui::HudMtrWeapDisplay::onAdd` 0x00521f54 (src/engine/SimGui/code/ssHudMtrWeapDisplay.cpp, 317 bytes, was DIFF)
 
-2026-12-02 09:25, merge 96abbe3b8.
+2026-12-02 09:25, merge 5a81c2c96.
 - HudMtrWeapDisplay::onAdd: a DWORD description tag keeps slot past the call: MATCH
 
 ```diff
@@ -8575,7 +8575,7 @@ definition over that merge.
 
 ## 73. `SimGui::OmniwebDelegate::showScanMovie` 0x00543f4c (src/game/code/ssOmniwebDelegate.cpp, 133 bytes, was DIFF)
 
-2026-12-02 09:25, merge 96abbe3b8.
+2026-12-02 09:25, merge 5a81c2c96.
 - showScanMovie: a DWORD movie tag gives scan its call-crossing register: MATCH
 
 ```diff
@@ -8639,7 +8639,7 @@ definition over that merge.
 
 ## 74. `SimGui::GuiButton::drawMultiBitmapPanel` 0x004da480 (src/engine/SimGui/code/ssGuiButton.cpp, 960 bytes, was DIFF)
 
-2026-12-02 07:46, merge 89a6df0eb.
+2026-12-02 07:46, merge e38326e50.
 - GuiButton::drawMultiBitmapPanel: MATCH, outline colour in the call, font per branch
 
 ```diff
@@ -8763,12 +8763,12 @@ definition over that merge.
 -// joined address; every form that gives that tail (`if( !active ) font = hFontDisabled; else font = stateDepressed ? hFontHL :
 -// hFont;`, `else if( stateDepressed )`, casts per arm `(GFXFont *) hFontDisabled : (GFXFont *) ( .. )`) brings the first arm's
 -// spill back (158-168 exact, 977 bytes).
-... (82 more lines: git diff -W aa1a71e3a 89a6df0eb -- src/engine/SimGui/code/ssGuiButton.cpp)
+... (82 more lines: git diff -W 521807b7f e38326e50 -- src/engine/SimGui/code/ssGuiButton.cpp)
 ```
 
 ## 75. `SimGui::GuiActiveArray` 0x004f8490 (src/game/code/ssActiveArray.cpp, 127 bytes, was DIFF)
 
-2026-12-02 06:05, merge fd7a0c5bf.
+2026-12-02 06:05, merge 5f18600e6.
 - Merge: compile after a named predecessor; GuiActiveArray constructor matches
 
 ```diff
@@ -8777,7 +8777,7 @@ definition over that merge.
 
 ## 76. `PlayerManager::sendScoreboardColumns` 0x0041d538 (src/game/code/PlayerManager.cpp, 176 bytes, was DIFF)
 
-2026-12-02 05:38, merge fd8cbb8f0.
+2026-12-02 05:38, merge 831e03b9b.
 - sendScoreboardColumns MATCH: start advances in the if's arm, else break
 
 ```diff
@@ -8825,7 +8825,7 @@ definition over that merge.
 
 ## 77. `ssPackOptionalQuantizedFields` 0x0046788c (src/game/code/ssVehicleParts.cpp, 320 bytes, was DIFF)
 
-2026-12-02 05:38, merge fd8cbb8f0.
+2026-12-02 05:38, merge 831e03b9b.
 - ssPackOptionalQuantizedFields MATCH: width test joined to the enabled test
 
 ```diff
@@ -8886,7 +8886,7 @@ definition over that merge.
 
 ## 78. `SimGui::GuiFancyList::drawHeaderCell` 0x004fba78 (src/engine/SimGui/code/simGuiFancyList.cpp, 774 bytes, was DIFF)
 
-2026-12-02 03:24, merge 047321cd6.
+2026-12-02 03:24, merge e19c57641.
 - drawHeaderCell: strlen into a named length local gives lea edi,[eax-1]
 
 ```diff
@@ -8974,7 +8974,7 @@ definition over that merge.
 
 ## 79. `SimGui::drawRoundedFrame` 0x004c1024 (src/engine/SimGui/code/simGuiFrameDraw.cpp, 519 bytes, was DIFF)
 
-2026-12-02 03:02, merge 56414945e.
+2026-12-02 03:02, merge 5d091a654.
 - drawRoundedFrame: name the lower-left corner's x, MATCH
 
 ```diff
@@ -9060,7 +9060,7 @@ definition over that merge.
 
 ## 80. `SimGui::GuiComboPopUp::onRender` 0x004de514 (src/engine/SimGui/code/ssGuiComboBox.cpp, 1020 bytes, was DIFF)
 
-2026-12-02 03:02, merge 56414945e.
+2026-12-02 03:02, merge 5d091a654.
 - GuiComboPopUp::onRender: q3 as r.lowerR, last corner through set(), MATCH
 
 ```diff
@@ -9169,7 +9169,7 @@ definition over that merge.
 
 ## 81. `SimGui::GuiButton::drawWrappedText` 0x004d9940 (src/engine/SimGui/code/ssGuiButton.cpp, 1401 bytes, was DIFF)
 
-2026-12-02 02:32, merge ed9e3163b.
+2026-12-02 02:32, merge 1a121f98f.
 - drawWrappedText matches: the line's width in a named local
 
 ```diff
@@ -9293,12 +9293,12 @@ definition over that merge.
     sfc->drawLine2d(&leftTop, &leftBottom, borderColor);
     Point2I rightTop(offset.x + extent.x - 2, offset.y + 4);
     sfc->drawLine2d(&rightTop, &Point2I(offset.x + extent.x - 2, offset.y + extent.y - 4), borderColor);
-... (15 more lines: git diff -W aab84bf41 ed9e3163b -- src/engine/SimGui/code/ssGuiButton.cpp)
+... (15 more lines: git diff -W 2388a634c 1a121f98f -- src/engine/SimGui/code/ssGuiButton.cpp)
 ```
 
 ## 82. `Vehicle::setTrackedTarget` 0x004708a0 (src/game/code/ssVehicleModule.cpp, 1336 bytes, was DIFF)
 
-2026-12-02 02:02, merge aab84bf41.
+2026-12-02 02:02, merge 2388a634c.
 - Vehicle::setTrackedTarget MATCH with a named child local; OPEN lines 8-12
 
 ```diff
@@ -9422,12 +9422,12 @@ definition over that merge.
           else if( query.objectTypeBytes.stateDisplayFlags & 0x20 )
           {
              StaticShape *s = static_cast<StaticShape *>( trackedTarget );
-... (30 more lines: git diff -W b1eade3fb aab84bf41 -- src/game/code/ssVehicleModule.cpp)
+... (30 more lines: git diff -W 7e8d4c9b1 2388a634c -- src/game/code/ssVehicleModule.cpp)
 ```
 
 ## 83. `WeaponArray::applyWeaponLoadout` 0x00496e18 (src/game/code/ssWeaponArray.cpp, 892 bytes, was DIFF)
 
-2026-12-02 02:02, merge aab84bf41.
+2026-12-02 02:02, merge 2388a634c.
 - WeaponArray::applyWeaponLoadout MATCH with a named render image local
 
 ```diff
@@ -9551,12 +9551,12 @@ definition over that merge.
  //---------------------------------------------------------------------------------------------
  
  // 0x00497194, 53 B: the count byte, then each slot's state byte (0x004968f0).
-... (1 more lines: git diff -W b1eade3fb aab84bf41 -- src/game/code/ssWeaponArray.cpp)
+... (1 more lines: git diff -W 7e8d4c9b1 2388a634c -- src/game/code/ssWeaponArray.cpp)
 ```
 
 ## 84. `Vehicle::OrderGuard::execute` 0x004ae39c (src/game/code/ssSquadCommand.cpp, 767 bytes, was DIFF)
 
-2026-12-02 02:02, merge aab84bf41.
+2026-12-02 02:02, merge 2388a634c.
 - OrderGuard::execute MATCH with a named UInt8 active; OPEN lines for 1-6
 
 ```diff
@@ -9679,7 +9679,7 @@ definition over that merge.
 
 ## 85. `SimGui::HudDlgPrefPopUp::onMessage` 0x0052b270 (src/game/code/ssHudDlgPrefPopUp.cpp, 323 bytes, was DIFF)
 
-2026-12-02 00:21, merge b1eade3fb.
+2026-12-02 00:21, merge 7e8d4c9b1.
 - HudDlgPrefPopUp::onMessage: name the playback bool (MATCH); OPEN lines
 
 ```diff
@@ -9739,7 +9739,7 @@ definition over that merge.
 
 ## 86. `Turret::initVehicleComponentsAndNodes` 0x0044453c (src/game/code/turret.cpp, 677 bytes, was DIFF)
 
-2026-12-01 23:05, merge af634fd53.
+2026-12-01 23:05, merge 33478658c.
 - Turret::initVehicleComponentsAndNodes matches: shape, head and mask locals
 
 ```diff
@@ -9863,12 +9863,12 @@ definition over that merge.
 +         sensorRecord.ownTeamMask = mask;                      // 0x004447c7..0x004447cd  (a byte local, as setTeamMask)
        }
     }
-... (8 more lines: git diff -W 4c575c47b af634fd53 -- src/game/code/turret.cpp)
+... (8 more lines: git diff -W ea3080bad 33478658c -- src/game/code/turret.cpp)
 ```
 
 ## 87. `SimGui::HudManager::addHudElement` 0x0050bba4 (src/engine/SimGui/code/ssHudManager.cpp, 409 bytes, was DIFF)
 
-2026-12-01 23:05, merge af634fd53.
+2026-12-01 23:05, merge 33478658c.
 - HudManager::addHudElement matches through a HudMtrCtrl::setWatchedVehicle inline
 
 ```diff
@@ -9983,7 +9983,7 @@ definition over that merge.
 
 ## 88. `SimGui::HudMtrChatRecieve::processEvent` 0x005275f4 (src/game/code/ssHudMtrChatRecieve.cpp, 175 bytes, was DIFF)
 
-2026-12-01 23:05, merge af634fd53.
+2026-12-01 23:05, merge 33478658c.
 - HudMtrChatRecieve::processEvent matches: the message read into a local
 
 ```diff
@@ -10055,7 +10055,7 @@ definition over that merge.
 
 ## 89. `SimGui::HudMtrSelectPopUp::onAdd` 0x00527828 (src/engine/SimGui/code/ssHudMtrSelectPopUp.cpp, 262 bytes, was DIFF)
 
-2026-12-01 23:05, merge af634fd53.
+2026-12-01 23:05, merge 33478658c.
 - HudMtrSelectPopUp::onAdd matches: the close box's extent size in a local
 
 ```diff
@@ -10142,7 +10142,7 @@ definition over that merge.
 
 ## 90. `StaticShape::read` 0x004576cc (src/game/code/ssShapeObject.cpp, 1753 bytes, was DIFF)
 
-2026-12-01 22:25, merge 4c575c47b.
+2026-12-01 22:25, merge ea3080bad.
 - StaticShape::read matches: one hasString for both name records; OPEN notes
 
 ```diff
@@ -10266,12 +10266,12 @@ definition over that merge.
 -            preferredDisplayNameText[ len ] = 0;                 // 0x00457994
 -         }
 +         delete [] preferredDisplayNameText;                     // 0x00457964
-... (140 more lines: git diff -W e4e0d30c8 4c575c47b -- src/game/code/ssShapeObject.cpp)
+... (140 more lines: git diff -W 4b365fdf6 ea3080bad -- src/game/code/ssShapeObject.cpp)
 ```
 
 ## 91. `StaticShape::shapeFlagsChanged` 0x00452028 (src/game/code/ssShapeObject.cpp, 541 bytes, was DIFF)
 
-2026-12-01 22:02, merge e4e0d30c8.
+2026-12-01 22:02, merge 4b365fdf6.
 - shapeFlagsChanged matches through a StaticShape::getDamageGroup inline; OPEN notes
 
 ```diff
@@ -10395,12 +10395,12 @@ definition over that merge.
        char attackerId[ 8 ];
        itoa( (int) m_structureScripts.lastAttackerId, attackerId, 10 );
        runStructureScript( 3,
-... (36 more lines: git diff -W 952a33432 e4e0d30c8 -- src/game/code/ssShapeObject.cpp)
+... (36 more lines: git diff -W 062b18fee 4b365fdf6 -- src/game/code/ssShapeObject.cpp)
 ```
 
 ## 92. `ESCSDelegate::onConnectionError` 0x0045febc (src/game/code/ssShippedCSDelegate.cpp, 498 bytes, was DIFF)
 
-2026-12-01 22:02, merge e4e0d30c8.
+2026-12-01 22:02, merge 4b365fdf6.
 - onConnectionError matches through a PlayerManager::getPlayerRep inline
 
 ```diff
@@ -10496,7 +10496,7 @@ definition over that merge.
 
 ## 93. `Vehicle::maybePostRandomChatMessage` 0x0047afe8 (src/game/code/ssVehicleModule.cpp, 564 bytes, was DIFF)
 
-2026-12-01 21:31, merge 952a33432.
+2026-12-01 21:31, merge 062b18fee.
 - maybePostRandomChatMessage matches: PlayerManager::get, draw through ssScaleRandomDraw
 
 ```diff
@@ -10610,7 +10610,7 @@ definition over that merge.
 
 ## 94. `SimGui::HudMtrRadar::drawLinearGaugeBar` 0x00518cc0 (src/engine/SimGui/code/ssHudMtrRadar.cpp, 476 bytes, was DIFF)
 
-2026-12-01 21:31, merge 952a33432.
+2026-12-01 21:31, merge 062b18fee.
 - drawLinearGaugeBar matches: y sums written table + offset.y, no local
 
 ```diff
@@ -10662,7 +10662,7 @@ definition over that merge.
 
 ## 95. `SimGui::HudMtrIntDamage::onAdd` 0x00525ee4 (src/engine/SimGui/code/ssHudMtrIntDamage.cpp, 460 bytes, was DIFF)
 
-2026-12-01 21:31, merge 952a33432.
+2026-12-01 21:31, merge 062b18fee.
 - HudMtrIntDamage::onAdd matches via an inline taking (codes, damage); OPEN notes
 
 ```diff
@@ -10743,7 +10743,7 @@ definition over that merge.
 
 ## 96. `SimGui::HudMtrCommand::setOrderTarget` 0x0052a060 (src/game/code/ssHudMtrCommand.cpp, 731 bytes, was DIFF)
 
-2026-12-01 21:31, merge 952a33432.
+2026-12-01 21:31, merge 062b18fee.
 - setOrderTarget matches through a Vehicle::getTrackedTarget inline; OPEN notes
 
 ```diff
@@ -10842,7 +10842,7 @@ definition over that merge.
 
 ## 97. `DustManager::updateAndReapEntries` 0x0045d648 (src/game/code/ssDustPool.cpp, 262 bytes, was DIFF)
 
-2026-12-01 20:59, merge 285f8cc64.
+2026-12-01 20:59, merge 8b03d19c4.
 - updateAndReapEntries matches: blocks[ i ] indexed; OPEN notes on four others
 
 ```diff
@@ -10966,12 +10966,12 @@ definition over that merge.
 +   }
  
     return true;
-... (3 more lines: git diff -W c7c882f99 285f8cc64 -- src/game/code/ssDustPool.cpp)
+... (3 more lines: git diff -W 655406b93 8b03d19c4 -- src/game/code/ssDustPool.cpp)
 ```
 
 ## 98. `WeaponArray::inspectRead` 0x004980a4 (src/game/code/ssWeaponArray.cpp, 250 bytes, was DIFF)
 
-2026-12-01 20:59, merge 285f8cc64.
+2026-12-01 20:59, merge 8b03d19c4.
 - inspectRead matches: list.bytes[ i + 1 ] indexed, not a hand-walked pointer
 
 ```diff
@@ -11037,7 +11037,7 @@ definition over that merge.
 
 ## 99. `ESShapeInstance::findPreviewAnimationCelKey` 0x004beb0c (src/game/code/ssShapeHolder.cpp, 195 bytes, was DIFF)
 
-2026-12-01 20:59, merge 285f8cc64.
+2026-12-01 20:59, merge 8b03d19c4.
 - findPreviewAnimationCelKey matches as an ESShapeInstance member reading the node list
 
 ```diff
@@ -11107,7 +11107,7 @@ definition over that merge.
 
 ## 100. `ssAddVehicleQuotaAtTier` 0x004f0c48 (src/game/code/ssVehCustController.cpp, 177 bytes, was DIFF)
 
-2026-12-01 20:59, merge 285f8cc64.
+2026-12-01 20:59, merge 8b03d19c4.
 - ssAddVehicleQuotaAtTier matches: indexed loops, continue tests, a counter each
 
 ```diff

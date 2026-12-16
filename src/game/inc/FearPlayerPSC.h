@@ -1,25 +1,20 @@
-#ifndef _H_FEARPLAYERPSC
-#define _H_FEARPLAYERPSC
+#ifndef _FEARPLAYERPSC_H_
+#define _FEARPLAYERPSC_H_
 
 #include "netPacketStream.h"
 #include "PlayerManager.h"
 
-// supress inlining warning
 #ifdef __BORLANDC__
 #pragma option -w-inl
 #endif
 
 #ifdef _MSC_VER
-#pragma warning(disable : 4710) // suppress inline warning
 #endif
 
-class PlayerManager;
 class SimActionEvent;
 class CMDConsole;
 
 class SimActionMap;
-class SimGainFocusEvent;
-class SimLoseFocusEvent;
 class Vehicle;
 class DummyScopeObject;
 class ChatEvent;
@@ -124,9 +119,10 @@ public:
    // else to PacketStreamClient::processEvent.  The camera query (SimCameraSet) and the
    // Tribes action events are not the PSC's in the image.
    bool processEvent(const SimEvent *event);
-   void processRecorderStream(StreamIO *, DWORD time);
    void endRecordingWithoutReader();      // processRecorderStream's arm for a missing camera or control object
 
+   // Plays back a recording's stream.
+   void processRecorderStream(StreamIO *sio, DWORD time);
    // A virtual: one byte store, a flag set to 1.
    void notifyPlaybackOver();
    // A virtual: the recording's footer.

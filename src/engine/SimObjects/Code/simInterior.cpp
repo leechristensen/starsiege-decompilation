@@ -14,6 +14,9 @@
 #include "simResource.h"
 #include "simTimerGrp.h"
 #include "stringTable.h"
+#if STARSIEGE_VERSION >= 1004
+#include "itrlightmapmanager.h"
+#endif
 
 //----------------------------------------------------------------------------
 // Persistent data members and macros...
@@ -501,6 +504,22 @@ SimInterior::onSimObjectTransformEvent(const SimObjectTransformEvent *event)
    return true;
 }
 
+#if STARSIEGE_VERSION >= 1004
+// 1.004: a ghost's lightmaps live in the shared OpenGL pages while it is in the world
+//@1004 0x006b7f48
+void
+SimInterior::onRemove()
+{
+   if (isGhost() == true) {
+      ITRLightMapManager* pManager = ITRLightMapManager::get();
+      ITRInstance* pInstance = getInstance();
+      if (pInstance != NULL)
+         pInstance->releaseLightMaps(pManager);
+   }
+   Parent::onRemove();
+}
+#endif
+
 bool
 SimInterior::onAdd()
 {
@@ -517,6 +536,14 @@ SimInterior::onAdd()
    }
    updateBoundingBox();
 
+#if STARSIEGE_VERSION >= 1004
+   if (isGhost() == true) {
+      ITRLightMapManager* pManager = ITRLightMapManager::get();
+      ITRInstance* pInstance = getInstance();
+      if (pInstance != NULL)
+         pInstance->registerLightMaps(pManager);
+   }
+#endif
    return true;
 }
 

@@ -18,6 +18,9 @@
 #include <simCollisionImages.h>
 
 #include "simMovingShape.h"
+#if STARSIEGE_VERSION >= 1004
+#include "gOGLSfc.h"
+#endif
 
 #ifdef __BORLANDC__
 #pragma option -a4
@@ -181,6 +184,13 @@ class DLLAPI SimInteriorShape : public SimMovingShape
 
    //-------------------------------------- Event/Query handlers
   protected:
+#if STARSIEGE_VERSION >= 1004
+   static void surfaceEventCallback(const OpenGL::Surface::Event event,
+                                    OpenGL::Surface*             pSurface,
+                                    const unsigned long          data);
+   void invalidateLightMaps();
+   void onRemove();
+#endif
    bool onAdd();
 	bool onSimEditEvent(const SimEditEvent*);
    bool onSimTimerEvent(const SimTimerEvent*);

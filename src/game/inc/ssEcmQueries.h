@@ -18,7 +18,7 @@ static bool ssEcmEnabledAndPositive( const SSEnabledRecord *ecm )
 static float ssEcmQueryValue( const SSEnabledRecord *ecm )
 {
    if( ecm->typeRow )
-      return static_cast<const SSEcmTypeRow *>( ecm->typeRow )->queryValue;
+      return static_cast<const ECMDefinition *>( ecm->typeRow )->queryValue;
    return 0.0f;
 }
 

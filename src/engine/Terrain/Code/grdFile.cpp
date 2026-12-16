@@ -302,6 +302,32 @@ void GridFile::invalidateId(GridBlock::Id theId)
       }
 }
 
+#if STARSIEGE_VERSION >= 1004
+//---------------------------------------------------------------------------
+// 1.004: finds the first blockMap position holding theId and gives its origin in squares (the
+// block's size times the position); SimTerrain uses it to copy each block's light map to the
+// terrain file.
+//@1004 0x005f36b0
+bool GridFile::getBlockOrigin(GridBlock::Id theId, Point2I& origin)
+{
+   for ( int y=0; y<size.y; y++ )
+      for ( int x=0; x<size.x; x++ )
+      {
+         GridFile::Block *blk = getBlockMap( Point2I(x,y) );
+         if ( blk && (blk->blockId==theId) )
+         {
+            GridBlock *block = blockList.findBlock( blk->blockId );
+            if ( !block )
+               return ( false );
+            origin.x = block->getSize().x * x;
+            origin.y = block->getSize().y * y;
+            return ( true );
+         }
+      }
+   return ( false );
+}
+#endif
+
 //---------------------------------------------------------------------------
 
 //---------------------------------------------------------------------------

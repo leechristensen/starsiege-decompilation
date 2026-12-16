@@ -1,8 +1,8 @@
 #ifndef _H_FEARGUIIRCHELPCONTROL
 #define _H_FEARGUIIRCHELPCONTROL
 
-#include <simguihelpctrl.h>
-#include <simguitextformat.h>
+#include <simGuiHelpCtrl.h>
+#include <simGuiTextFormat.h>
 
 namespace SimGui
 {
@@ -19,7 +19,7 @@ class GuiIRCHelpCtrl : public HelpCtrl
        GuiIRCHelpCtrl();
       ~GuiIRCHelpCtrl();
 
-      void setHelpText(const char *, float, bool);
+      void setHelpText(const char *lpszText, float timeElapsed, bool mouseClicked = FALSE);
       void render(GFXSurface *);
 
       DECLARE_PERSISTENT(GuiIRCHelpCtrl);   // tag 'Sihc' (static init), registered in simGuiPersTags.cpp

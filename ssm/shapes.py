@@ -255,7 +255,7 @@ KINDS = ("ifchain", "earlyret", "ternary", "structcopy", "compound", "loopvar", 
          "pointerwalk", "shiftmul", "predlocal", "resultlocal", "fieldlocal", "compoundint", "mulfold", "calllocal", "floatrecip", "floatassoc", "decrcmpunsafe",
          "gatenest", "earlyblock", "ctorargs", "declswap", "accessortemp", "splitcounter", "forscope",
          "unwrapblock", "wrapblock", "bodydecl", "declmove", "reread", "rereadunsafe",
-         "forwhileunsafe", "incuse", "elsebreak", "samereg",
+         "forwhileunsafe", "incuse", "elsebreak", "samereg", "getteruse", "deaddef", "boolcmp",
          "emptyblock", "addrderef")
 # kinds that may change the meaning under a condition the parser cannot check (named in each label):
 # off in `--shapes all`, on in the sweep (`SWEEP`)
@@ -291,7 +291,7 @@ _TYPED = {"structcopy", "compound", "cache", "cacheunsafe", "emptysize", "indexw
           "commute", "chainasgn", "derefhoist", "inlineapply", "addrinline", "inequality", "condzero", "switchchain",
           "namedtemp", "addrtemp", "retlocal", "getterlocal", "getterlocalunsafe", "readlocal", "chainsplit", "ctorinit",
           "pointerwalk", "shiftmul", "predlocal", "fieldlocal", "compoundint", "mulfold", "calllocal", "floatrecip", "floatassoc", "decrcmpunsafe", "ctorargs", "accessortemp", "declswap",
-          "forscope", "unwrapblock", "wrapblock", "bodydecl", "movetouse", "reread", "rereadunsafe"}
+          "forscope", "unwrapblock", "wrapblock", "bodydecl", "movetouse", "reread", "rereadunsafe", "getteruse", "boolcmp"}
 
 
 class ParseError(Exception):
@@ -10452,6 +10452,151 @@ class Gen:
         g = self._getter(ty, t[a + 2].text)
         return (t[a].text, t[a + 2].text, g) if g else None
 
+    def getteruses(self):
+        """`T *p = x->getM();` and, opening the statement right after it, p's first use `p->f( .. )` -> that use
+        written through the getter again, `x->getM()->f( .. )`, the local kept for the later ones: bcc32 shares the
+        one load, into a scratch register, and copies it to the local's (`mov edx,[eax+0x158]; mov edi,edx`:
+        LightMapHACKDL, 1.004).  Only a plain inline getter (`return member;`), and only where nothing lies between
+        the two reads: the next statement's first token, or the first of an if's condition."""
+        fn = self.fn
+        t = fn.t
+        k = "getteruse"
+        declared = fn.declared()
+        for n in fn.nodes:
+            if not n.decl or n.parent is None or n.parent.kind != "block" or n.kind != "simple" or len(n.decl.decls) != 1:
+                continue
+            name_i, ptr, init, ctor, arr = n.decl.decls[0]
+            name = t[name_i].text
+            if arr or ctor or init is None or declared[name] != 1 or name in fn.params:
+                continue
+            g = self._getter_call(init[0], init[1])
+            if g is None:
+                continue
+            later = [i for i in fn.mentions(name) if i >= n.t1]
+            if len(later) < 2:
+                continue                                    # one use: onceuse's
+            if not g[2][1]:
+                self.refuse(k, "the getter is not a plain inline member read")
+                continue
+            kids = n.parent.kids
+            j = kids.index(n)
+            st = kids[j + 1] if j + 1 < len(kids) else None
+            first = None
+            if st is not None and st.kind == "simple" and not st.decl:
+                first = st.t0
+            elif st is not None and st.kind == "if" and st.cond:
+                first = st.cond[0]
+            u = later[0]
+            if first is None or u != first or t[u + 1].text != "->":
+                self.refuse(k, "the local's first use does not open the next statement")
+                continue
+            et = fn.tx(*init)
+            self.add(k, t[u].s, "%s = %s; %s->.. -> %s->.. in the next statement, the local kept for the later uses"
+                     % (name, et[:40], name, et[:40]), [(t[u].s, t[u].e, et)])
+
+    def _boolness(self, a, b):
+        """t[a:b] read as a truth value of a declared type -> "bool", "Bool" (the engine's int: zero or anything) or
+        None: a local, a parameter or a member chain of that type, or a call of a member function declared to
+        return it."""
+        fn = self.fn
+        t = fn.t
+        if b <= a:
+            return None
+        if t[b - 1].text == ")":
+            m, cls = self._pred_call(a, b, inline=False)
+            r = self._method(cls, m) if m is not None else None
+            return norm(r[0]) if r else None
+        if t[a].kind != "id" or top_ops(t, a, b):
+            return None
+        ty = fn.type_of(a, b) if fn.types is not None else (fn.type_of_name(t[a].text, a) if b == a + 1 else None)
+        ty = norm(ty).rstrip("&") if ty else None
+        return ty if ty in ("bool", "Bool") else None
+
+    def boolcmps(self):
+        """One operand of an if's or while's condition (of its && / ||) as a comparison with the literal, and back:
+        `!e` <-> `e == false`, and for a `bool` `e` <-> `e == true`.  e is a bool local, parameter or member, or a
+        call of a member function declared to return bool.  The value is the same; the code is not: `flag == true`
+        compares with 1 where `flag` tests (`cmp bl,1` against `test bl,bl`: HazeTriCache::emitFan, 1.004), and a
+        call's result compared with false changes what the scratch registers hold after it
+        (TerrainRender::renderFullMip: `if(pTxCache->setTexture(..) == false)`)."""
+        fn = self.fn
+        t = fn.t
+        k = "boolcmp"
+        for st in fn.nodes:
+            if st.kind not in ("if", "while") or not st.cond or st.cond[1] <= st.cond[0]:
+                continue
+            a, b = st.cond
+            ops = top_ops(t, a, b)
+            if any(o[2] < 3 for o in ops):
+                continue                                   # an assignment, a ?: or a comma at the top
+            cuts = [o[0] for o in ops if o[2] in (3, 4)]
+            for x0, x1 in zip([a] + [c + 1 for c in cuts], cuts + [b]):
+                inner = [o for o in ops if x0 <= o[0] < x1]
+                if not inner:
+                    if t[x0].text == "!":
+                        if self._boolness(x0 + 1, x1):
+                            e = fn.tx(x0 + 1, x1)
+                            self.add(k, t[x0].s, "!%s -> %s == false" % (e[:40], e[:40]),
+                                     [(t[x0].s, t[x0 + 1].s, ""), (t[x1 - 1].e, t[x1 - 1].e, " == false")])
+                    elif self._boolness(x0, x1) == "bool":
+                        e = fn.tx(x0, x1)
+                        self.add(k, t[x0].s, "%s -> %s == true" % (e[:40], e[:40]), [(t[x1 - 1].e, t[x1 - 1].e, " == true")])
+                    continue
+                if len(inner) != 1 or inner[0][1] != "==" or inner[0][0] != x1 - 2 or t[x1 - 1].text not in ("false", "true"):
+                    continue
+                kind = self._boolness(x0, x1 - 2)
+                if kind is None:
+                    self.refuse(k, "the compared operand is not a bool in view")
+                    continue
+                e = fn.tx(x0, x1 - 2)
+                if t[x1 - 1].text == "false":
+                    self.add(k, t[x0].s, "%s == false -> !%s" % (e[:40], e[:40]),
+                             [(t[x0].s, t[x0].s, "!"), (t[x1 - 3].e, t[x1 - 1].e, "")])
+                elif kind == "bool":
+                    self.add(k, t[x0].s, "%s == true -> %s" % (e[:40], e[:40]), [(t[x1 - 3].e, t[x1 - 1].e, "")])
+                else:
+                    self.refuse(k, "`== true` on a Bool is a comparison with 1")
+
+    def deaddefs(self):
+        """A scalar or pointer parameter the function's own block reads for the last time in a statement that is not
+        its last -> `T unused = x;` before each of the three statements that follow: a definition nothing reads
+        emits no code and still counts as a use (a PHANTOM entry of `alloc --table`), so x is alive past the local
+        it was copied to, cannot share that local's register and stays in its stack home (`mov [ebp-4],edx` ..
+        `mov ebx,[ebp-4]`: ITRLightMapManager::repack, 1.004, `Int32 count = last - first + 1;` after the loop
+        that copies `first` to its counter).  The name and the expression are the tool's: a hit says where the
+        original has a local it never reads (a count kept for a check), the twin says what it computed."""
+        fn = self.fn
+        t = fn.t
+        k = "deaddef"
+        kids = fn.body.kids
+        taken = None
+        for name, ty in fn.params.items():
+            if not ty or not (ty.endswith("*") or ty in SCALARS):
+                continue
+            uses = [i for i in fn.mentions(name) if fn.body.t0 <= i < fn.body.t1]
+            if not uses:
+                continue
+            st = self._kid_of(fn.body, uses[-1])
+            if st is None:
+                continue
+            j = kids.index(st)
+            if j + 1 >= len(kids):
+                self.refuse(k, "the parameter's last read is in the function's last statement")
+                continue
+            if taken is None:
+                taken = self._names_taken(self._member_names())
+            new = next(x for x in ("unused", "unused2", "unused3", "unusedParam") if x not in taken)
+            for nx in kids[j + 1:j + 4]:
+                if nx.kind in ("return", "break", "continue", "goto") and nx is not kids[j + 1]:
+                    break
+                at = fn.lstart(fn.S(nx))
+                if fn.text[at:fn.S(nx)].strip():
+                    continue                                # the statement does not open its line
+                text = "%s%s = %s;" % (re.sub(r"\s*(\*+)$", r" \1", ty) if ty.endswith("*") else ty + " ", new, name)
+                self.add(k, fn.S(nx), "%s before line %d: %s read once more, by a definition nothing reads (the "
+                         "name and the expression are the tool's)" % (text, fn.line(fn.S(nx)), name),
+                         [(at, at, fn.indent(nx) + text + "\n")])
+
     def _getter_sites(self, blk):
         """[(statement, whole-?: range, getter text, occurrences [(s, e)], (x, m, (type, plain)))] for the statements
         of blk that initialise a local or assign a name from `G ? .. G-> .. : ..` (G a getter call)."""
@@ -12348,7 +12493,7 @@ class Gen:
     # ---- predlocal: `if( p->pred() ) X` -> `bool v = p->pred(); if( v ) X` for an inline predicate in view ----------
     # (HudDlgPrefPopUp::onMessage: `bool playback = (..)->ssIsPlaybackView(); if( playback )` matched; the reverse is
     # onceuse's.  readlocal names member reads, not calls.)
-    def _pred_call(self, a, b):
+    def _pred_call(self, a, b, inline=True):
         """t[a:b] is a call `X->m( .. )`, `X.m( .. )` or `m( .. )` of a bool member function defined in its class
         body -> (the method's name, its class) or why not."""
         fn = self.fn
@@ -12394,6 +12539,8 @@ class Gen:
             return None, "the callee is not in view"
         if norm(r[0]) not in ("bool", "Bool"):
             return None, "the callee does not return bool"
+        if not inline:
+            return m, cls
         hit = self.fn.types._class(norm(cls).rstrip("*&").split("<")[0].split("::")[-1]) if self.fn.types else None
         if hit is None:
             return None, "the callee is not in view"
@@ -13883,7 +14030,8 @@ _RUNS = ((("onceuse",), "onceuses"), (("swapstmt", "swapunsafe"), "swapstmts"), 
          (("declswap",), "declswaps"), (("accessortemp",), "accessortemps"), (("splitcounter",), "splitcounters"),
          (("forscope",), "forscopes"), (("unwrapblock",), "unwrapblocks"), (("bodydecl",), "bodydecls"), (("declmove",), "declmoves"),
          (("reread", "rereadunsafe"), "rereads"), (("incuse",), "incuses"), (("elsebreak",), "elsebreaks"),
-         (("samereg",), "sameregs"))
+         (("samereg",), "sameregs"), (("getteruse",), "getteruses"), (("deaddef",), "deaddefs"),
+         (("boolcmp",), "boolcmps"))
 
 
 def _composed(text, first, last, cfg, line, lab, at):

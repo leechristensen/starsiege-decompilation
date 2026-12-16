@@ -112,7 +112,11 @@ public:
    void onConnectionRequested(DNet::VC *vc, BYTE *data, int datalen);
    void onConnectionRejected(DNet::VC *vc, BYTE *data, int datalen);
    bool processArguments(int argc, const char **argv);
+#if STARSIEGE_VERSION >= 1004
+   Net::PacketStreamClient *addStreamClients(Net::PacketStream *ps);
+#else
    void addStreamClients(Net::PacketStream *ps);
+#endif
    void simDisconnect();
    bool simConnect(const char *transportAddress);
    void overrideNetPrefsForLoopback();
@@ -120,7 +124,11 @@ public:
 
    // The connect-time virtuals are in src/game/code/ESCSDelegate.cpp; the accept
    // reply writer is its helper.
+#if STARSIEGE_VERSION >= 1004
+   void ssBuildConnectPacket(DNet::VC *vc, int clientVersion);
+#else
    void ssBuildConnectPacket(DNet::VC *vc);
+#endif
    bool hasTransportNamed(const char *name);
    // ESCSDelegate's server-info reply: the answering server's record out of the game-info packet, and the
    // payload a querying client or master receives.  The virtuals getPingInfo .. gotGameInfo below are

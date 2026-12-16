@@ -17,6 +17,9 @@
 #include "simResource.h"
 #include "console.h"
 #include "simTimerGrp.h"
+#if STARSIEGE_VERSION >= 1004
+#include "itrlightmapmanager.h"
+#endif
 int SimInteriorShape::sm_fileVersion = 4;
 
 //-------------------------------------- InteriorShape database class declarations.
@@ -614,6 +617,47 @@ SimInteriorShape::processArguments(int          argc,
 // Event/Query Handlers
 //--------------------------------------
 //
+#if STARSIEGE_VERSION >= 1004
+// 1.004: a ghost's lightmaps live in the shared OpenGL pages; when the surface
+//  loses its textures every surface's lightmap is built again.
+//@1004 0x0069a4c4
+void
+SimInteriorShape::surfaceEventCallback(const OpenGL::Surface::Event event,
+                                       OpenGL::Surface*,
+                                       const unsigned long data)
+{
+   SimInteriorShape* pShape = (SimInteriorShape*) data;
+   if (event == OpenGL::Surface::FlushCache || event == OpenGL::Surface::DeleteSurface)
+      pShape->invalidateLightMaps();
+}
+
+//@1004 0x0069a4d8
+void
+SimInteriorShape::invalidateLightMaps()
+{
+   ITRInstance* pInstance = getInstance();
+   if (pInstance != NULL) {
+      for (int i = 0; i < pInstance->getNumSurfaces(); i++)
+         pInstance->getSurface(i)->setLightMapNotValid();
+   }
+}
+
+//@1004 0x0069a4fc
+void
+SimInteriorShape::onRemove()
+{
+   if (isGhost() == true) {
+      OpenGL::Surface::unregisterInterestFunction(surfaceEventCallback, (unsigned long)this);
+
+      ITRLightMapManager* pManager = ITRLightMapManager::get();
+      ITRInstance* pInstance = getInstance();
+      if (pInstance != NULL)
+         pInstance->releaseLightMaps(pManager);
+   }
+   Parent::onRemove();
+}
+#endif
+
 bool
 SimInteriorShape::onAdd()
 {
@@ -633,7 +677,17 @@ SimInteriorShape::onAdd()
    
    root = findObject(manager,SimRootContainerId,root);
    root->addObject(this);
-   
+
+#if STARSIEGE_VERSION >= 1004
+   if (isGhost()) {
+      ITRLightMapManager* pManager = ITRLightMapManager::get();
+      ITRInstance* pInstance = getInstance();
+      if (pInstance != NULL)
+         pInstance->registerLightMaps(pManager);
+      OpenGL::Surface::registerInterestFunction(surfaceEventCallback, (unsigned long)this);
+   }
+#endif
+
    // Link us to whoever's around...
    //
    if (isOpen() == true) {

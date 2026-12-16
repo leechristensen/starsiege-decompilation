@@ -13,6 +13,10 @@
 #include "grdMetrics.h"
 #include "gOGLSfc.h"
 
+#if STARSIEGE_VERSION >= 1004
+// 1.004: render clears it before the OpenGL squares (the module's first 4 bytes of _DATA)
+static UInt32 g_downloadCount = 0;
+#endif
 
 namespace OpenGL {
 
@@ -532,6 +536,9 @@ void GridRender::render(GridFile* aFile)
 
    if (dynamic_cast<OpenGL::Surface*>(gfxSurface) != NULL) {
 	// Render all the squares in the queue
+#if STARSIEGE_VERSION >= 1004
+      g_downloadCount = 0;
+#endif
 	   SquareList::iterator itr;
 	   for (itr = squareList.begin();
 			   itr != squareList.end(); itr++) {
@@ -1078,6 +1085,11 @@ void GridRender::scanBlock(GridBlock* blck,const Point2I& bpos)
 	block->origin.y = float(blockPos.y << scale);
 	block->origin.z = 0.0f;
 
+#if STARSIEGE_VERSION >= 1004
+   if (block->getCoverBitmap() == NULL)
+      block->buildCoverBitmap();
+#endif
+
 	block->bufferOrigin.x = bufferOrigin.x - blockPos.x;
 	block->bufferOrigin.y = bufferOrigin.y - blockPos.y;
 
@@ -1441,11 +1453,84 @@ extern void RegisterTextureTer(GFXSurface*           io_pSurface,
                                GFXBitmap::CacheInfo* io_pCacheInfo,
                                const RectI&          io_rSubSection,
                                const int             in_flags);
+#if STARSIEGE_VERSION >= 1004
+extern void RegisterTextureTerCover(GFXSurface*           io_pSurface,
+                                    GFXTextureHandle      in_handle,
+                                    GFXLightMap*          io_pLightMap,
+                                    const GFXBitmap*      in_pTexture,
+                                    GFXBitmap::CacheInfo* io_pCacheInfo);
+#endif
 }
 
+#if STARSIEGE_VERSION >= 1004
 //---------------------------------------------------------------------------
-// (No finishSquareAsTempOGL: the original getSquarePoints is followed directly by
-// drawSquareOGL.  The Tribes cover-bitmap temp path is not in the original GridRender.)
+// 1.004 has Tribes' cover-bitmap temp path (nothing calls it: drawSquareOGL's call is
+// commented out there too).
+//@1004 0x005fa188
+void
+GridRender::finishSquareAsTempOGL(const Square&        square,
+                                  int                  numVisPolys,
+                                  int*                 polyVis,
+                                  TS::VertexIndexPair* ilist)
+{
+   int detail = square.dp->level;
+   GridBlock::Material* material = square.material;
+
+
+   Point2F l_textureCoor[9];
+   if (!detail) {
+      memcpy(l_textureCoor, TextureCoor[material->flags & GridBlock::Material::RotateMask], 9 * sizeof(float));
+   } else {
+      memcpy(l_textureCoor, TextureCoor[0], 9 * sizeof(float));
+   }
+   pointArray->useTextures(l_textureCoor);
+
+   float startX = square.pos.x;
+   float endX   = square.pos.x + (1 << detail);
+   float startY = square.pos.y;
+   float endY   = square.pos.y + (1 << detail);
+
+   for (int i = 0; i < 9; i++) {
+      l_textureCoor[i].x = (startX + l_textureCoor[i].x * (endX - startX)) / float(square.block->size.x);
+      l_textureCoor[i].y = (startY + l_textureCoor[i].y * (endY - startY)) / float(square.block->size.y);
+   }
+
+   GFXTextureHandle handle;
+   buildGlobalKey(handle, square.block);
+
+   if (!gfxSurface->setTextureHandle(handle)) {
+      // Handle not present...
+      GFXBitmap* pBitmap           = square.block->getCoverBitmap();
+      GFXLightMap* pLMap           = square.block->pSubLightmaps[0];
+      GFXBitmap::CacheInfo* pCInfo = &(square.block->pSubLMCacheInfo[0]);
+
+      OpenGL::RegisterTextureTerCover(gfxSurface,
+                                      handle,
+                                      pLMap,
+                                      pBitmap,
+                                      pCInfo);
+   } else {
+      // Handle present...
+   }
+
+   // Setup GFX state Haze overrides Persp.
+   float squareSize = float(1 << (scale + detail));
+   if(!isOrtho)
+   {
+      if (square.distance > hazeDistance - squareSize) {
+         gfxSurface->setHazeSource(GFX_HAZE_VERTEX);
+      } else {
+         gfxSurface->setHazeSource(GFX_HAZE_NONE);
+      }
+   }
+   // draw the polygons
+   drawPolys( numVisPolys, polyVis, ilist );
+}
+#else
+//---------------------------------------------------------------------------
+// (No finishSquareAsTempOGL: 1.003's getSquarePoints is followed directly by
+// drawSquareOGL.  The Tribes cover-bitmap temp path is not in 1.003's GridRender.)
+#endif
 //@WRITTEN 0x005f66e0 GridRender::drawSquareOGL
 void
 GridRender::drawSquareOGL(const Square& square, bool drawPass)
@@ -1486,8 +1571,16 @@ GridRender::drawSquareOGL(const Square& square, bool drawPass)
    AssertFatal(dynamic_cast<OpenGL::Surface*>(gfxSurface) != NULL, "Error, not an opengl surface!");
    if (!gfxSurface->setTextureHandle(gfxHandle))
    {
-      // No drawPass test here (the miss path goes straight to the
+#if STARSIEGE_VERSION >= 1004
+      if (drawPass == true) {
+//         finishSquareAsTempOGL(square, numVisPolys, polyVis, ilist);
+         AssertWarn(false, "This should never happen");
+         return;
+      }
+#else
+      // No drawPass test here in 1.003 (the miss path goes straight to the
       // texture registration below); the Tribes temp-cover early return is not in it.
+#endif
 
       if (detail) 
       {
@@ -2075,12 +2168,19 @@ GFXLightMap* GridRender::buildLightMap(const Square& square,int flags, int txtSh
 
 //---------------------------------------------------------------------------
 
+#if STARSIEGE_VERSION >= 1004
+extern DWORD gridCreateMipMap( int _mipLevel, Box2I& _area,
+	 Point2I& _matMapSize, GridBlock::Material* _matMap,
+	 TSMaterialList* _matList, int stride, BYTE *baseAddr, GFXBitmap* _defTex );
+#else
 extern void gridCreateMipMap( int _mipLevel, Box2I& _area,
 	 Point2I& _matMapSize, GridBlock::Material* _matMap,
 	 TSMaterialList* _matList, GFXBitmap* _bitmap, GFXBitmap* _defTex );
+#endif
 
-// The mip routine is handed the bitmap and a NULL default texture and stores the
-// palette index itself; nothing is assigned from a return value.
+// 1.003: the mip routine is handed the bitmap and a NULL default texture and stores the
+// palette index itself; nothing is assigned from a return value.  1.004 passes the stride
+// and the bits and stores the palette index it returns (Tribes' form).
 //@WRITTEN 0x005f7a58 GridRender::buildTexture
 void GridRender::buildTexture(GFXTextureHandle handle,GFXBitmap* bitmap,int)
 {
@@ -2105,6 +2205,9 @@ void GridRender::buildTexture(GFXTextureHandle handle,GFXBitmap* bitmap,int)
 #ifdef DEBUG
 	gridCreateMipMap(mipLevel,mapArea,mapSize,
 		block->materialMap,block->materialList,bitmap, defaultTexture);
+#elif STARSIEGE_VERSION >= 1004
+	bitmap->paletteIndex = gridCreateMipMap(mipLevel,mapArea,mapSize,
+		block->materialMap,block->materialList,bitmap->stride, bitmap->pBits, 0);
 #else
 	gridCreateMipMap(mipLevel,mapArea,mapSize,
 		block->materialMap,block->materialList,bitmap, 0);

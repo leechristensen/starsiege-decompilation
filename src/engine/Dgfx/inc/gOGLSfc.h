@@ -184,11 +184,51 @@ class Surface : public GFXSurface {
    static GLenum getPrefMagFilter();
    static int    getMaxTextureDetailLevel();
 
+#if STARSIEGE_VERSION >= 1004
+   // 1.004: lightmap hooks that hand on to gOGLFn.cpp (rbgfx.lib's records give the names)
+  public:
+   void setTextureLightmapHACK(const GFXBitmap* pBitmap,
+                               const UInt32     in_sizeX,
+                               const UInt32     in_sizeY,
+                               const UInt32     in_offsetX,
+                               const UInt32     in_offsetY,
+                               const UInt32     in_lightScale,
+                               const UInt32     lightmapGLName,
+                               const UInt32     lightmapDim,
+                               const UInt32     startx,
+                               const UInt32     starty,
+                               const Int32      in_lmapOffsetX,
+                               const Int32      in_lmapOffsetY);
+   void lightMapHack(GFXBitmap* pLightMap, const UInt32 texUnit);
+   void lightMapHackDL(GFXBitmap* pLightMap, const UInt32 texUnit);
+#endif
 
    enum Event {
       FlushCache,
+#if STARSIEGE_VERSION >= 1004
+      CreateSurface,
+      DeleteSurface      // 1.004: rbgfx.lib's debug records list a third enumerator
+#else
       CreateSurface
+#endif
    };
+#if STARSIEGE_VERSION >= 1004
+   // 1.004's rbgfx.lib defines both (their mangled names give the types); SimTerrain registers
+   // its ghost for the CreateSurface event.
+   typedef void (*InterestFunction)(const Event, Surface*, const unsigned long);
+   static void registerInterestFunction(InterestFunction, unsigned long);
+   static void unregisterInterestFunction(InterestFunction, const unsigned long);
+
+   // What registerInterestFunction keeps: the entry (8 bytes, fields fn and data) and the static
+   // vector of them, as gOGLSfc.cpp's debug records in rbgfx.lib name them.
+   struct InterestEntry {
+      InterestFunction fn;
+      unsigned long    data;
+   };
+   static Vector<InterestEntry> sm_interestVector;
+
+   void sendEvent(Event event);
+#endif
 };
 
 

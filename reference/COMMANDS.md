@@ -95,7 +95,16 @@ The full listing, every option, moved here from `README.md` (which keeps the eve
                                                   # pairs first; two bare counters `Int32 i; int k;`
                                                   # judged by the loops that set them, interleaving
                                                   # k, i, k, i as apart, nested refused; splitcounter
-                                                  # the reverse, `T i;` as `T i; T k;`);
+                                                  # the reverse, `T i;` as `T i; T k;`); a getter
+                                                  # local's first use, opening the next statement,
+                                                  # through the getter again, the local kept
+                                                  # (getteruse: `T *p = s->getM(); s->getM()->f();`);
+                                                  # a parameter read once more by a definition
+                                                  # nothing reads, after its last read (deaddef:
+                                                  # `Int32 count = last - first + 1;`, no code, the
+                                                  # parameter keeps its stack home); `!e` against
+                                                  # `e == false` and a bool's `e` against `e == true`,
+                                                  # per operand of a condition (boolcmp);
                                                   # `shapes.UNSAFE` (guardpullunsafe: statements after a
                                                   # clamp pulled into its arm; getterlocalunsafe;
                                                   # decrcmpunsafe: `x < 1` against `x - 1 < 0`;
@@ -114,7 +123,9 @@ The full listing, every option, moved here from `README.md` (which keeps the eve
                                                   # --probe-accessor: each read, store or element read of another
                                                   # object's member through an injected one-line member inline (the
                                                   # first 30 sites): a rise says the original went through the
-                                                  # class's inline (`setWatchedVehicle`), named when the class has it
+                                                  # class's inline (`setWatchedVehicle`), named when the class has it;
+                                                  # and each call with arguments on another object through an inline
+                                                  # of its class taking them by value (the first 30 calls)
     bin/ssm diff FILE NAME --unscheduled          # also ours with `#pragma option -O-S` above it (the scheduler off), and
                                                   # each hunk read with it: emission or the scheduler
     bin/ssm diff FILE NAME --class                # what kind of difference: the wall (calls, branches, registers, spills,
@@ -216,3 +227,5 @@ The full listing, every option, moved here from `README.md` (which keeps the eve
     bin/ssm after FILE PRED [--write]             # FILE compiled alone and after PRED in one bcc32 run: what changes;
                                                   # "accept" when something gets better and nothing worse (--write: ssm.json)
     bin/ssm stop                                  # stop the background wineservers when done
+    bin/ssm --build 1004 CMD ...                  # any command against another build's original (ssm.json `builds`):
+                                                  # its own state (builds/1004/), link order, scratch, `//@1004 0xVA` markers

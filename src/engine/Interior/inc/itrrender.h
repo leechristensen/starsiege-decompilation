@@ -74,7 +74,12 @@ public:
 	void processSurfaces();
 	void processPoints();
 	void renderSurfaces();
+#if STARSIEGE_VERSION >= 1004
+	void renderSurfacesOGLMultiTex();
+	void renderSurfacesOGL2Pass();
+#else
 	void renderSurfacesOGL(bool drawPass);
+#endif
 
   public:
 	void render(TSRenderContext&         rc,

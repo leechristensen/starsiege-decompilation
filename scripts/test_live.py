@@ -638,7 +638,7 @@ def test_one_to_one():
     assert code == 0, out
     assert "EAX = oldPlaying" not in out and re.search(r"^   original: .*\bEDX = oldPlaying\b", out, re.M), out
     if re.search(r"^   \?live.*\bEAX = changed\b", out, re.M):
-        # since 0387cba (the two bit tests named) ours keeps `changed` in EAX as the original does: no slot to pair
+        # since 2427795 (the two bit tests named) ours keeps `changed` in EAX as the original does: no slot to pair
         print("  (playingAnimationsChanged keeps `changed` in EAX now: the slot half of this case is skipped)")
         return
     assert "   original: EAX holds what ours keeps in slot [esp+0x0] (changed)" in out, out

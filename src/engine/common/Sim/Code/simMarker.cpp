@@ -206,7 +206,11 @@ void SimMarker::unpackUpdate(Net::GhostManager *, BitStream *stream)
 //------------------------------------------------------------------------------
 void SimMarker::inspectRead(Inspect* insp)
 {
+#if STARSIEGE_VERSION >= 1004
+   SimObject::inspectRead(insp);   // 1.004: the original calls SimObject's, not SimNetObject's
+#else
 //   Parent::inspectRead(insp);
+#endif
 
    Point3F   pos;
    Point3F  rot;
@@ -225,7 +229,11 @@ void SimMarker::inspectRead(Inspect* insp)
 
 void SimMarker::inspectWrite(Inspect* insp)
 {
+#if STARSIEGE_VERSION >= 1004
+   SimObject::inspectWrite(insp);
+#else
 //   Parent::inspectWrite(insp);
+#endif
    TMat3F mat = getTransform();
    EulerF rot;
    

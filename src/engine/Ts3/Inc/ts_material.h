@@ -294,6 +294,7 @@ class MaterialList : public Persistent::VersionedBase
    Material &         operator[]( int index );
    Material &         getMaterial( int index );
    void               setMaterial( int index, Material const &mat );
+
    void               setSize( int nMats, int nDetLevels );
 
    void               lock( ResourceManager & rm, Bool block );

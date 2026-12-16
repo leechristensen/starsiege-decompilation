@@ -87,6 +87,26 @@ VidModeChecker::resetDisplaySettings()
 //-------------------------------------- Static data members...
 //
 int Surface::sm_maxNumVertices = 100;
+#if STARSIEGE_VERSION >= 1004
+Vector<Surface::InterestEntry> Surface::sm_interestVector;
+
+// 1.004: gOGLFn.cpp's lightmap paths the hooks below hand on to
+void SetTextureLightMapHACK(GFXSurface*      io_pSurface,
+                            const GFXBitmap* pBitmap,
+                            const UInt32     in_sizeX,
+                            const UInt32     in_sizeY,
+                            const UInt32     in_offsetX,
+                            const UInt32     in_offsetY,
+                            const UInt32     in_lightScale,
+                            const UInt32     lightmapGLName,
+                            const UInt32     lightmapDim,
+                            const UInt32     startx,
+                            const UInt32     starty,
+                            const Int32      in_lmapOffsetX,
+                            const Int32      in_lmapOffsetY);
+void LightMapHACK(Surface* io_pSurface, const GFXBitmap* pLightMap, const UInt32 texUnit);
+void LightMapHACKDL(Surface* io_pSurface, const GFXBitmap* pLightMap, const UInt32 texUnit);
+#endif
 
 //------------------------------------------------------------------------------
 //--------------------------------------
@@ -266,7 +286,12 @@ Surface::create(HWND        io_clientWnd,
 
    glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
 
-   // Starsiege's original Surface::create has no sendEvent(CreateSurface) here.  The original bytes
+#if STARSIEGE_VERSION >= 1004
+   // 1.004: tell the interested parties (SimTerrain's ghosts) about the new surface
+   pRetSurf->sendEvent(CreateSurface);
+#endif
+
+   // Starsiege 1.003's Surface::create has no sendEvent(CreateSurface) here.  The original bytes
    // run glPixelStorei and then return directly:
    //
    //    +04c9  call <glPixelStorei>          |  +04c9  call <glPixelStorei>
@@ -334,8 +359,10 @@ Surface::~Surface()
    AssertFatal(g_surfaceActive == this, "We're not the active surface?");
    g_surfaceActive = NULL;
    g_oglDisableLightUpdates = false;
+#if STARSIEGE_VERSION >= 1004
+   sendEvent(DeleteSurface);
+#endif
 
-   // (no DeleteSurface event is sent: the handle cache is deleted next)
    // Remove our texture cache...
    //
    delete m_pHandleCache;
@@ -713,7 +740,11 @@ Surface::processMessage(int         argc,
    
    const char* pMsg = argv[0];
    if (!strcmp(pMsg, "flushCache")) {
+#if STARSIEGE_VERSION >= 1004
+      sendEvent(FlushCache);
+#else
       // The flush alone, no FlushCache event.
+#endif
       flushTextureCache();
    } else if (!strcmp(pMsg, "bilinear")) {
       m_disableBilinear = m_disableBilinear == false;
@@ -793,6 +824,77 @@ Surface::setSurfaceFlareBlend(ColorF *color, float alpha)
    m_flareBlend = alpha;
    m_flareColor = *color;
 }
+
+#if STARSIEGE_VERSION >= 1004
+//@1004 0x0064cd40
+void
+Surface::setTextureLightmapHACK(const GFXBitmap* pBitmap,
+                                const UInt32     in_sizeX,
+                                const UInt32     in_sizeY,
+                                const UInt32     in_offsetX,
+                                const UInt32     in_offsetY,
+                                const UInt32     in_lightScale,
+                                const UInt32     lightmapGLName,
+                                const UInt32     lightmapDim,
+                                const UInt32     startx,
+                                const UInt32     starty,
+                                const Int32      in_lmapOffsetX,
+                                const Int32      in_lmapOffsetY)
+{
+   SetTextureLightMapHACK(this, pBitmap,
+                          in_sizeX, in_sizeY, in_offsetX, in_offsetY,
+                          in_lightScale, lightmapGLName, lightmapDim,
+                          startx, starty, in_lmapOffsetX, in_lmapOffsetY);
+}
+
+//@1004 0x0064cd78
+void
+Surface::lightMapHack(GFXBitmap* pLightMap, const UInt32 texUnit)
+{
+   LightMapHACK(this, pLightMap, texUnit);
+}
+
+//@1004 0x0064cd80
+void
+Surface::lightMapHackDL(GFXBitmap* pLightMap, const UInt32 texUnit)
+{
+   LightMapHACKDL(this, pLightMap, texUnit);
+}
+
+//@1004 0x0064cd88
+void
+Surface::registerInterestFunction(InterestFunction pFunction, unsigned long data)
+{
+   InterestEntry entry;
+   entry.fn   = pFunction;
+   entry.data = data;
+   sm_interestVector.push_back(entry);
+
+   // A surface that already exists is announced to the newcomer at once
+   if (g_surfaceActive != NULL)
+      pFunction(CreateSurface, g_surfaceActive, data);
+}
+
+//@1004 0x0064cdf0
+void
+Surface::unregisterInterestFunction(InterestFunction pFunction, const unsigned long data)
+{
+   for (UInt32 i = 0; i < sm_interestVector.size(); i++) {
+      if (sm_interestVector[i].fn == pFunction && sm_interestVector[i].data == data) {
+         sm_interestVector.erase(i);
+         return;
+      }
+   }
+}
+
+//@1004 0x0064ce58
+void
+Surface::sendEvent(Event event)
+{
+   for (int i = 0; i < sm_interestVector.size(); i++)
+      sm_interestVector[i].fn(event, this, sm_interestVector[i].data);
+}
+#endif
 
 } // namespace OpenGl
 

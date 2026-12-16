@@ -27,7 +27,7 @@
 //     are the script columns, and a view whose maximum/current/flag are the damage entry's
 //     fields.  Readers: ssShieldAbsorb.cpp, SSShieldRecord::getSubsystemRateIfPresent.
 //   * The Vehicle's Reactor likewise since 2026-10-06: `type` is the row base
-//     (SSReactorTypeRow, columns), `component` the damage entry's base.  Readers:
+//     (ReactorDefinition, columns), `component` the damage entry's base.  Readers:
 //     ssSubsystemState.cpp, ssDeathPredicate.cpp's Meltdown read, ssPartDestruction.cpp's
 //     destroyed-byte read.  (Until then the block held a pointer into the entry /
 //     &entry->maxHits, which the two raw-offset readers misread.)
@@ -42,12 +42,12 @@ class Vehicle;
 extern unsigned long gSsSbNullOps;
 
 // The two registries (DatPlugin's newShield / newReactor arms find-or-create a row and write it).
-class SSShieldTypeRow;
-SSShieldTypeRow *shieldFindOrCreate( Int32 key );   // the reactor's is findOrCreateReactorTypeRow (ssSubsystemState.h)
-class SSModulatorTypeRow;
-class SSAmplifierTypeRow;
-SSModulatorTypeRow *findOrCreateModulatorTypeRow( Int32 key );   // ssVehicleParts.cpp (the shield unit)
-SSAmplifierTypeRow *findOrCreateAmplifierTypeRow( Int32 key );
+class ShieldDefinition;
+ShieldDefinition *shieldFindOrCreate( Int32 key );   // the reactor's is findOrCreateReactorTypeRow (ssSubsystemState.h)
+class ShieldModulatorDefinition;
+class ShieldAmplifierDefinition;
+ShieldModulatorDefinition *findOrCreateModulatorTypeRow( Int32 key );   // ssVehicleParts.cpp (the shield unit)
+ShieldAmplifierDefinition *findOrCreateAmplifierTypeRow( Int32 key );
 
 
 // Rebuild-only, no production caller (the original bind is setLoadoutSlotItem -> applyLoadoutSlotByCode, run by

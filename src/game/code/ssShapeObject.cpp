@@ -803,7 +803,11 @@ bool StaticShape::handleDamageEvent( SimDamageEvent *ev )
    {
       if( !teamsHostile( teamMask, (UInt8) ev->team )
           && !gCampaignRoster.saveGameLoaded
+#if STARSIEGE_VERSION >= 1004
+          && !Console->getBoolVariable( "$server::TeamDamage", false ) )   // 1.004: off when unset
+#else
           && !Console->getBoolVariable( "$server::TeamDamage", true ) )
+#endif
       {
          ev->damageValue *= 0.01f;
       }

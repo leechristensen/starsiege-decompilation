@@ -40,7 +40,7 @@ SSVehComputerRecord::SSVehComputerRecord()
 // The destroyed flag is tested for zero, not for non-ZERO: the live arm
 // is the one taken when the byte is clear.
 //
-static inline bool componentIntact( const SSComputerTypeRow *def, const SSComputerRecord *rec )
+static inline bool componentIntact( const ComputerDefinition *def, const SSComputerRecord *rec )
 {
    return !( !def || !rec->damageEntry || rec->damageEntry->queued );
 }
@@ -72,7 +72,7 @@ static inline float healthFraction( const SSComputerRecord *rec )
 //@WRITTEN 0x0040f210 SSComputerRecord::exceedsAutoThreshold
 bool SSComputerRecord::exceedsAutoThreshold()
 {
-   const SSComputerTypeRow *def = typeRow;
+   const ComputerDefinition *def = typeRow;
 
    return componentIntact( def, this ) && healthFraction( this ) > def->autoThreshold;
 }
@@ -80,7 +80,7 @@ bool SSComputerRecord::exceedsAutoThreshold()
 //@WRITTEN 0x0040f254 SSComputerRecord::exceedsLeadThreshold
 bool SSComputerRecord::exceedsLeadThreshold()
 {
-   const SSComputerTypeRow *def = typeRow;
+   const ComputerDefinition *def = typeRow;
 
    return componentIntact( def, this ) && healthFraction( this ) > def->leadThreshold;
 }
@@ -88,7 +88,7 @@ bool SSComputerRecord::exceedsLeadThreshold()
 //@WRITTEN 0x0040f298 SSComputerRecord::exceedsLabelsThreshold
 bool SSComputerRecord::exceedsLabelsThreshold()
 {
-   const SSComputerTypeRow *def = typeRow;
+   const ComputerDefinition *def = typeRow;
 
    return componentIntact( def, this ) && healthFraction( this ) > def->labelsThreshold;
 }
@@ -96,7 +96,7 @@ bool SSComputerRecord::exceedsLabelsThreshold()
 //@WRITTEN 0x0040f2dc SSComputerRecord::exceedsClosestThreshold
 bool SSComputerRecord::exceedsClosestThreshold()
 {
-   const SSComputerTypeRow *def = typeRow;
+   const ComputerDefinition *def = typeRow;
 
    return componentIntact( def, this ) && healthFraction( this ) > def->closestThreshold;
 }
@@ -153,7 +153,7 @@ float SSComputerRecord::zoomFactor()
    return ( v * 0.2f ) + ( ( 1.0f - v ) * 0.6f );
 }
 
-VectorPtr<SSComponentTypeRow *> gSsComputerRegistry;
+VectorPtr<MountableDefinition *> gSsComputerRegistry;
 
 //@WRITTEN 0x0040f3b0 SSComputerRecord::bindComputer
 void SSComputerRecord::bindComputer( Int32 key, Damage::Component *entry )
@@ -164,7 +164,7 @@ void SSComputerRecord::bindComputer( Int32 key, Damage::Component *entry )
    for( Int32 i = 0; i < gSsComputerRegistry.size(); i++ )
       if( key == gSsComputerRegistry[ i ]->id )
       {
-         typeRow = (SSComputerTypeRow *) gSsComputerRegistry[ i ];
+         typeRow = (ComputerDefinition *) gSsComputerRegistry[ i ];
          damageEntry = entry;
          if( damageEntry && damageEntry->maxHits > 0.01f )
             invMaxHits = 1.0f / damageEntry->maxHits;
@@ -190,7 +190,7 @@ extern "C" void *ssComputerFindOrCreate( Int32 key )
    for( Int32 i = 0; i < gSsComputerRegistry.size(); i++ )
       if( key == gSsComputerRegistry[ i ]->id )
          return gSsComputerRegistry[ i ];
-   SSComponentTypeRow *rec = new SSComputerTypeRow;
+   MountableDefinition *rec = new ComputerDefinition;
    gSsComputerRegistry.push_back( rec );
    return rec;
 }

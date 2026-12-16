@@ -6,6 +6,12 @@ shipped `Starsiege.exe`. Read `README.md` and `PROCESS.md` once. This file is fo
 verified, what is open, "How to run a round"): read it before doing either; it is not needed for
 work on `src/`.
 
+**Two builds.** The tree builds 1.003 (every command as written here) and 1.004, each byte for byte:
+`bin/ssm --build 1004 CMD` is the same command against 1.004's original, with its own state (`builds/1004/`),
+and what 1.004 changed is written under `#if STARSIEGE_VERSION >= 1004`. `rounds/build-1004.md` has the rules;
+a change must leave both builds exactly as they are (`bin/ssm scan --check` and `bin/ssm --build 1004 scan
+--check`: 0 open, +0, -0).
+
 ## Your loop
 
     bin/ssm next --module <file>          # what is open in your file
@@ -270,7 +276,22 @@ variant's score, in parallel, from copies:
                                                  # first; two bare counters `Int32 i; int k;` whose
                                                  # loops interleave, k, i, k, i, as one, judged by the
                                                  # loops that set them, a nested pair refused;
-                                                 # splitcounter gives the reverse), ...:
+                                                 # splitcounter gives the reverse), getteruse (`T *p =
+                                                 # s->getM(); p->f( .. );` -> `s->getM()->f( .. );`, the
+                                                 # local kept for its later uses: the original loads
+                                                 # the getter's result to a scratch register and copies
+                                                 # it, `mov edx,[eax+N]; mov edi,edx`), deaddef (`T
+                                                 # unused = param;` after the parameter's last read:
+                                                 # a definition nothing reads emits no code and
+                                                 # counts as a use, so the parameter stays in its
+                                                 # stack home, `mov [ebp-4],edx` .. `mov ebx,[ebp-4]`;
+                                                 # a hit says where the original has a local it never
+                                                 # reads, the twin what it computed: repack's `Int32
+                                                 # count = last - first + 1;`), boolcmp (`if( !p->f( ..
+                                                 # ) )` against `if( p->f( .. ) == false )`, a bool's
+                                                 # `if( flag )` against `if( flag == true )`, one operand
+                                                 # of the condition at a time: `cmp bl,1` against `test
+                                                 # bl,bl`, and other scratch registers after a call), ...:
                                                  # INERT, by name only: compoundint, mulfold (integer
                                                  # `+=` forms, `x * 2` / `x << 1`, constant factors:
                                                  # bcc32 folds them alike);
@@ -321,7 +342,13 @@ variant's score, in parallel, from copies:
                                                  # original went through an accessor there (its parameter
                                                  # or result is a candidate: the scratch round moves);
                                                  # it names the class's own (`getTeam()`: use it) or says
-                                                 # there is none (look in Tribes); never applied
+                                                 # there is none (look in Tribes); also each call with
+                                                 # arguments on another object (`rec.f( a, b )`, `( &rec
+                                                 # )->f( .. )`, `p->f( .. )`; the first 30) through an
+                                                 # inline of the object's class taking the arguments
+                                                 # by value: a rise says the original calls a wrapper
+                                                 # there, whose constants may be inside it (`Damage::
+                                                 # applyAmount( entry, amount )`); never applied
 
 OLD must occur once in the file, or once in the named function's lines (`--within FIRST-LAST` sets other lines;
 with `--shapes`, and `--climb`, it keeps only the rewrites that change nothing outside those lines),

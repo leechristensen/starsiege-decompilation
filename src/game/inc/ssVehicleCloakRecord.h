@@ -8,7 +8,7 @@
 #include <types.h>
 #include <ssSubsystemEnable.h>
 
-class SSCloakTypeRow;
+class CloakDefinition;
 class Reactor;
 
 class SSVehicleCloakRecord
@@ -17,7 +17,7 @@ public:
    // The per-component-type registry entry, the same kind SSSubsystemRateRecord::typeEntry
    //        holds.  The binder clears it, then stores the
    //        matched entry out of the cloak registry.  The binder reads two of its float columns.
-   const SSCloakTypeRow *typeEntry;
+   const CloakDefinition *typeEntry;
 
    // THE RE-engage delay has elapsed.  markSubsystemDueAfterHalfSecond sets it once half a second has
    // passed since the stamp at

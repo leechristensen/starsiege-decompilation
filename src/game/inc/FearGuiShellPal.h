@@ -1,16 +1,17 @@
-#ifndef _FEARHUD_PAL_TABLE_H_
-#define _FEARHUD_PAL_TABLE_H_
-
+#ifndef _H_FEARGUISHELLPAL
+#define _H_FEARGUISHELLPAL
 
 namespace FearGui
 {
 
+// shell palette indices
 enum {
-	GREEN_40						= 247, 
-	BOX_LAST_PIX				= 238,
+	BOX_LAST_PIX				= 238,      // the help box's border (GuiIRCHelpCtrl::render pushes 0xee)
+	GREEN_40						= 247,
 };
 
 #define ALPHAPAL_INDEX  (1976)
 
 };
-#endif //_FEARHUD_PAL_TABLE_H_
+
+#endif

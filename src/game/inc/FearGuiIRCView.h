@@ -1,7 +1,7 @@
+
 #ifndef _H_FEARGUIIRCVIEW
 #define _H_FEARGUIIRCVIEW
 
-#include <tfifo.h>
 #include <ircclient.h>
 #include <simguiactivectrl.h>
 #include <fearguiircactivetextformat.h>
@@ -24,7 +24,7 @@ class GuiIRCView : public ActiveCtrl
       };
 
       IRCClient                *objIRCClient;       // manager object id 0x2e
-      Int32                     iMouseTag;
+      Int32                     iMouseTag;         // the cursor over a clickable message
       bool                      fEnabled;
       FIFO<Message>             messages;          // .0x1d3
 
@@ -34,17 +34,17 @@ class GuiIRCView : public ActiveCtrl
        GuiIRCView();
       ~GuiIRCView();
 
-      void onMouseDown (const SimGui::Event &);
-      void onMouseMove (const SimGui::Event &);
-      void onMouseLeave(const SimGui::Event &);
-
       Int32 getMouseCursorTag();
+      void  onMouseMove(const Event &event);
+      void  onMouseDown(const Event &event);
+      void  onMouseLeave(const Event &event);
+      void  onRender(GFXSurface *sfc, Point2I offset, const Box2I &updateRect);
+      void  addMessage(const char *lpszMsg);
+
       void  onWake();
       void  onRemove();
       void  clear();
       void  enable(bool);
-      void  addMessage(const char *);
-      void  onRender(GFXSurface *sfc, Point2I, const Box2I &);
 
       DECLARE_PERSISTENT(GuiIRCView);
 };

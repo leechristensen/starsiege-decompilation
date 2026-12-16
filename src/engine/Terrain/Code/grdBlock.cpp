@@ -86,6 +86,10 @@ GridBlock::GridBlock()
    dirtyFlag = true;
 	for (int i = 0; i < MaxDetailLevel + 1; i++)
 		pinMap[i] = 0;
+#if STARSIEGE_VERSION >= 1004
+
+   m_pCoverBitmap = NULL;
+#endif
 }
 
 // The three map arrays, the active surface's texture-cache flush (a virtual),
@@ -101,6 +105,11 @@ GridBlock::~GridBlock()
       OpenGL::g_surfaceActive->flushTextureCache();
    }
    deleteSubLightmaps();
+#if STARSIEGE_VERSION >= 1004
+
+   delete m_pCoverBitmap;
+   m_pCoverBitmap = NULL;
+#endif
 
    delete [] hiresLightMap;
 	for (int i = 0; i < MaxDetailLevel + 1; i++)
@@ -691,8 +700,39 @@ GridBlock::buildSubLightmaps()
    }
 }
 
-// (No buildCoverBitmap: original buildSubLightmaps is followed directly by setSize.
-// The Tribes OpenGL cover bitmap is not part of the original GridBlock.)
+#if STARSIEGE_VERSION >= 1004
+// 1.004 adds Tribes' cover bitmap: one pixel per square, the smallest mip of its material.
+//@1004 0x005ec218
+void
+GridBlock::buildCoverBitmap()
+{
+   if (m_pCoverBitmap != NULL)
+      return;
+
+   m_pCoverBitmap = GFXBitmap::create(size.x, size.y);
+   TS::Material& rKeyBM = (*materialList)[materialMap[0].index];
+   m_pCoverBitmap->paletteIndex = rKeyBM.getTextureMap()->paletteIndex;
+
+
+   for (int y = 0; y < m_pCoverBitmap->getWidth(); y++) {
+      for (int x = 0; x < m_pCoverBitmap->getHeight(); x++) {
+         UInt8* pBit = (UInt8*)m_pCoverBitmap->getDetailLevel(0) +
+                       (y * m_pCoverBitmap->getStride()) + x;
+
+         TS::Material& rMaterial = (*materialList)[materialMap[y * size.x + x].index];
+         const GFXBitmap* pBitmap = rMaterial.getTextureMap();
+         if (pBitmap == NULL) {
+            *pBit = 0;
+         } else {
+            *pBit = *(pBitmap->getDetailLevel(pBitmap->getNumDetailLevels() - 1));
+         }
+      }
+   }
+}
+#else
+// (No buildCoverBitmap: 1.003's buildSubLightmaps is followed directly by setSize.
+// The Tribes OpenGL cover bitmap is not part of 1.003's GridBlock.)
+#endif
 
 //---------------------------------------------------------------------------
 

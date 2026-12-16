@@ -80,7 +80,7 @@ class LinkOrder:
 
     def __init__(self, cfg, pathkey):
         from . import link
-        p = os.path.join(cfg.root, link.ORDER)
+        p = cfg.order
         self.index = {}
         if os.path.exists(p):
             for key, _, _ in link.parse_order(p):

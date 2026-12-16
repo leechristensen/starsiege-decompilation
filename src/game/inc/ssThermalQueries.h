@@ -17,7 +17,7 @@ static bool ssThermalEnabledAndPositive( const SSEnabledRecord *thermal )
 static float ssThermalQueryValue( const SSEnabledRecord *thermal )
 {
    if( thermal->typeRow )
-      return static_cast<const SSThermalTypeRow *>( thermal->typeRow )->queryValue;
+      return static_cast<const ThermalDiffuserDefinition *>( thermal->typeRow )->queryValue;
    return 0.0f;
 }
 

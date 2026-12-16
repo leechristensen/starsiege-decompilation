@@ -102,6 +102,8 @@ public:
    virtual void applyNodeMaterialOverride( Component * ) {}
    virtual void apply( Component *entry, SSProjectileDefinitionRecord *ctx,
                        float amount, Int32 type, Int32 count );
+   // An amount of damage straight to one entry: no projectile, type 0, once.
+   void applyAmount( Component *entry, float amount ) { apply( entry, 0, amount, 0, 1 ); }
    virtual void repair( Component *entry, float *remaining, UInt8 filter );
    virtual void applyToEntry( Component *entry, float amount );
    virtual void destroyEntry( Component *entry );

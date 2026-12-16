@@ -43,7 +43,7 @@ class HuffmanProcessor
       HuffLeaf* pLeaf;
 
      public:
-      HuffWrap();   // defined inline below the class
+      HuffWrap() : pNode(NULL), pLeaf(NULL) { }
 
       void set(HuffLeaf* in_leaf) { pNode = NULL; pLeaf = in_leaf; }
       void set(HuffNode* in_node) { pLeaf = NULL; pNode = in_node; }
@@ -65,17 +65,8 @@ class HuffmanProcessor
    static HuffmanProcessor g_huffProcessor;
 
    bool readHuffBuffer(BitStream* pStream, char* out_pBuffer);
-   bool writeHuffBuffer(BitStream* pStream, const char* out_pBuffer, int maxLen);
    bool writeHuffBuffer(BitStream* pStream, const char* out_pBuffer);
 };
-
-// The element constructor (clears both words) that
-// `new HuffWrap[256]` runs.  Out of the class body only so the marker can sit on a column-0 head;
-// the emitted inline is unchanged.
-//@WRITTEN 0x0056ad04 HuffWrap::HuffWrap
-inline HuffmanProcessor::HuffWrap::HuffWrap() : pNode(NULL), pLeaf(NULL)
-{
-}
 
 HuffmanProcessor HuffmanProcessor::g_huffProcessor;
 
@@ -484,7 +475,6 @@ HuffmanProcessor::readHuffBuffer(BitStream* pStream,
 
 // The length is clamped to 255; there is no maxLen input.  Then the raw/Huffman choice on the summed code
 // lengths and the two write arms, as above.
-// The three-argument form above is this tree's own and is no longer called by BitStream.
 //@WRITTEN 0x0056abd4 HuffmanProcessor::writeHuffBuffer
 bool
 HuffmanProcessor::writeHuffBuffer(BitStream* pStream, const char* out_pBuffer)
@@ -493,6 +483,8 @@ HuffmanProcessor::writeHuffBuffer(BitStream* pStream, const char* out_pBuffer)
       buildTables();
 
    Int32 len = out_pBuffer ? strlen(out_pBuffer) : 0;
+   AssertWarn(len <= 255, "String TOO long for writeString");
+   AssertWarn(len <= 255, out_pBuffer);
    if (len > 255)
       len = 255;
 

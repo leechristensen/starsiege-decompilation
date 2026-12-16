@@ -18,6 +18,9 @@ GuiIRCActiveTextFormat::GuiIRCActiveTextFormat()
 {
    action[0] = '\0';
    active = true;
+#if STARSIEGE_VERSION >= 1004
+   mbSkipControlCodes = true;    // 1.004: IRC text is not read for control codes
+#endif
 }
 
 GuiIRCActiveTextFormat::~GuiIRCActiveTextFormat()

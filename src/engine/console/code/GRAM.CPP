@@ -61,7 +61,7 @@ typedef struct yyTypedRules_tag {	/* Typed rule table */
 #endif
 
 // No YYSSIZE override: the shipped CMDparse bounds its state stack at
-// &yys[150] (esp+0x374 .. esp+0x4a0), the skeleton default; 350 is a Tribes 1.11 enlargement.
+// &yys[150] (esp+0x374 .. esp+0x4a0), the skeleton default; 350 is a Tribes enlargement.
 
 int outtext(char *fmt, ...);
 extern int serrors;
@@ -813,7 +813,7 @@ typedef struct yyTraceItems_tag {
 } yyTraceItems;
 #endif
 
-#line 2 "/etc/yyparse.c"
+#line 2 "c:/etc/yyparse.c"
 
 /*
  * Copyright 1985, 1990 by Mortice Kern Systems Inc.  All rights reserved.
@@ -1884,7 +1884,7 @@ case YYr114: {	/* aidx_expr :  aidx_expr ',' expr */
 #line 399 "code\gram.y"
  yyval.expr = new CommaCatExprNode(yypvt[-2].expr, yypvt[0].expr); 
 } break;
-#line 314 "/etc/yyparse.c"
+#line 314 "c:/etc/yyparse.c"
 	case YYrACCEPT:
 		YYACCEPT;
 	case YYrERROR:

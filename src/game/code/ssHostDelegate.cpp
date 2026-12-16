@@ -16,6 +16,9 @@
 #include "ssVehicleDefClasses.h"
 #include "simGame.h"
 #include "hostDelegate.h"
+#if STARSIEGE_VERSION >= 1004
+extern bool gDatScriptsLoading;   // ssDatPlugin.cpp
+#endif
 
 extern VectorPtr<VehicleDefinition *> gSsVehicleDefinitions;
 extern const char *maskToTagString( UInt8 mask, SimManager * );
@@ -1064,11 +1067,20 @@ void HostDelegate::onNewContentControl( Control *oldGui, Control *newGui )
    {
       if( newGui->getTag() == IDSTR_HOST_MENU )
       {
+#if STARSIEGE_VERSION >= 1004
+         // 1.004 reloads the game data, then the default vehicles, each time the host screen opens
+         gDatScriptsLoading = true;
+         Console->evaluate( "exec(\"datLoad.cs\");", true, 0, 0 );
+         gDatScriptsLoading = false;
+#endif
          populateMissionList();
          clearMissionCyclingVars();
          populateVehicleList();
          buildHostScreenControls();
          populateWeaponTypeList();
+#if STARSIEGE_VERSION >= 1004
+         Console->evaluate( "exec(\"defaultVehicles.cs\");", true, 0, 0 );
+#endif
          loadTeamAllowSettings();
          reloadServerPrefs( true );
          populateTransportList();

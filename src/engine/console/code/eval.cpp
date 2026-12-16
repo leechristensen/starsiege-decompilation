@@ -6,11 +6,7 @@
 #include "stdio.h"
 #include "tagDictionary.h"
 
-// Starsiege's evaluator has no script-debugger hooks: none of the original statement executors
-// (ReturnStmtNode, IfStmtNode, LoopStmtNode, TTagSetStmtNode
-// StructDeclNode, ObjectDeclNode) calls dbgCheckLineBreak, and
-// the original StmtNode is 0x8 bytes (RTTI) with no dbgFileName/dbgLineNumber (inc/ast.h has that
-// layout since round 44; the Tribes 1.11 telnet script debugger is gone).
+// Starsiege's evaluator has no script-debugger hooks, and the original StmtNode is 0x8 bytes (RTTI).
 
 enum { ExecNormal, ExecContinue, ExecBreak, ExecReturn };
 extern void createFunction(const char *fnName, StmtNode *statements);

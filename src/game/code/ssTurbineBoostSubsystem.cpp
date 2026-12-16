@@ -79,7 +79,7 @@ void SSTurbineBoostRecord::setActiveGuarded( bool state )
 float SSTurbineBoostRecord::locoSubsystemPerformanceFactor()
 {
    const SSTurbineBoostRecord *rec = this;
-   const SSBoosterTypeRow *const def = rec->typeRow;
+   const BoosterDefinition *const def = rec->typeRow;
 
    if( !def || rec->boostActive == 0 )
       return 1.0f;
@@ -134,7 +134,7 @@ float SSTurbineBoostRecord::turbineBoostLevelOverDef()
 void SSTurbineBoostRecord::drainSubsystemCharge( float delta )
 {
    SSTurbineBoostRecord *rec = this;
-   const SSBoosterTypeRow *const def = rec->typeRow;
+   const BoosterDefinition *const def = rec->typeRow;
 
    // No definition: return without even running the floor test.  A this
    // with a negative charge and no definition is left negative.
@@ -168,7 +168,7 @@ void SSTurbineBoostRecord::drainSubsystemCharge( float delta )
    }
 }
 
-VectorPtr<SSBoosterTypeRow*> gSsBoosterRegistry;                        // newBooster's rows (boosterFindOrCreate)
+VectorPtr<BoosterDefinition*> gSsBoosterRegistry;                        // newBooster's rows (boosterFindOrCreate)
 
 //@WRITTEN 0x0040eecc SSTurbineBoostRecord::bindBooster
 void SSTurbineBoostRecord::bindBooster( Int32 key, Damage::Component *entry, Reactor *state )
@@ -198,7 +198,7 @@ void *boosterFindOrCreate( Int32 key )
       if( key == gSsBoosterRegistry[ i ]->id )
          return gSsBoosterRegistry[ i ];
 
-   SSBoosterTypeRow *rec = new SSBoosterTypeRow;
+   BoosterDefinition *rec = new BoosterDefinition;
    gSsBoosterRegistry.push_back( rec );
    return rec;
 }

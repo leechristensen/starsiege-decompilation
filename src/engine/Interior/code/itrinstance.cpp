@@ -14,6 +14,9 @@
 #include <steppers.h>
 
 #include <m_random.h>
+#if STARSIEGE_VERSION >= 1004
+#include "itrlightmapmanager.h"
+#endif
 
 
 
@@ -91,6 +94,25 @@ distSquared(const Point3F& in_point1,
            ((in_point1.y - in_point2.y) * (in_point1.y - in_point2.y)) +
            ((in_point1.z - in_point2.z) * (in_point1.z - in_point2.z)));
 }
+
+#if STARSIEGE_VERSION >= 1004
+//@1004 0x00613e98
+UInt32
+getNextPow2(UInt32 size)
+{
+   int oneCount = 0;
+   int shiftCount = -1;
+   while(size) {
+      if(size & 1)
+         oneCount++;
+      shiftCount++;
+      size >>= 1;
+   }
+   if(oneCount > 1)
+      shiftCount++;
+   return (1 << shiftCount);
+}
+#endif
 
 //@WRITTEN 0x00606eb8 hashSurfaceNumber
 UInt16
@@ -207,7 +229,11 @@ unmissionLightName(const char* pLightingName)
 ITRInstance::ITRInstance(ResourceManager* io_pRM, Resource<ITRShape>& io_rShape,
                          const UInt32 in_initialLightState,
                          bool in_missionLit, bool in_loadDML )
- : m_pShape(NULL),
+ :
+#if STARSIEGE_VERSION >= 1004
+   m_lightMapKey(-1),
+#endif
+   m_pShape(NULL),
    m_currentState(0xffffffff),
    m_pCurrState(NULL),
    m_currentLOD(0xffffffff),
@@ -357,6 +383,10 @@ ITRInstance::~ITRInstance()
    for (i = 0; i < m_missionLightingResources.size(); i++) {
       m_missionLightingResources[i].~Resource<ITRMissionLighting>();
    }
+#if STARSIEGE_VERSION >= 1004
+   for (i = 0; i < m_lightMapLists.size(); i++)
+      delete m_lightMapLists[i];
+#endif
 }
 
 
@@ -1099,6 +1129,130 @@ ITRInstance::buildLightMap(GFXSurface* gfxSurface,  int surface, float texScale 
 
    return lightMap;
 }
+
+#if STARSIEGE_VERSION >= 1004
+//----------------------------------------------------------------------------
+// The same light map, built in a scratch map of our own and written out as
+//  RGB texels for OpenGL.
+//
+//@1004 0x00615990
+void
+ITRInstance::buildLightMapRGB(int surface, UInt8* pDest, float texScale)
+{
+   ITRLighting::Surface& lsurface = m_pCurrLighting->surfaceList[surface];
+   int mapSize = lsurface.mapSize.x * lsurface.mapSize.y;
+
+   GFXLightMap* lightMap = (GFXLightMap*) new UInt8[mapSize * sizeof(UInt16) + sizeof(GFXLightMap) - sizeof(UInt16)];
+   lightMap->size.x      = lsurface.mapSize.x;
+   lightMap->size.y      = lsurface.mapSize.y;
+   lightMap->offset.x    = lsurface.mapOffset.x;
+   lightMap->offset.y    = lsurface.mapOffset.y;
+
+   // Start with static light map if there is one.
+   if (lsurface.mapIndex >= 0)
+   {
+      // uncompressed
+      if( (lsurface.mapIndex & 0x40000000) == 0)
+      {
+         ITRLighting::LightMap * smap = isMissionLit() ?
+            m_pCurrMissionLighting->getLightMap(lsurface.mapIndex) : NULL;
+
+         // check if this was missionlit or not
+         if( smap == NULL)
+            smap = m_pCurrLighting->getLightMap(lsurface.mapIndex);
+
+         memcpy( &lightMap->data, &smap->data, lightMap->size.x * lightMap->size.y * sizeof(UInt16));
+      }
+      else // compressed
+      {
+         int realIndex = lsurface.mapIndex & (~0x40000000);
+
+         if( isMissionLit() )
+         {
+            ITRLighting::LightMap * smap = m_pCurrMissionLighting->getLightMap(realIndex);
+            if( smap )
+            {
+               m_pCurrMissionLighting->decompressLightMap16((UInt8*)&smap->data,
+                  lightMap->size.x, lightMap->size.y, &lightMap->data);
+            }
+            else
+            {
+               smap = m_pCurrLighting->getLightMap(realIndex);
+               m_pCurrLighting->decompressLightMap16((UInt8*)&smap->data,
+                  lightMap->size.x, lightMap->size.y, &lightMap->data);
+            }
+         }
+         else
+         {
+            ITRLighting::LightMap* smap = m_pCurrLighting->getLightMap(realIndex);
+            // compressed lightmap...
+            m_pCurrLighting->decompressLightMap16((UInt8*)&smap->data,
+               lightMap->size.x, lightMap->size.y, &lightMap->data);
+         }
+      }
+   }
+   else {
+      UInt16 color = lsurface.mapColor & 0xffff;
+      UInt16* ptr = &lightMap->data;
+      UInt16* end = ptr + lightMap->size.x * lightMap->size.y;
+      while (ptr != end)
+         *ptr++ = color;
+   }
+
+   // Merge light states with static map
+   if (lsurface.lightCount) {
+      StateMapInfo* sMap = &m_lightMapList[lsurface.lightIndex];
+      for (int i = 0; i < lsurface.lightCount; i++, sMap++) {
+         // only merge states with a lightmap, and those that aren't
+         //  black...
+         //
+         if (sMap->stateMap && sMap->packedColor != 0) {
+            merge(lightMap, sMap->stateMap, sMap->packedColor);
+         }
+      }
+   }
+
+   // Dynamic Lights
+   //
+   Surface& iSurface = m_surfaceList[surface];
+   if (iSurface.isDynamicLit() == true)
+   {
+      SurfaceLightCache::iterator itr = m_surfaceLightCache.find(surface);
+
+      // merge all dynamic lights that affect this surface.  surfaces are
+      //    next to each other in the list, so this loop works:
+      while (itr.isDone() == false)
+      {
+         if ((*itr)->isStaticLight() == false)
+            mergeDynamicLight(lightMap, surface, *itr, texScale );
+         itr++;
+      }
+      // force next frame update of this texture regardless by leaving the
+      //    light map invalidated.
+      iSurface.setDynamicClear();
+   }
+   else
+      iSurface.setLightMapValid();
+
+   ITRGeometry* pGeometry         = getGeometry();
+   ITRGeometry::Surface& gSurface = pGeometry->surfaceList[surface];
+   if ( !isLinked () && (gSurface.visibleToOutside != 0) && !isMissionLit() )
+      mergeVectorLights ( lightMap, surface );
+
+   // 4444 to RGB
+   UInt8*        pOut = pDest;
+   const UInt16* pSrc = &lightMap->data;
+   for (int i = 0; i < lsurface.mapSize.x * lsurface.mapSize.y; i++) {
+      UInt16 color = *pSrc++;
+
+      *(pOut++) = (((color >> 4) & 0xf0) | 0xf) & 0xff;
+      *(pOut++) = (((color >> 0) & 0xf0) | 0xf) & 0xff;
+      *(pOut++) = (((color << 4) & 0xf0) | 0xf) & 0xff;
+   }
+
+   delete [] (UInt8*) lightMap;
+}
+#endif
 
 //@WRITTEN 0x00608904 ITRInstance::merge
 void ITRInstance::merge(GFXLightMap*           io_dst,
@@ -2040,6 +2194,85 @@ ITRInstance::LightThreadList::findById(const int in_lightId)
    
    return itr;
 }
+
+#if STARSIEGE_VERSION >= 1004
+//------------------------------------------------------------------------------
+// The OpenGL lightmap pages: every static lightmap of every detail level goes
+//  into the manager under one key; m_lightMapLists[detail][surface] is its
+//  index there (-1: none).
+//
+//@1004 0x00617fec
+void
+ITRInstance::releaseLightMaps(ITRLightMapManager* pManager)
+{
+   if (m_lightMapKey != -1)
+      pManager->releaseKey(m_lightMapKey);
+   m_lightMapKey = -1;
+}
+
+//@1004 0x00618014
+void
+ITRInstance::registerLightMaps(ITRLightMapManager* pManager)
+{
+   m_lightMapKey = pManager->getCurrentKey();
+
+   m_lightMapLists.setSize(m_lightingResources.size());
+   int i;
+   for (i = 0; i < m_lightingResources.size(); i++)
+      m_lightMapLists[i] = new Vector<UInt32>;
+
+   for (i = 0; i < m_lightingResources.size(); i++) {
+      ITRLighting* pLighting = m_lightingResources[i];
+      ITRMissionLighting* pMissionLighting;
+      if (isMissionLit())
+         pMissionLighting = m_missionLightingResources[i];
+      else
+         pMissionLighting = NULL;
+      Vector<UInt32>* pList = m_lightMapLists[i];
+
+      // room for the largest lightmap: a whole page
+      UInt16* pBuffer = new UInt16[128 * 128];
+      for (int j = 0; j < pLighting->surfaceList.size(); j++) {
+         ITRLighting::Surface lsurface = pLighting->surfaceList[j];
+         pList->increment();
+         pList->last() = 0xffffffff;
+         if (lsurface.mapIndex < 0)
+            continue;
+
+         ITRLighting::LightMap* smap;
+         if ((lsurface.mapIndex & 0x40000000) == 0) {
+            smap = isMissionLit() ? pMissionLighting->getLightMap(lsurface.mapIndex) : NULL;
+            if (smap == NULL)
+               smap = pLighting->getLightMap(lsurface.mapIndex);
+         } else {
+            int realIndex = lsurface.mapIndex & (~0x40000000);
+            if (isMissionLit()) {
+               smap = pMissionLighting->getLightMap(realIndex);
+               if (smap)
+                  pMissionLighting->decompressLightMap16((UInt8*)&smap->data,
+                     pLighting->surfaceList[j].mapSize.x, pLighting->surfaceList[j].mapSize.y, pBuffer);
+               else {
+                  smap = pLighting->getLightMap(realIndex);
+                  pLighting->decompressLightMap16((UInt8*)&smap->data,
+                     pLighting->surfaceList[j].mapSize.x, pLighting->surfaceList[j].mapSize.y, pBuffer);
+               }
+            } else {
+               smap = pLighting->getLightMap(realIndex);
+               pLighting->decompressLightMap16((UInt8*)&smap->data,
+                  pLighting->surfaceList[j].mapSize.x, pLighting->surfaceList[j].mapSize.y, pBuffer);
+            }
+         }
+
+         if (smap)
+            pList->last() = pManager->addLightMap(pLighting->surfaceList[j].mapSize.x,
+                                                  pLighting->surfaceList[j].mapSize.y, pBuffer);
+      }
+      delete [] pBuffer;
+   }
+
+   pManager->finishKey();
+}
+#endif
 
 
 //------------------------------------------------------------------------------

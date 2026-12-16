@@ -40,6 +40,21 @@ extern float  g_oglAverageFrameKey;
 
 bool g_prefOGLNoAddFade = false;
 
+#if STARSIEGE_VERSION >= 1004
+// 1.004: what SetTextureLightMapHACK records for the hacked two-pass paths
+UInt32 g_lightmapGLName = 0;
+UInt32 g_lightmapDim    = 0;
+UInt32 g_startX         = 0;
+UInt32 g_startY         = 0;
+
+Point2F g_coordScale;
+Point2F g_coordTrans;
+Point2F g_lmapScale;
+Point2F g_lmapTrans;
+
+extern bool gPointArrayHack;    // ts_PointArray.cpp
+#endif
+
 namespace OpenGL {
 
 inline bool
@@ -56,14 +71,24 @@ checkOGLError(const int in_lineNo)
 
 
 // Capacities: checkCache reads the counts against 900, and flushCache finds m_hazeCache (1024 vertices, 256 fans).
+// 1.004 doubles them (2048 vertices, 512 fans) and checkCache reads 2000.
 class HazeTriCache
 {
+#if STARSIEGE_VERSION >= 1004
+   GLfloat m_vertexCache[2048 * 4];
+   GLfloat m_hazeCache[2048];
+
+   GLfloat m_vertexFanCache[2048 * 4];
+   GLfloat m_hazeFanCache[2048];
+   UInt32  m_fanCache[512];
+#else
    GLfloat m_vertexCache[1024 * 4];
    GLfloat m_hazeCache[1024];
 
    GLfloat m_vertexFanCache[1024 * 4];
    GLfloat m_hazeFanCache[1024];
    UInt32  m_fanCache[256];
+#endif
 
    UInt32 m_currentVertex;
 
@@ -93,13 +118,26 @@ HazeTriCache::addVertex(const float* in_v, const float in_haze)
    *pHaze = in_haze;
 
    m_currentVertex++;
+#if STARSIEGE_VERSION >= 1004
+   // 1.004: a finished triangle with no visible haze is taken back out
+   if ((m_currentVertex % 3) == 0) {
+      bool hazed = false;
+      for (UInt32 i = m_currentVertex - 3; i < m_currentVertex; i++) {
+         if (m_hazeCache[i] > 0.01)
+            hazed = true;
+      }
+      if (hazed == false)
+         m_currentVertex -= 3;
+   }
+#else
    // No empty-haze culling here (inlined, and in the haze-constant loops).
+#endif
 }
 
 inline void
 HazeTriCache::addFanVertex(const float* in_v, const float in_haze)
 {
-   AssertFatal(m_currentFanVertex < 2047, "Huh?");
+   AssertFatal(m_currentFanVertex < 1023, "Huh?");
 
    GLfloat* pVert = &m_vertexFanCache[m_currentFanVertex * 4];
    GLfloat* pHaze = &m_hazeFanCache[m_currentFanVertex];
@@ -113,17 +151,39 @@ HazeTriCache::addFanVertex(const float* in_v, const float in_haze)
 inline void
 HazeTriCache::emitFan()
 {
+#if STARSIEGE_VERSION >= 1004
+   // 1.004: a fan with no visible haze is dropped
+   bool   hazed = false;
+   UInt32 start = (m_numFans != 0) ? m_fanCache[m_numFans - 1] : 0;
+   for (UInt32 i = start; i < m_currentFanVertex; i++) {
+      if (m_hazeFanCache[i] > 0.01)
+         hazed = true;
+   }
+
+   if (hazed) {
+      m_fanCache[m_numFans] = m_currentFanVertex;
+      m_numFans++;
+   } else {
+      m_currentFanVertex = start;
+   }
+#else
    // Original (inlined in EmitPoly): the fan end is recorded unconditionally, no empty-haze test.
    m_fanCache[m_numFans] = m_currentFanVertex;
    m_numFans++;
+#endif
 }
 
 //@WRITTEN 0x00642034 HazeTriCache::checkCache
 void
 HazeTriCache::checkCache(Surface* pSurface)
 {
+#if STARSIEGE_VERSION >= 1004
+   if (m_currentVertex    >= 2000 ||
+       m_currentFanVertex >= 2000)
+#else
    if (m_currentVertex    >= 900 ||
        m_currentFanVertex >= 900)
+#endif
       flushCache(pSurface);
 }
 
@@ -175,8 +235,6 @@ namespace {
 
 HazeTriCache g_hazeTriCache;
 
-//const GLuint SGIS_TEXTURE_0 = 0x835E; //0x83C6
-//const GLuint SGIS_TEXTURE_1 = 0x835F; //0x83C7
 UInt8 g_callbackBuffer[256*256];
 
 const GLenum GL_CLAMP_TO_EDGE              = 0x812F;
@@ -455,7 +513,12 @@ AddVertexVTC(GFXSurface*          io_pSurface,
    // We only need the color if the mode is GFX_SHADE_VERTEX
    //
 
+#if STARSIEGE_VERSION >= 1004
+   // 1.004: TS::PointArray::drawPoly asks for the vertex colors whatever the shade source
+   if (pSurface->m_shadeSource == GFX_SHADE_VERTEX || gPointArrayHack == true) {
+#else
    if (pSurface->m_shadeSource == GFX_SHADE_VERTEX) {
+#endif
       AssertFatal(in_pColor != NULL, "No color info for SHADE_VERTEX poly!");
       
       DGLColor4F* pColor = pSurface->getCurrentColor();
@@ -554,12 +617,20 @@ emitPoly2PassMultiTexture(Surface* io_pSurface)
       coords[1] = io_pSurface->m_pTexCoord0Array[i].t * pEntry->coordScale.y;
       coords[0] += pEntry->coordTrans.x;
       coords[1] += pEntry->coordTrans.y;
+#if STARSIEGE_VERSION >= 1004
+      pTextureCache->m_multiTexExtARB.glMTexCoord2fv(GL_TEXTURE0_ARB, coords);
+#else
       pTextureCache->m_multiTexExtSGI.glMTexCoord2fv(GL_TEXTURE0_SGIS, coords);
+#endif
 
       Point2F lmapCoord(io_pSurface->m_pTexCoord0Array[i].s,
                         io_pSurface->m_pTexCoord0Array[i].t);
       transformLMap(lmapCoord, pEntry);
+#if STARSIEGE_VERSION >= 1004
+      pTextureCache->m_multiTexExtARB.glMTexCoord2fv(GL_TEXTURE1_ARB, (float*)&lmapCoord);
+#else
       pTextureCache->m_multiTexExtSGI.glMTexCoord2fv(GL_TEXTURE1_SGIS, (float*)&lmapCoord);
+#endif
 
       glVertex4fv((GLfloat*)&io_pSurface->m_pVertexArray[i]);
    }
@@ -572,8 +643,12 @@ void
 EmitPoly2Pass(Surface* io_pSurface)
 {
    Surface::TextureCache* pTextureCache = io_pSurface->getTextureCache();
-   
+
+#if STARSIEGE_VERSION >= 1004
+   if (pTextureCache->supportsARBMultiTexture() == true) {
+#else
    if (pTextureCache->supportsSGIMultiTexture() == true) {
+#endif
       // Use mTex Ext.
       emitPoly2PassMultiTexture(io_pSurface);
       OGL_ERROR_CHECK(__LINE__);
@@ -641,6 +716,78 @@ EmitPoly2Pass(Surface* io_pSurface)
    }
 }
 
+#if STARSIEGE_VERSION >= 1004
+// 1.004: interiors in one multitexture pass, the texture on unit 0 and the lightmap set by
+// SetTextureLightMapHACK on unit 1.
+//@1004 0x006529bc
+void
+EmitPoly2PassITRHack(Surface* io_pSurface)
+{
+   Surface::TextureCache* pTextureCache = io_pSurface->getTextureCache();
+
+   pTextureCache->enableTexUnits(true, true);
+   if (pTextureCache->m_currentTexName[1] != g_lightmapGLName) {
+      pTextureCache->setTexUnit(1);
+      glBindTexture(GL_TEXTURE_2D, g_lightmapGLName);
+      pTextureCache->m_currentTexName[1] = g_lightmapGLName;
+   }
+
+   pTextureCache->setBlendMode(GL_ONE, GL_ZERO);
+   pTextureCache->setTexMode(GL_REPLACE, GL_MODULATE);
+
+   glColor3f(1, 1, 1);
+   glBegin(GL_TRIANGLE_FAN);
+   for (int i = 0; i < io_pSurface->getCurrVertexIndex(); i++) {
+      float coords[2];
+
+      coords[0] = io_pSurface->m_pTexCoord0Array[i].s * g_coordScale.x;
+      coords[1] = io_pSurface->m_pTexCoord0Array[i].t * g_coordScale.y;
+      coords[0] += g_coordTrans.x;
+      coords[1] += g_coordTrans.y;
+      pTextureCache->m_multiTexExtARB.glMTexCoord2fv(GL_TEXTURE0_ARB, coords);
+
+      coords[0] = io_pSurface->m_pTexCoord0Array[i].s * g_lmapScale.x;
+      coords[1] = io_pSurface->m_pTexCoord0Array[i].t * g_lmapScale.y;
+      coords[0] += g_lmapTrans.x;
+      coords[1] += g_lmapTrans.y;
+      pTextureCache->m_multiTexExtARB.glMTexCoord2fv(GL_TEXTURE1_ARB, coords);
+
+      glVertex4fv((GLfloat*)&io_pSurface->m_pVertexArray[i]);
+   }
+   glEnd();
+}
+
+// 1.004: terrain in one multitexture pass; the second unit's coordinates ride in the
+// colour array.
+//@1004 0x00652b40
+void
+EmitPoly2PassTerrHack(Surface* io_pSurface)
+{
+   Surface::TextureCache* pTextureCache = io_pSurface->getTextureCache();
+
+   pTextureCache->enableTexUnits(true, true);
+   pTextureCache->setBlendMode(GL_ONE, GL_ZERO);
+   pTextureCache->setTexMode(GL_REPLACE, GL_MODULATE);
+
+   glColor3f(1, 1, 1);
+   glBegin(GL_TRIANGLE_FAN);
+   for (int i = 0; i < io_pSurface->getCurrVertexIndex(); i++) {
+      float coords[2];
+
+      coords[0] = io_pSurface->m_pTexCoord0Array[i].s;
+      coords[1] = io_pSurface->m_pTexCoord0Array[i].t;
+      pTextureCache->m_multiTexExtARB.glMTexCoord2fv(GL_TEXTURE0_ARB, coords);
+
+      coords[0] = io_pSurface->m_pColorArray[i].r;
+      coords[1] = io_pSurface->m_pColorArray[i].g;
+      pTextureCache->m_multiTexExtARB.glMTexCoord2fv(GL_TEXTURE1_ARB, coords);
+
+      glVertex4fv((GLfloat*)&io_pSurface->m_pVertexArray[i]);
+   }
+   glEnd();
+}
+#endif
+
 //@WRITTEN 0x00643028 EmitPoly
 void 
 EmitPoly(GFXSurface* io_pSurface)
@@ -654,6 +801,12 @@ EmitPoly(GFXSurface* io_pSurface)
    // interior/terrain hack-mode arm.
    if (pSurface->m_fillMode == GFX_FILL_TWOPASS) {
       EmitPoly2Pass(pSurface);
+#if STARSIEGE_VERSION >= 1004
+   } else if (pSurface->m_fillMode == GFX_FILL_HACKINTERIOROGLMODE) {
+      EmitPoly2PassITRHack(pSurface);
+   } else if (pSurface->m_fillMode == GFX_FILL_HACKTERRAINOGLMODE) {
+      EmitPoly2PassTerrHack(pSurface);
+#endif
    } else  {
       if (pSurface->m_fillMode == GFX_FILL_CONSTANT) {
          pTxCache->enableTexUnits(false);
@@ -680,6 +833,19 @@ EmitPoly(GFXSurface* io_pSurface)
          pTxCache->setTexMode(GL_REPLACE);
          pTxCache->setBlendMode(GL_ZERO, GL_SRC_COLOR);
 
+#if STARSIEGE_VERSION >= 1004
+         // 1.004: the lightmap transform set by SetTextureLightMapHACK
+         glBegin(GL_TRIANGLE_FAN);
+         for (int i = 0; i < pSurface->getCurrVertexIndex(); i++) {
+            float coords[2];
+            coords[0] = pSurface->m_pTexCoord0Array[i].s * g_lmapScale.x;
+            coords[1] = pSurface->m_pTexCoord0Array[i].t * g_lmapScale.y;
+            coords[0] += g_lmapTrans.x;
+            coords[1] += g_lmapTrans.y;
+            glTexCoord2fv(coords);
+            glVertex4fv((GLfloat*)&pSurface->m_pVertexArray[i]);
+         }
+#else
          glBegin(GL_POLYGON);
          for (int i = 0; i < pSurface->getCurrVertexIndex(); i++) {
             // The entry's lightmap transform, glTexCoord2f.
@@ -689,6 +855,7 @@ EmitPoly(GFXSurface* io_pSurface)
             glTexCoord2f(lmapCoord.x, lmapCoord.y);
             glVertex4fv((GLfloat*)&pSurface->m_pVertexArray[i]);
          }
+#endif
          glEnd();
       } else if (pSurface->m_fillMode == GFX_FILL_TEXTUREP1) {
          HandleCache* pHandleCache = pSurface->getHandleCache();
@@ -699,6 +866,16 @@ EmitPoly(GFXSurface* io_pSurface)
          pTxCache->setTexMode(GL_REPLACE);
          pTxCache->setBlendMode(GL_ONE, GL_ZERO);
 
+#if STARSIEGE_VERSION >= 1004
+         // 1.004: the transform set by SetTextureLightMapHACK
+         glBegin(GL_TRIANGLE_FAN);
+         for (int i = 0; i < pSurface->getCurrVertexIndex(); i++) {
+            float coords[2];
+            coords[0] = pSurface->m_pTexCoord0Array[i].s * g_coordScale.x;
+            coords[1] = pSurface->m_pTexCoord0Array[i].t * g_coordScale.y;
+            coords[0] += g_coordTrans.x;
+            coords[1] += g_coordTrans.y;
+#else
          glBegin(GL_POLYGON);
          for (int i = 0; i < pSurface->getCurrVertexIndex(); i++) {
             // The entry's own scale and translation.
@@ -707,6 +884,7 @@ EmitPoly(GFXSurface* io_pSurface)
             coords[1] = pSurface->m_pTexCoord0Array[i].t * pEntry->coordScale.y;
             coords[0] += pEntry->coordTrans.x;
             coords[1] += pEntry->coordTrans.y;
+#endif
             glTexCoord2fv(coords);
             glVertex4fv((GLfloat*)&pSurface->m_pVertexArray[i]);
          }
@@ -716,7 +894,11 @@ EmitPoly(GFXSurface* io_pSurface)
          pTxCache->enableTexUnits(true, false);
          pTxCache->setTexMode(GL_MODULATE);
 
+#if STARSIEGE_VERSION >= 1004
+         glBegin(GL_TRIANGLE_FAN);
+#else
          glBegin(GL_POLYGON);
+#endif
          setupGLConstantColor(pSurface);
          for (int i = 0; i < pSurface->getCurrVertexIndex(); i++) {
             if (pSurface->m_colorEnabled == true)
@@ -810,6 +992,80 @@ SetTextureMap(GFXSurface*      io_pSurface,
    OGL_ERROR_CHECK(__LINE__);
 }
 
+#if STARSIEGE_VERSION >= 1004
+// 1.004: binds the texture and records the texture and lightmap transforms the hacked
+//  two-pass paths (EmitPoly2PassITRHack, EmitPoly2PassTerrHack) apply
+//@1004 0x006532b8
+void
+SetTextureLightMapHACK(GFXSurface*      io_pSurface,
+                       const GFXBitmap* in_pTextureMap,
+                       const UInt32     in_sizeX,
+                       const UInt32     in_sizeY,
+                       const UInt32     in_offsetX,
+                       const UInt32     in_offsetY,
+                       const UInt32     in_lightScale,
+                       const UInt32     lightmapGLName,
+                       const UInt32     lightmapDim,
+                       const UInt32     startx,
+                       const UInt32     starty,
+                       const Int32      in_lmapOffsetX,
+                       const Int32      in_lmapOffsetY)
+{
+   Surface* pSurface = static_cast<Surface*>(io_pSurface);
+   Surface::TextureCache* pTextureCache = pSurface->getTextureCache();
+
+   if (pTextureCache->setTexture(in_pTextureMap->getCacheInfo(), 0) == false)
+      pTextureCache->cacheBitmap(in_pTextureMap, in_pTextureMap->getCacheInfo(), 0, false);
+
+   g_lightmapGLName = lightmapGLName;
+   g_lightmapDim    = lightmapDim;
+   g_startX         = startx;
+   g_startY         = starty;
+
+   g_coordScale.set(float(in_sizeX) / float(in_pTextureMap->getWidth()),
+                          float(in_sizeY) / float(in_pTextureMap->getHeight()));
+   g_coordTrans.set(float(in_offsetX) / float(in_pTextureMap->getWidth()),
+                          float(in_offsetY) / float(in_pTextureMap->getHeight()));
+
+   float scx = float(in_sizeX) / float(1 << in_lightScale);
+   float scy = float(in_sizeY) / float(1 << in_lightScale);
+
+   float dim      = float(lightmapDim);
+   float baseoffX = 0.5f / dim;
+   float baseoffY = 0.5f / dim;
+
+   g_lmapScale.set(scx / dim, scy / dim);
+   g_lmapTrans.set(float(in_lmapOffsetX) * g_lmapScale.x / float(in_sizeX) + baseoffX + float(startx) / dim,
+                         float(in_lmapOffsetY) * g_lmapScale.y / float(in_sizeY) + baseoffY + float(starty) / dim);
+}
+
+//@1004 0x00653498
+void
+LightMapHACK(Surface*         pSurface,
+             const GFXBitmap* pLightMap,
+             const UInt32     texUnit)
+{
+   Surface::TextureCache* pTextureCache = pSurface->getTextureCache();
+
+   if (pTextureCache->setTexture16(pLightMap->getCacheInfo(), texUnit) == false)
+      pTextureCache->cacheBitmap16(pLightMap, pLightMap->getCacheInfo(), texUnit, false);
+}
+
+// The refresh goes through the getter again, beside the local: the original loads the cache once, calls with it and keeps a copy for setTexture16.
+//@1004 0x006534cc
+void
+LightMapHACKDL(Surface*         pSurface,
+               const GFXBitmap* pLightMap,
+               const UInt32     texUnit)
+{
+   Surface::TextureCache* pTextureCache = pSurface->getTextureCache();
+
+   pSurface->getTextureCache()->refreshBitmap16(pLightMap, pLightMap->getCacheInfo(), texUnit);
+   if (pTextureCache->setTexture16(pLightMap->getCacheInfo(), texUnit) == false)
+      AssertFatal(0, "Lightmap not current after its download");
+}
+#endif
+
 //@WRITTEN 0x006438fc precacheTextureHandle
 void
 precacheTextureHandle(Surface*          pSurface,
@@ -843,7 +1099,11 @@ precacheTextureHandle(Surface*          pSurface,
       }
    }
 
+#if STARSIEGE_VERSION >= 1004
+   if (pTextureCache->supportsARBMultiTexture() == true) {
+#else
    if (pTextureCache->supportsSGIMultiTexture() == true) {
+#endif
       if (pTextureCache->isCurrentLM(*pEntry->pLightmapCacheInfo) == false) {
          pTextureCache->cacheLightmap(pEntry->pLMap, *pEntry->pLightmapCacheInfo, 1);
       } else {
@@ -1327,7 +1587,11 @@ FlushTextureCache(GFXSurface* io_pSurface)
    Surface::TextureCache* pTextureCache = pSurface->getTextureCache();
    HandleCache* pHandleCache            = pSurface->getHandleCache();
 
+#if STARSIEGE_VERSION >= 1004
+   pSurface->sendEvent(Surface::FlushCache);
+#else
    // Sends no FlushCache event here (no call between the two loads).
+#endif
 
    if (pHandleCache  != NULL) pHandleCache->flush();
    if (pTextureCache != NULL) pTextureCache->flushCache();

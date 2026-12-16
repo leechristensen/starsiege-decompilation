@@ -12,6 +12,10 @@ struct GridSquare
    enum {
       Split45 = 1,
       Empty = 2,
+#if STARSIEGE_VERSION >= 1004
+      // 1.004: gridToTerr.cpp sets it on the squares GridBlock::isSquarePinned names
+      Pinned = 4,
+#endif
    };
 };
 
@@ -32,18 +36,29 @@ struct TerrainBlock
    GFXBitmap *baseTextureMap;
    GFXBitmap *lightMap;
    GFXBitmap *dynamicLightMap;
-   
+#if STARSIEGE_VERSION >= 1004
+   // 1.004: false when the constructor was given another block's light map (the destructor then
+   // leaves it alone)
+   bool ownsLightMap;
+#endif
+
    UInt8 *compositeBuffer;
-   
+
    // fixed point height values
    UInt16 heightMap[BlockSize * BlockSize];
    GridSquare* gridMap[BlockShift+1];
    GridSquare* gridMapBase;
    DWORD paletteIndex;
-   int loadedBlockDim;
-   bool isDirty;
+#if STARSIEGE_VERSION >= 1004
+   int loadedBlockDim;     // the light map's dimension (rbterr.lib's records name both)
+   bool isDirty;           // set by setMaterial, cleared by TerrainFile::rebuildDirty
+#endif
 
+#if STARSIEGE_VERSION >= 1004
+   TerrainBlock(GFXBitmap *lm);
+#else
    TerrainBlock();
+#endif
    ~TerrainBlock();
    void buildGridMap();
    GridBlock::Material *getMaterial(int x, int y);
@@ -85,10 +100,16 @@ struct TerrainFile
    void setLighting(const Point2I & pos, UInt16 color);
    UInt16 getLighting(const Point2I & pos);
    void setScreenSize(float size) { screenSize = size; }
-   
+
    TerrainBlock *blockMap[FileSize][FileSize];
    void render(TSRenderContext &rc);
    void flushCache();
+#if STARSIEGE_VERSION >= 1004
+   // 1.004 (rbterr.lib's records name both, their parameters and locals): SimTerrain passes a grid
+   // block's origin, its size and its light map; SimTed rebuilds the blocks setMaterial marked.
+   void setLightmap(const Point2I & origin, int lmDim, UInt16 * lm);
+   void rebuildDirty();
+#endif
 
 
    

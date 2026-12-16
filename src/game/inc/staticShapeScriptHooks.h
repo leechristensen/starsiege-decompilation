@@ -48,7 +48,7 @@ enum
 // className, a per-instance string read from the mission file.  Until r312c this declaration took the string, which
 // made every call site load the class name itself where the original sites pass `this`.
 //
-// The body is a byte-for-byte copy of the 1.11 engine's own SimTrigger::fnLookup (common/Sim/Code/simTrigger.cpp),
+// The body is a byte-for-byte copy of the engine's own SimTrigger::fnLookup (common/Sim/Code/simTrigger.cpp),
 // where the same load is spelled `className`: the second copy of this function in the image differs only in operands
 // (two "::" literals, seven call targets and the field offset), never in an opcode.  Its frame is the
 // `char function[256]` that source declares.

@@ -10,6 +10,7 @@ namespace Net
 {
 
 class PacketStream;
+class PacketStreamClient;
 
 class DLLAPI CSDelegate : public SimObject, public DNet::Session
 {
@@ -136,12 +137,22 @@ class DLLAPI CSDelegate : public SimObject, public DNet::Session
 
       void sendHeartbeat();
 
+#if STARSIEGE_VERSION >= 1004
+      // 1.004: the version number the requesting client sent (the base's caller passes 0; unused here)
+      void acceptConnection(DNet::VC *vc, UInt32 clientVersion);
+#else
       void acceptConnection(DNet::VC *vc);
+#endif
       virtual void onConnectionAccepted(DNet::VC *vc, BYTE *data, int datalen);
       virtual void onConnectionError(PacketStream *stream, const char *errorString);
         // subclasses must not modify the pack for onConnectionAccepted
 
+#if STARSIEGE_VERSION >= 1004
+      // 1.004 returns the stream client that carries the peer's version (the base's: none)
+      virtual PacketStreamClient *addStreamClients(PacketStream *ps);
+#else
       virtual void addStreamClients(PacketStream *ps);
+#endif
       
       virtual bool playDemo(const char *fileName);
       virtual void simDisconnect();

@@ -892,6 +892,9 @@ void Tank::inspectRead( Inspect *inspector )
    inspector->read( IDITG_HERC_POSITION, pos );
    inspector->read( IDITG_HERC_ROTATION, rot.z );
    rot.set( 0, 0, rot.z );
+#if STARSIEGE_VERSION >= 1004
+   manager->assignName( this, name );   // 1.004: the name read is the object's name
+#endif
 
    Vehicle::inspectRead( inspector );
 

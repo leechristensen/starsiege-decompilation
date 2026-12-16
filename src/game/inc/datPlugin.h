@@ -19,7 +19,7 @@ struct SSComponent;                // ssLoadout.h
 //=============================================================================================
 // Every layout is read from the writes of the original arm that builds it (the addresses are in
 // ssDatPlugin.cpp next to each store) and sized by the arm's operator new. The component rows extend
-// SSComponentTypeRow (ssSubsystemState.h), the 0xb4-byte head every creator's constructor makes with the same
+// MountableDefinition (ssSubsystemState.h), the 0xb4-byte head every creator's constructor makes with the same
 // two byte stores (the first = 0, the second = 1).
 //=============================================================================================
 
@@ -127,18 +127,18 @@ public:
 //---------------------------------------------------------------------------------------------
 extern VectorPtr<SSTurretDefinition*> gSsTurretDefinitions;
 extern VectorPtr<SSWeaponTypeDefinition*> gSsWeaponTypes;
-extern VectorPtr<SSEcmTypeRow*>       gSsEcmRegistry;
-extern VectorPtr<SSBoosterTypeRow*>   gSsBoosterRegistry;
-extern VectorPtr<SSCapacitorTypeRow*> gSsCapacitorRegistry;
-extern VectorPtr<SSThermalTypeRow*>   gSsThermalRows;
-extern VectorPtr<SSRepairTypeRow*>    gSsRepairRows;
-extern VectorPtr<SSCloakTypeRow*>     gSsCloakRows;
-extern VectorPtr<SSModulatorTypeRow*> gSsModulatorRows;
-extern VectorPtr<SSAmplifierTypeRow*> gSsAmplifierRows;
+extern VectorPtr<ECMDefinition*>       gSsEcmRegistry;
+extern VectorPtr<BoosterDefinition*>   gSsBoosterRegistry;
+extern VectorPtr<CapacitorDefinition*> gSsCapacitorRegistry;
+extern VectorPtr<ThermalDiffuserDefinition*>   gSsThermalRows;
+extern VectorPtr<RepairModDefinition*>    gSsRepairRows;
+extern VectorPtr<CloakDefinition*>     gSsCloakRows;
+extern VectorPtr<ShieldModulatorDefinition*> gSsModulatorRows;
+extern VectorPtr<ShieldAmplifierDefinition*> gSsAmplifierRows;
 
-SSThermalTypeRow       *findOrCreateThermalTypeRow( Int32 key );
-SSRepairTypeRow        *findOrCreateRepairTypeRow( Int32 key );
-SSCloakTypeRow         *findOrCreateCloakTypeRow( Int32 key );
+ThermalDiffuserDefinition       *findOrCreateThermalTypeRow( Int32 key );
+RepairModDefinition        *findOrCreateRepairTypeRow( Int32 key );
+CloakDefinition         *findOrCreateCloakTypeRow( Int32 key );
 SSTurretDefinition     *findTurretDefinition( Int32 key );
 SSWeaponTypeDefinition *findGlobalTypeById( Int32 typeId );                             // findGlobalTypeById over gSsWeaponTypes; returns an SSWeaponTypeDefinition
 Int32                   findWeaponIdByShortNameTag( Int32 shortNameTag );             // over gSsWeaponTypes: the weapon id, 0 on a miss

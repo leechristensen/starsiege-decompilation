@@ -51,7 +51,10 @@ private:
 	static ITRPolyBSPClip polyBSP;
 	Point3F stepVector;
 	float stepHeight;
-	// No Tribes hitSolidNode: the collision image holds the geometry, the transform, the materialList and the
+#if STARSIEGE_VERSION >= 1004
+	bool hitSolidNode;   // 1.004 adds Tribes' member here: geometry moves from 0x8c to 0x90 (the constructor's stores)
+#endif
+	// 1.003 has no Tribes hitSolidNode:the collision image holds the geometry, the transform, the materialList and the
 	// collisionList.
 #endif
 
