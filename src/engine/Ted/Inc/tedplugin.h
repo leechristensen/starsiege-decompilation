@@ -14,7 +14,9 @@ class TedPlugin : public SimConsolePlugin, SimTedMouseCallback
    public:
    
       // all the console commands
+#if STARSIEGE_VERSION != 1000
    	const char * FsetPlanet( int argc, const char *argv[] );
+#endif
    	const char * FinitTed( int argc, const char *argv[] );
    	const char * FquitTed( int argc, const char *argv[] );
       const char * FattachToTerrain( int argc, const char *argv[] );
@@ -72,9 +74,11 @@ class TedPlugin : public SimConsolePlugin, SimTedMouseCallback
       const char * FforceTerrainType( int argc, const char * argv[] );
       const char * FsetTerrainType( int argc, const char * argv[] );
       const char * FsetMatIndexVal( int argc, const char * argv[] );
+#if STARSIEGE_VERSION != 1000
       const char * FgetMaterialCount(int argc, const char * argv[]);
       const char * FgetMaterialName(int argc, const char * argv[]);
       const char * FgetMaterialIndex(int argc, const char * argv[]);
+#endif
       const char * FlistNamedSelections( int argc, const char * argv[] );
       const char * FupdateToolBar( int argc, const char * argv[] );
       const char * FsetScaleVal( int argc, const char * argv[] );
@@ -96,11 +100,13 @@ class TedPlugin : public SimConsolePlugin, SimTedMouseCallback
       const char * FgetActionIndex( int argc, const char * argv[] );
       const char * FfloatSelection( int argc, const char * argv[] );
       const char * FfloatPaste( int argc, const char * argv[] );
+#if STARSIEGE_VERSION != 1000
       const char * FmirrorGridBlock(int argc, const char * argv[]);
       const char * FterrainAction(int argc, const char * argv[]);
       const char * FgetLButtonActionIndex(int argc, const char * argv[]);
       const char * FgetRButtonActionIndex(int argc, const char * argv[]);
       const char * FgetWorldName(int argc, const char * argv[]);
+#endif
       
       struct ConsoleCommand 
       {

@@ -23,9 +23,17 @@ HudMeterCheckBox::HudMeterCheckBox()
    active = true;
    m_hudElementId = 0;
    m_localizedTextOffset[ LowResolutionResourceSet ] =
+#if STARSIEGE_VERSION == 1000      // 1.000 has no $Localize::HudPrefOffset variables
+      SS_HUD_OPTION_LOW_TEXT_OFFSET;
+#else
       Console->getIntVariable( "$Localize::HudPrefOffset_LR", SS_HUD_OPTION_LOW_TEXT_OFFSET );
+#endif
    m_localizedTextOffset[ HighResolutionResourceSet ] =
+#if STARSIEGE_VERSION == 1000      // 1.000 has no $Localize::HudPrefOffset variables
+      SS_HUD_OPTION_HIGH_TEXT_OFFSET;
+#else
       Console->getIntVariable( "$Localize::HudPrefOffset_HR", SS_HUD_OPTION_HIGH_TEXT_OFFSET );
+#endif
    m_resourceSets[ LowResolutionResourceSet ].fontTag = IDFNT_HUD_LOW_RES_DIM;
    m_resourceSets[ LowResolutionResourceSet ].highlightFontTag = IDFNT_HUD_LOW_RES;
    m_resourceSets[ HighResolutionResourceSet ].fontTag = IDFNT_HUD_HIGH_RES_DIM;

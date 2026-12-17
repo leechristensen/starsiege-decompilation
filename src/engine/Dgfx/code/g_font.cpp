@@ -968,6 +968,9 @@ void GFXFont::wrapStr(char *str, Int32 width)
 // exactly as in the original.
 //
 //========================================================================
+#if STARSIEGE_VERSION != 1000
+// 1.000 has no isValidChar: its text edit control tests isprint(event.ascii) instead
+// (the 1.000 build's callers are to be guarded with it).
 //@WRITTEN 0x0065a984 GFXFont::isValidChar
 bool GFXFont::isValidChar(UInt8 c)
 {
@@ -982,6 +985,7 @@ bool GFXFont::isValidChar(UInt8 c)
       return false;
    return true;
 }
+#endif
 
 
 

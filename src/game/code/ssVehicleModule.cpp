@@ -1723,7 +1723,11 @@ void Vehicle::requestSensorSweep()
 }
 
 //---------------------------------------------------------------------------------------------
+#if STARSIEGE_VERSION == 1000
+#define kOnAddCleanupSetName "MissionCleanupGroup"
+#else
 #define kOnAddCleanupSetName "MissionCleanup"
+#endif
 #define kOnAddPlayerPscName "PlayerPSC"
 #define kOnAddOrbitCameraName "orbitCamera"
 
@@ -5309,9 +5313,13 @@ bool Vehicle::applyAreaDamageAndImpulse( SimDamageEvent *ev )
       {
       Vehicle *owner = (Vehicle *) ownerObj;
       // Two gates, both on the owner, not on the victim.
+#if STARSIEGE_VERSION == 1000
+      if( ( (VehicleDefinition *) owner->vehicleDefinition )->isArtillery != 0
+#else
       VehicleDefinition *ownerDef = (VehicleDefinition *) owner->vehicleDefinition;
 
       if( ownerDef->isArtillery != 0
+#endif
           && owner->trackedTarget == this )
          {
          // A 0x401 message event, sub-code 0x12, built ON THE
@@ -5334,7 +5342,8 @@ bool Vehicle::applyAreaDamageAndImpulse( SimDamageEvent *ev )
             {
             // Friendly FIRE.  Two arms, and which one runs is
             // decided by the save-game / single-player flag.  See the header for
-            // the duplicate-definition defect on that byte.
+            // the duplicate-definition defect on that byte.  1.000 has only the second arm.
+#if STARSIEGE_VERSION != 1000
             if( gCampaignRoster.saveGameLoaded == 0 )
                {
                // Multiplayer.  $server::TeamDamage overrides the scaling wholly.
@@ -5347,6 +5356,7 @@ bool Vehicle::applyAreaDamageAndImpulse( SimDamageEvent *ev )
                   ev->damageValue = SS_AREA_FF_MULTIPLAYER * ev->damageValue;
                }
             else
+#endif
                {
                // Single player.  The owner's tracked target is consulted a second time, and this arm is
                // skipped when it is this vehicle -- so damage a squadmate's own attachment does

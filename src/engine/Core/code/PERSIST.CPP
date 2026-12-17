@@ -451,6 +451,7 @@ AbstractTaggedClass *Base::getClass()
 
 //--------------------------------------------------------------------
 // get the class name for this object
+#if STARSIEGE_VERSION != 1000      // 1.000 has no out-of-line getClassName (its callers are debug-only there)
 const char * Base::getClassName() const
 {
    const char * name = typeid(*this).name();
@@ -466,6 +467,7 @@ const char * Base::getClassName() const
       
    return(name);
 }
+#endif
 
 //--------------------------------------------------------------------
 // NOTE:  This const-callable function calls two non-const functions,

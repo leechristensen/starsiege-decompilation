@@ -292,8 +292,12 @@ void BaseShadowRenderImage::preRenderShadow(TSRenderContext & rc, float curTime)
       getPolys();
       Point3F cc = rc.getCamera()->getTCW().p;
       Point3F camY = transform.p-cc;
+#if STARSIEGE_VERSION == 1000
+      camY.normalize();
+#else
       if (!camY.isZero())
          camY.normalize();
+#endif
       shadow.getPlanes(cc,camY);
    }
 
@@ -312,9 +316,13 @@ void BaseShadowRenderImage::preRenderShadow(TSRenderContext & rc, float curTime)
 
    // adjust bmp dim (original: also when the blur method and the bitmap's alpha form disagree)
    int newBmpDim = shadowSettings.bmpDim;
+#if STARSIEGE_VERSION == 1000
+   if (newBmpDim != prevBmpDim)
+#else
    if (newBmpDim != prevBmpDim ||
        (shadow.usesAlphaBitmap() && !shadowSettings.blurMethod) ||
        (!shadow.usesAlphaBitmap() && shadowSettings.blurMethod))
+#endif
    {
       prevBmpDim = newBmpDim;
       shadow.setBitmapSize(deviceManager.getGFXDeviceManager(),newBmpDim,rc.getSurface());

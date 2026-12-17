@@ -47,7 +47,11 @@ void GuiSquadMissionHistoryCtrl::onWake()
       for( ; i < gCampaignRoster.stringEntries.size() - 1; i++ )
          length += sprintf( text + length, "%s\n", gCampaignRoster.stringEntries[ i ] );
       if( !strlen( text ) )
+#if STARSIEGE_VERSION == 1000
+         strcpy( text, "None" );
+#else
          strcpy( text, SimTagDictionary::getString( IDSTR_ADN_NONE_MIXED_CASE ) );
+#endif
       history->setText( text );
       history->extent.y = history->getMinYExtent();
       history->resize( history->position, history->extent );

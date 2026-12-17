@@ -56,7 +56,9 @@ float gSSCameraFarPlaneOverride = -1.0f;
 // writers: SimTerrain::applyUserPrefs (on a client, the terrain's visible distance) and the delete notify
 // (on a client, -1.0f), beside gSSCameraFarPlaneOverride which the same two write.
 float gSSTerrainVisibleDistance = 10000.0f;
+#if STARSIEGE_VERSION != 1000
 float SimTerrain::PrefOpenGLVisibleDistanceCap = 10000.0f;
+#endif
 
 
 SimTerrain::Visibility DefTerrainVisibility =
@@ -380,8 +382,8 @@ bool SimTerrain::save(const char *volumeName)
    else
       Console->setBoolVariable( "$TED::terrainNameChange", false );
    
-#if STARSIEGE_VERSION >= 1004
-   // 1.004 returns the save's result without the local (no store to EBX before the destructors).
+#if STARSIEGE_VERSION >= 1004 || STARSIEGE_VERSION == 1000
+   // 1.004 (and 1.000) returns the save's result without the local (no store to EBX before the destructors).
    return( getGridFile()->save( volumeName ) );
 #else
    bool saved = getGridFile()->save( volumeName );
@@ -399,6 +401,7 @@ bool SimTerrain::save(const char *volumeName)
 // processArguments has set tedFile: onAdd runs first and skips its CRC block precisely because the name is
 // not there yet.  The three failures share ONE report block.
 //----------------------------------------------------------------------------
+#if STARSIEGE_VERSION != 1000
 //@WRITTEN 0x0057b50c SimTerrain::verifyTerrainCrc
 bool SimTerrain::verifyTerrainCrc()
 {
@@ -407,6 +410,7 @@ bool SimTerrain::verifyTerrainCrc()
    Net::setLastError(avar("Could not verify Terrain: %s", tedFile));
    return false;
 }
+#endif
 
 //----------------------------------------------------------------------------
 
@@ -482,8 +486,8 @@ void SimTerrain::applyUserPrefs()
    // The three scenery-detail outputs are these pref statics: the detail interpolation set drives them
    // (ssCpuPreferences.cpp), and applyUserPrefs reads them back.
    visibility.visibleDist = min(maxVisibility.visibleDist, PrefVisibleDistance);
-#if STARSIEGE_VERSION < 1004
-   // 1.004 drops the OpenGL cap (no canvas or dynamic_cast in its applyUserPrefs).
+#if STARSIEGE_VERSION < 1004 && STARSIEGE_VERSION != 1000
+   // 1.004 (and 1.000) drops the OpenGL cap (no canvas or dynamic_cast in its applyUserPrefs).
    SimCanvas *canvas = SimCanvas::canvasList.size() ? SimCanvas::canvasList[0] : NULL;
    if (canvas && dynamic_cast<OpenGL::Surface*>(canvas->getSurface()))
       visibility.visibleDist = min(visibility.visibleDist, PrefOpenGLVisibleDistanceCap);

@@ -1151,8 +1151,13 @@ void GuiFancyScrollList::layoutChildren()
       m_content->extent += 2;
       m_scrollCtrl->resize( m_scrollCtrl->position, m_scrollCtrl->extent );
       m_list->fitScrollColumns();
+#if STARSIEGE_VERSION == 1000      // 1.000 asks the list through Control's scroll virtuals
+      m_content->vLineScroll = m_list->scroll_Line_V();
+      m_content->hLineScroll = m_list->scroll_Line_H();
+#else
       m_content->vLineScroll = m_list->m_rowHeight;
       m_content->hLineScroll = 0x14;
+#endif
    }
 }
 

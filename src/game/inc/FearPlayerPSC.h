@@ -46,7 +46,9 @@ private:
    SimObject *orbitCamera;
    SimObject *flyCamera;
    SimObject *easyCamera;
+#if STARSIEGE_VERSION != 1000      // 1.000 has no edit camera (no SimCameraEdit, no record tag 10)
    SimObject *editCamera;
+#endif
    SimObject *splineCamera;
 
    // --- the starsiege control object ---------------------------------------------------------

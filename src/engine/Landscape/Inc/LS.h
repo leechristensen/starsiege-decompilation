@@ -150,7 +150,11 @@ public:
 
    DWORD __cdecl exec( LS_OPCODE, ... );    // issue a command to the landscape
    DWORD execV( LS_OPCODE, va_list );
+#if STARSIEGE_VERSION == 1000
+   void  parseScript( char *_buff );    // 1.000: one argument; the stack is always cleared
+#else
    void  parseScript( char *_buff, bool clearStack = true );
+#endif
 
    // HouseKeeping
    void  setSeed( DWORD _seed ) { rand.setSeed( _seed ); }  

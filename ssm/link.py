@@ -181,8 +181,15 @@ def _asm_include(cfg):
     return out
 
 
+def _asm_defines(cfg):
+    """/d options: the build's own defines (`flags+`, -DSTARSIEGE_VERSION=1000), so an .asm source can
+    tell the builds apart as the C++ does (`IFDEF` / `IF STARSIEGE_VERSION EQ 1000`)."""
+    return ["/d" + d for d in getattr(cfg, "build_defines", [])]
+
+
 def _asm_recipe(cfg):
-    return hashlib.sha1(json.dumps([ASM_FLAGS, _asm_include(cfg), tasm_dir(cfg), "asm", 1]).encode()).hexdigest()
+    return hashlib.sha1(json.dumps([ASM_FLAGS, _asm_include(cfg), tasm_dir(cfg), "asm", 1]
+                                   + _asm_defines(cfg)).encode()).hexdigest()
 
 
 def asm_fresh(cfg, s):
@@ -309,7 +316,7 @@ def assemble(cfg, prefix, sources):
     out = {}
     if not os.path.exists(os.path.join(tasm_dir(cfg), "BIN", "TASM32.EXE")):
         return {s: (None, "no TASM32.EXE under %s" % tasm_dir(cfg)) for s in sources}
-    inc = _asm_include(cfg)
+    inc = _asm_include(cfg) + _asm_defines(cfg)
     tmpdir = os.path.join(prefix, "drive_c", "asm")
     for s in sources:
         obj = _asm_obj(cfg, s)

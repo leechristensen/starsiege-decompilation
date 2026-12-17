@@ -257,7 +257,11 @@ void GuiTextList::sortListEntries()
 }
 
 //@WRITTEN 0x004e5378 GuiTextList::getRowHeight
+#if STARSIEGE_VERSION == 1000
+Int32 GuiTextList::scroll_Line_V()
+#else
 Int32 GuiTextList::getRowHeight()
+#endif
 {
    return rowHeight;
 }

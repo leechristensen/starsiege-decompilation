@@ -27,8 +27,11 @@ float g_end   = 0;
 #define OGL_ERROR_CHECK(line) ;
 #endif
 
+#if STARSIEGE_VERSION != 1000
+// not in 1.000 (its _DATA holds g_start, g_end, g_surfaceActive with nothing between)
 bool g_oglDisableLightUpdates = false;
 bool g_prefOGLOverrideLights  = false;
+#endif
 
 namespace OpenGL {
 
@@ -129,14 +132,36 @@ Surface::create(HWND        io_clientWnd,
    BOOL   test    = TRUE;
    bool   found   = false;
    UInt32 modeNum = 0;
+#if STARSIEGE_VERSION == 1000
+   // 1.000 takes 16-bit modes only and keeps the one with the lowest refresh rate of at least
+   // 60 Hz (0 or 1, the hardware default, counts as 60); that mode is enumerated again below
+   UInt32 bestFreq = 200;
+   UInt32 bestMode = 0xffffffff;
+#endif
    DEVMODE devMode;
 
    while (test == TRUE) {
       memset(&devMode, 0, sizeof(devMode));
       devMode.dmSize = sizeof(devMode);
       test = EnumDisplaySettings(NULL, modeNum, &devMode);
+#if STARSIEGE_VERSION == 1000
+      if (devMode.dmPelsWidth        == (UInt32)in_width  &&
+          devMode.dmPelsHeight       == (UInt32)in_height &&
+          devMode.dmBitsPerPel       == 16 &&
+          (devMode.dmDisplayFrequency >= 60 ||
+           devMode.dmDisplayFrequency == 0  ||
+           devMode.dmDisplayFrequency == 1)) {
+         if (devMode.dmDisplayFrequency == 0 || devMode.dmDisplayFrequency == 1) {
+            bestFreq = 60;
+            bestMode = modeNum;
+         } else if (devMode.dmDisplayFrequency <= bestFreq) {
+            bestFreq = devMode.dmDisplayFrequency;
+            bestMode = modeNum;
+         }
+#else
       if (devMode.dmPelsWidth        == (UInt32)in_width  &&
           devMode.dmPelsHeight       == (UInt32)in_height) {
+#endif
          found = true;
       }
 
@@ -158,26 +183,42 @@ Surface::create(HWND        io_clientWnd,
    LONG exStyle = GetWindowLong(io_clientWnd, GWL_EXSTYLE);
    exStyle |= WS_EX_TOPMOST;
    SetWindowLong(io_clientWnd, GWL_EXSTYLE, exStyle);
+#if STARSIEGE_VERSION != 1000
    BOOL posSuccess = SetWindowPos(io_clientWnd, 0, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_FRAMECHANGED);
    AssertFatal(posSuccess == TRUE, "Error setting pos");
+#endif
 
    // Annnnd, set the new display mode.  Desktop icons?
    //
    memset(&devMode, 0, sizeof(devMode));
    devMode.dmSize = sizeof(devMode);
+#if STARSIEGE_VERSION == 1000
+   EnumDisplaySettings(NULL, bestMode, &devMode);
+   devMode.dmFields = DM_BITSPERPEL | DM_PELSWIDTH | DM_PELSHEIGHT |
+                      DM_DISPLAYFLAGS | DM_DISPLAYFREQUENCY;
+#else
    devMode.dmPelsWidth  = in_width;
    devMode.dmPelsHeight = in_height;
    devMode.dmFields = DM_PELSWIDTH  |
                       DM_PELSHEIGHT;
+#endif
 
 #if 1
    AssertMessage(false, avar("Changing display settings: (%d, %d)", devMode.dmPelsWidth, devMode.dmPelsHeight));
+#if STARSIEGE_VERSION == 1000
+   ChangeDisplaySettings(&devMode, 0);
+#else
    ChangeDisplaySettings(&devMode, CDS_FULLSCREEN);
+#endif
    VidModeChecker::sm_theInstance.changedDisplaySettings();
 #endif
 
    SetForegroundWindow(io_clientWnd);
+#if STARSIEGE_VERSION == 1000
+   BOOL posSuccess = SetWindowPos(io_clientWnd, HWND_TOPMOST, 0, 0, in_width, in_height, SWP_FRAMECHANGED);
+#else
    posSuccess = SetWindowPos(io_clientWnd, HWND_TOPMOST, 0, 0, in_width, in_height, SWP_FRAMECHANGED);
+#endif
    AssertFatal(posSuccess == TRUE, "Error setting pos");
    pRetSurf->m_windowStyleChanged = true;
 #endif
@@ -331,7 +372,9 @@ Surface::Surface()
 {
    AssertFatal(g_surfaceActive == NULL, "only 1 opengl surface allowed at a time!");
    g_surfaceActive = this;
+#if STARSIEGE_VERSION != 1000
    g_oglDisableLightUpdates = true;
+#endif
 
    functionTable = &opengl_table;
 
@@ -339,7 +382,9 @@ Surface::Surface()
    m_shadeSource = GFX_SHADE_NONE;
    m_hazeSource  = GFX_HAZE_NONE;
    m_alphaSource = GFX_ALPHA_NONE;
+#if STARSIEGE_VERSION != 1000
    m_zTest       = GFX_NO_ZTEST;
+#endif
 
    m_nearClipPlane = 0.1;
    m_farClipPlane  = 10000.0f;
@@ -358,7 +403,9 @@ Surface::~Surface()
 {
    AssertFatal(g_surfaceActive == this, "We're not the active surface?");
    g_surfaceActive = NULL;
+#if STARSIEGE_VERSION != 1000
    g_oglDisableLightUpdates = false;
+#endif
 #if STARSIEGE_VERSION >= 1004
    sendEvent(DeleteSurface);
 #endif
@@ -402,10 +449,13 @@ Surface::~Surface()
    if (m_oldPixelFormat != -1) {
       AssertFatal(m_hDC != NULL, "old pixel format with no DC?");
 
+#if STARSIEGE_VERSION != 1000
+      // 1.000 only tests m_oldPixelFormat here
       BOOL success = SetPixelFormat(m_hDC,
                                     m_oldPixelFormat,
                                     &m_oldPixelFormatDescriptor);
       AssertWarn(success == TRUE, "Couldn't set the pixel format to 0?");
+#endif
    }
 
    if (m_hDC != NULL && m_hWnd != NULL) {
@@ -489,7 +539,9 @@ Surface::flip()
    m_alphaBlend = 0.0f;
 
    // Swap buffers
-   glFinish();
+#if STARSIEGE_VERSION != 1000
+   glFinish();                       // 1.000 swaps without it
+#endif
    BOOL sbSuccess = SwapBuffers(m_hDC);
 
    if (sbSuccess == FALSE) {

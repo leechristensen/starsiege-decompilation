@@ -8,6 +8,12 @@
 //
 //------------------------------------------------------------------------------
 
+#if STARSIEGE_VERSION == 1000
+// 1.000's object of this unit has no 100-byte inline-expansion areas in its frames (ScrollCtrl::read: 0x0c,
+// where -v gives 0x70): the unit was built without debug information (or against a precompiled header,
+// which gives the same object)
+#pragma option -v-
+#endif
 #include <g_surfac.h>
 #include <inspect.h>
 #include "simGuiArrayCtrl.h"
@@ -20,6 +26,17 @@
 namespace SimGui
 {
 
+#if STARSIEGE_VERSION == 1000
+// 1.000 only (the unit's first function): the content control's last child
+// as a Control; scrolling works on it alone. The name is a guess.
+Control *ScrollContentCtrl::contentChild()
+{
+   if (objectList.empty())
+      return NULL;
+   return dynamic_cast<Control *>(objectList[objectList.size() - 1]);
+}
+
+#endif
 void ScrollContentCtrl::childResized(Control *child)
 {
    ((ScrollCtrl *) parent)->computeSizes();
@@ -75,20 +92,29 @@ ScrollCtrl::ScrollCtrl()
    curHitRegion = None;
    disabled = FALSE;
    
+#if STARSIEGE_VERSION != 1000
    line_V = 0.1f;
    line_H = 0.1f;
    page_V = 0.2f;
    page_H = 0.2f;
+#endif
    
    willFirstRespond = true;
    thumbAnchorPos = 0.0f;
+#if STARSIEGE_VERSION != 1000
    useConstantHeightThumb = false;
+#endif
 
    forceVScrollBar = ScrollBarAlwaysOn;
    forceHScrollBar = ScrollBarAlwaysOn;
 
+#if STARSIEGE_VERSION == 1000
+   vThumbPos = 0;
+   hThumbPos = 0;
+#else
    vBarThumbPos = 0;
    hBarThumbPos = 0;
+#endif
 
    pbaTag = IDPBA_SCROLL_DEFAULT;
    contentCtrl = NULL;
@@ -177,6 +203,11 @@ bool ScrollCtrl::calcChildExtents(Point2I *pos, Point2I *ext)
       return false;
    else
    {
+#if STARSIEGE_VERSION == 1000      // 1.000: the last child only
+      Control *ctrl = contentCtrl->contentChild();
+      *ext = ctrl->extent;
+      *pos = ctrl->position;
+#else
       Control *ctrl = (Control *) (contentCtrl->front());
       *ext = ctrl->extent;
       *pos = ctrl->position;
@@ -193,6 +224,7 @@ bool ScrollCtrl::calcChildExtents(Point2I *pos, Point2I *ext)
          if(ctrl->position.y + ctrl->extent.y > pos->y + ext->y)
             ext->y = ctrl->position.y + ctrl->extent.y - pos->y;
       }
+#endif
    }
    return true;
 }
@@ -293,6 +325,7 @@ void ScrollCtrl::computeSizes()
    }
    // build all the rectangles and such...
    calcScrollRects();
+#if STARSIEGE_VERSION != 1000      // 1.000 has no line and page fractions from the content control
    line_V = 0.1f;
    line_H = 0.1f;
    page_V = 0.2f;
@@ -315,6 +348,7 @@ void ScrollCtrl::computeSizes()
          page_H = ctrl->scroll_Page_H(clientR) / (float)ctrl->extent.x; 
       }
    }
+#endif
 
    calcThumbs(cpos, cext);
 }
@@ -343,6 +377,25 @@ void ScrollCtrl::calcScrollRects(void)
 
 void ScrollCtrl::calcThumbs(Point2I cpos, Point2I cext)
 {
+#if STARSIEGE_VERSION == 1000      // 1.000 keeps no float thumb fractions
+   Point2I ext = contentCtrl->extent;
+   if(hBarEnabled)
+   {
+      float pos = -cpos.x / float(cext.x - ext.x);
+      float width = ext.x / float(cext.x);
+
+      hThumbSize = max(baseThumbSize, Int32(width * hTrackRect.len_x()));
+      hThumbPos = hTrackRect.upperL.x + pos * (hTrackRect.len_x() - hThumbSize);
+   }
+   if(vBarEnabled)
+   {
+      float pos = -cpos.y / float(cext.y - ext.y);
+      float width = ext.y / float(cext.y);
+
+      vThumbSize = max(baseThumbSize, Int32(width * vTrackRect.len_y()));
+      vThumbPos = vTrackRect.upperL.y + pos * (vTrackRect.len_y() - vThumbSize);
+   }
+#else
    Point2I ext = contentCtrl->extent;
    if(hBarEnabled)
    {
@@ -366,8 +419,10 @@ void ScrollCtrl::calcThumbs(Point2I cpos, Point2I cext)
          vThumbSize = max(baseThumbSize, Int32(vBarThumbWidth * vTrackRect.len_y()));
       vThumbPos = vTrackRect.upperL.y + vBarThumbPos * (vTrackRect.len_y() - vThumbSize);
    }
+#endif
 }
 
+#if STARSIEGE_VERSION != 1000
 void ScrollCtrl::scrollTo(float x, float y)
 {
    setUpdate();
@@ -417,6 +472,7 @@ void ScrollCtrl::scrollTo(float x, float y)
    }
    if (contentCtrl) contentCtrl->setUpdate();
 }
+#endif
 
 ScrollCtrl::Region ScrollCtrl::findHitRegion(const Point2I &pt)
 {
@@ -538,12 +594,20 @@ void ScrollCtrl::onMouseDown(const Event &event)
 
    if(curHitRegion == VertThumb)
    {
+#if STARSIEGE_VERSION == 1000
+      thumbAnchorPos = vThumbPos;
+#else
       thumbAnchorPos = vBarThumbPos;
+#endif
       thumbDelta = curMousePos.y - vThumbPos;
    }
    else if(curHitRegion == HorizThumb)
    {
+#if STARSIEGE_VERSION == 1000
+      thumbAnchorPos = hThumbPos;
+#else
       thumbAnchorPos = hBarThumbPos;
+#endif
       thumbDelta = curMousePos.x - hThumbPos;
    }
 }
@@ -573,6 +637,23 @@ void ScrollCtrl::onMouseDragged(const Event &event)
          stateDepressed = true;   
       return;
    }
+#if STARSIEGE_VERSION == 1000      // 1.000 drags the content's position, with no snap-back
+   Point2I cext = contentCtrl->extent;
+   Control *ctrl = contentCtrl->contentChild();
+   Point2I ext = ctrl->extent;
+   if (curHitRegion == VertThumb)
+   {
+      float f = (curMousePos.y - thumbDelta - vTrackRect.upperL.y) /
+         float(vTrackRect.len_y() - vThumbSize);
+      scrollTo(ctrl->position.x, Int32(f * (cext.y - ext.y)));
+   }
+   else if (curHitRegion == HorizThumb)
+   {
+      float f = (curMousePos.x - thumbDelta - hTrackRect.upperL.x) /
+         float(hTrackRect.len_x() - hThumbSize);
+      scrollTo(Int32(f * (cext.x - ext.x)), ctrl->position.y);
+   }
+#else
 
    // ok... if the mouse is 'near' the scroll bar, scroll with it
    // otherwise, snap back to the previous position.
@@ -605,10 +686,51 @@ void ScrollCtrl::onMouseDragged(const Event &event)
       else
          scrollTo(thumbAnchorPos, vBarThumbPos);
    }
+#endif
 }  
 
 void ScrollCtrl::scrollByRegion(Region reg)
 {
+#if STARSIEGE_VERSION == 1000      // 1.000 scrolls the content by its own line size
+   Point2I cext = contentCtrl->extent;
+   Control *ctrl = contentCtrl->contentChild();
+   if (vBarEnabled)
+   {
+      switch (reg)
+      {
+         case DownPage:
+            scrollTo(ctrl->position.x, ctrl->scroll_Line_V() + (ctrl->position.y - cext.y));
+            break;
+         case UpPage:
+            scrollTo(ctrl->position.x, (ctrl->position.y + cext.y) - ctrl->scroll_Line_V());
+            break;
+         case DownArrow:
+            scrollTo(ctrl->position.x, ctrl->position.y - ctrl->scroll_Line_V());
+            break;
+         case UpArrow:
+            scrollTo(ctrl->position.x, ctrl->scroll_Line_V() + ctrl->position.y);
+            break;
+      }
+   }
+   if (hBarEnabled)
+   {
+      switch (reg)
+      {
+         case RightPage:
+            scrollTo(ctrl->scroll_Line_H() + (ctrl->position.x - cext.x), ctrl->position.y);
+            break;
+         case LeftPage:
+            scrollTo((ctrl->position.x + cext.x) - ctrl->scroll_Line_H(), ctrl->position.y);
+            break;
+         case RightArrow:
+            scrollTo(ctrl->position.x - ctrl->scroll_Line_H(), ctrl->position.y);
+            break;
+         case LeftArrow:
+            scrollTo(ctrl->scroll_Line_H() + ctrl->position.x, ctrl->position.y);
+            break;
+      }
+   }
+#else
    if (vBarEnabled)
    {
       bool alreadyScrolled = FALSE;
@@ -694,7 +816,33 @@ void ScrollCtrl::scrollByRegion(Region reg)
       }
    }
    if (contentCtrl) contentCtrl->setUpdate();
-}   
+#endif
+}
+
+#if STARSIEGE_VERSION == 1000
+// 1.000: x and y are the content's position (clamped to the scroll range),
+// not fractions of it.
+void ScrollCtrl::scrollTo(Int32 x, Int32 y)
+{
+   Point2I cext = contentCtrl->extent;
+   if(!contentCtrl->size())
+      return;
+   Control *ctrl = contentCtrl->contentChild();
+   Point2I ext = ctrl->extent;
+   setUpdate();
+   if(x < cext.x - ext.x)
+      x = cext.x - ext.x;
+   if(x > 0)
+      x = 0;
+   if(y < cext.y - ext.y)
+      y = cext.y - ext.y;
+   if(y > 0)
+      y = 0;
+   ctrl->position.set(x, y);
+   calcThumbs(ctrl->position, ext);
+}
+#endif
+   
 
 void ScrollCtrl::onRender(GFXSurface *sfc, Point2I offset, const Box2I &updateRect)
 {
@@ -873,7 +1021,9 @@ void ScrollCtrl::inspectWrite(Inspect *insp)
    Parent::inspectWrite(insp);
    insp->write(IDITG_PBA_TAG, true, "IDPBA_SCROLL*", pbaTag);
    insp->write(IDITG_HANDLE_ARROW_KEYS, (bool)willFirstRespond);
+#if STARSIEGE_VERSION != 1000
    insp->write(IDITG_CONST_THUMB, (bool)useConstantHeightThumb);
+#endif
    insp->writeSimTagPairList(IDITG_HORIZ_BAR, forceHScrollBar, 3, 
       IDITG_SBAR_ALWAYS_ON, ScrollBarAlwaysOn,
       IDITG_SBAR_ALWAYS_OFF, ScrollBarAlwaysOff,
@@ -890,7 +1040,9 @@ void ScrollCtrl::inspectRead(Inspect *insp)
    
    insp->read(IDITG_PBA_TAG, NULL, NULL, pbaTag); 
    insp->read(IDITG_HANDLE_ARROW_KEYS, (bool)willFirstRespond);
+#if STARSIEGE_VERSION != 1000
    insp->read(IDITG_CONST_THUMB, (bool)useConstantHeightThumb);
+#endif
    insp->readSimTagPairList(IDITG_HORIZ_BAR, forceHScrollBar);
    insp->readSimTagPairList(IDITG_VERT_BAR, forceVScrollBar);
    loadBitmapArray();
@@ -902,7 +1054,11 @@ Persistent::Base::Error ScrollCtrl::write( StreamIO &sio, int version, int user 
    sio.write(willFirstRespond);
    sio.write(forceHScrollBar);
    sio.write(forceVScrollBar);
+#if STARSIEGE_VERSION == 1000
+   sio.write(false);      // 1.000 still writes the flag's place, always false
+#else
    sio.write(useConstantHeightThumb);
+#endif
    
    return Parent::write(sio, version, user);
 }
@@ -913,7 +1069,12 @@ Persistent::Base::Error ScrollCtrl::read( StreamIO &sio, int version, int user)
    sio.read(&willFirstRespond);
    sio.read(&forceHScrollBar);
    sio.read(&forceVScrollBar);
+#if STARSIEGE_VERSION == 1000
+   bool flags[1];         // 1.000 reads the flag's place and drops it
+   sio.read(&flags[0]);
+#else
    sio.read(&useConstantHeightThumb);
+#endif
 
    return Parent::read(sio, version, user);
 }

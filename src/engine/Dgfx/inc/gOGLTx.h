@@ -63,7 +63,13 @@ class Surface::TextureCache
    static char const* const sm_pMultiTextureExtStringSGI;
 #endif
    static char const* const sm_pPackedPixelsExtString;
-   static char const* const sm_pEdgeClampString;
+#if STARSIEGE_VERSION == 1000
+   // 1.000: paletted texture extensions (the two member names are guesses)
+   static char const* const sm_pPalettedTextureExtString;
+   static char const* const sm_pSharedPaletteExtString;
+#else
+   static char const* const sm_pEdgeClampString;    // 1.000 has no edge clamp string
+#endif
 
    static UInt32 sm_cacheMagic;
 
@@ -93,8 +99,16 @@ class Surface::TextureCache
 #endif
    } m_multiTexExtARB;
 
+#if STARSIEGE_VERSION == 1000
+   // 1.000: one proc pointer at 0x18, fetched as "glColorTableEXT" in determineExtensions
+   // (the member's name is a guess)
+   void (__stdcall* m_glColorTableEXT)(GLenum, GLenum, GLsizei, GLenum, GLenum, const GLvoid*);
+#endif
+
    bool m_supportsPackedPixels;
+#if STARSIEGE_VERSION != 1000
    bool m_supportsEdgeClamp;
+#endif
 
    enum GeneralState {
       Disabled = 0,
@@ -107,7 +121,9 @@ class Surface::TextureCache
 #if STARSIEGE_VERSION >= 1004
    void dumpOGLTextureNormal16(const GFXBitmap*, const bool clamp);
 #endif
+#if STARSIEGE_VERSION != 1000
    void dumpOGLTextureNormalDyn(const GFXBitmap*, const bool clamp);
+#endif
    void dumpOGLTextureAlpha(const GFXBitmap*, const bool clamp);
    void dumpOGLTextureTransparent(const GFXBitmap*, const bool clamp);
    void dumpOGLLightmap(GFXLightMap*);
@@ -123,20 +139,31 @@ class Surface::TextureCache
 #if STARSIEGE_VERSION >= 1004
    void dumpOGLTexturePacked16(const GFXBitmap*, const bool clamp);
 #endif
+#if STARSIEGE_VERSION != 1000
    void dumpOGLTexturePackedDyn(const GFXBitmap*, bool transparent, const bool clamp);
+#endif
    void refreshOGLTexturePacked(const GFXBitmap*, bool transparent, const bool clamp);
 #if STARSIEGE_VERSION >= 1004
    void refreshOGLTexturePacked16(const GFXBitmap*, const bool clamp);
 #endif
    void dumpOGLLightmapPacked(GFXLightMap*);
+#if STARSIEGE_VERSION == 1000
+   // 1.000: paletted textures (GL_EXT_paletted_texture); the names are guesses
+   void dumpOGLTexturePaletted(const GFXBitmap*, bool transparent, const bool clamp);
+   void refreshOGLTexturePaletted(const GFXBitmap*, const bool clamp);
+#endif
 
    bool isFromCurrentRound(const GFXBitmap::CacheInfo&) const;
    bool isFromCurrentRoundLM(const GFXBitmap::CacheInfo&) const;
    bool isCurrentDynamic(const GFXBitmap::CacheInfo& in_rCI) const;
    GLuint getTexName(const GFXBitmap::CacheInfo& in_rCI) const;
 
+#if STARSIEGE_VERSION == 1000
+   GLuint chooseDynamicName(GFXBitmap::CacheInfo& in_rCacheInfo);     // 1.000: one cache, no arena
+#else
    GLuint chooseDynamicName(GFXBitmap::CacheInfo& in_rCacheInfo,
                             const UInt32          in_arenaIndex);
+#endif
 
   public:
    void touchEntryIfNecessary(GFXBitmap::CacheInfo& in_rCacheInfo);
@@ -174,7 +201,9 @@ class Surface::TextureCache
       DynamicCacheEntry* pPrev;
       DynamicCacheEntry* pNext;
 
-      UInt32             frameKey;
+#if STARSIEGE_VERSION != 1000
+      UInt32             frameKey;     // 1.000's entry is 16 bytes, without it
+#endif
 
       UInt32             wrapNumber;
       GLuint             texName;
@@ -182,6 +211,17 @@ class Surface::TextureCache
 
    typedef Vector<DynamicCacheEntry> DCEntryVector;
    
+#if STARSIEGE_VERSION == 1000
+   // 1.000 has one cache of 0x1000 entries, not six arenas by size: one vector at 0x70 linked to
+   // three single sentries (0x80, 0x90, 0xa0).  The singular names are guesses.
+   static const UInt32 csm_numDynamicEntries;
+
+   DCEntryVector     m_dynamicEntries;
+
+   DynamicCacheEntry m_freeListSentry;
+   DynamicCacheEntry m_inuseSentryHead;
+   DynamicCacheEntry m_inuseSentryTail;
+#else
    static const UInt32 csm_sizeIndices[6];
    static const UInt32 csm_cacheDSize[6];
    
@@ -190,12 +230,15 @@ class Surface::TextureCache
    DynamicCacheEntry m_freeListSentrys[6];
    DynamicCacheEntry m_inuseSentryHeads[6];
    DynamicCacheEntry m_inuseSentryTails[6];
+#endif
    
    void refreshOGLTexture(const GFXBitmap*);
 
    DynamicCacheEntry* getCacheEntry(const GFXBitmap::CacheInfo& in_rCI);
+#if STARSIEGE_VERSION != 1000
    UInt32             getEntryArena(const GFXBitmap::CacheInfo& in_rCI);
    UInt32             getArena(const UInt32 in_dim) const;
+#endif
 
    //-------------------------------------- Palette elements
   public:
@@ -233,7 +276,13 @@ class Surface::TextureCache
 #endif
    bool supportsARBMultiTexture() const { return m_multiTexExtARB.glMTexCoord2fv != NULL; }
    bool supportsPackedPixels()    const { return m_supportsPackedPixels;                  }
+#if STARSIEGE_VERSION == 1000
+   bool supportsPalettedTextures() const { return m_glColorTableEXT != NULL;              }
+#endif
+#if STARSIEGE_VERSION != 1000
+   // 1.000 knows no edge clamp: its callers set GL_CLAMP or GL_REPEAT only
    bool supportsEdgeClamp()       const { return m_supportsEdgeClamp;                     }
+#endif
 
    void invalidateCurrTexState(UInt32);
 

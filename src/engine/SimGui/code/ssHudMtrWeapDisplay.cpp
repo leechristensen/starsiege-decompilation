@@ -35,7 +35,9 @@ HudMtrWeapDisplay::HudMtrWeapDisplay()
    m_display[0].baseline = -1; m_display[0].groupWidth = 10;
    m_display[0].nameWidth = 45; m_display[0].gaugeWidth = 30;
    m_display[0].rowHeight = 7; m_display[0].headerGap = 2;
+#if STARSIEGE_VERSION != 1000
    m_display[0].slack = Console->getIntVariable( "$Localize::HudWeapDispSlack_LR", 0 );
+#endif
    m_resourceSets[1].fontTag = IDFNT_HUD_HIGH_RES;
    m_resourceSets[1].firstBitmapTag = GroupOnBitmap;
    m_resourceSets[1].secondBitmapTag = GroupOffBitmap;
@@ -43,7 +45,9 @@ HudMtrWeapDisplay::HudMtrWeapDisplay()
    m_display[1].baseline = -3; m_display[1].groupWidth = 15;
    m_display[1].nameWidth = 60; m_display[1].gaugeWidth = 60;
    m_display[1].rowHeight = 8; m_display[1].headerGap = 4;
+#if STARSIEGE_VERSION != 1000
    m_display[1].slack = Console->getIntVariable( "$Localize::HudWeapDispSlack_LR", 0 );
+#endif
    m_extraCount = 0; m_firstExtra = 0; m_weaponHeight = 0;
 }
 
@@ -96,13 +100,26 @@ void HudMtrWeapDisplay::onPreRender()
       if( !weaponArray ) return;
       Int32 columnGap = m_display[m_canvasMeetsMinimumResolution].columnGap;
       Int32 rowGap = m_display[m_canvasMeetsMinimumResolution].rowGap;
+#if STARSIEGE_VERSION == 1000
+      // 1.000 still declares the unused baseline and headerGap as onRender does: no code, but the two extra
+      // mentions of m_display keep m_extraCount out of a register (the multiply reads it again)
+      Int32 baseline = m_display[m_canvasMeetsMinimumResolution].baseline;
+#endif
       Int32 groupWidth = m_display[m_canvasMeetsMinimumResolution].groupWidth;
       Int32 nameWidth = m_display[m_canvasMeetsMinimumResolution].nameWidth;
       Int32 gaugeWidth = m_display[m_canvasMeetsMinimumResolution].gaugeWidth;
       Int32 rowHeight = m_display[m_canvasMeetsMinimumResolution].rowHeight;
+#if STARSIEGE_VERSION != 1000
       Int32 slack = m_display[m_canvasMeetsMinimumResolution].slack;
+#else
+      Int32 headerGap = m_display[m_canvasMeetsMinimumResolution].headerGap;
+#endif
       Int32 groupColumnsWidth = groupWidth * 3;
-      extent.set( groupWidth + columnGap * 4 + nameWidth + gaugeWidth + groupColumnsWidth + slack,
+      extent.set( groupWidth + columnGap * 4 + nameWidth + gaugeWidth + groupColumnsWidth
+#if STARSIEGE_VERSION != 1000
+                  + slack
+#endif
+                  ,
                   (rowGap + rowHeight) * (weaponArray->mounts.size() + 1) + rowGap );
       m_weaponHeight = extent.y;
       if( m_extraCount > 0 )
@@ -134,7 +151,9 @@ void HudMtrWeapDisplay::onRender( GFXSurface *s, Point2I offset, const Box2I &up
    Int32 gaugeWidth = m_display[m_canvasMeetsMinimumResolution].gaugeWidth;
    Int32 rowHeight = m_display[m_canvasMeetsMinimumResolution].rowHeight;
    Int32 headerGap = m_display[m_canvasMeetsMinimumResolution].headerGap;
+#if STARSIEGE_VERSION != 1000
    Int32 slack = m_display[m_canvasMeetsMinimumResolution].slack;
+#endif
    GFXFont *font = m_resourceSets[m_canvasMeetsMinimumResolution].font;
    GFXFont *gray = m_display[m_canvasMeetsMinimumResolution].grayFont;
    GFXFont *dim = m_display[m_canvasMeetsMinimumResolution].dimFont;
@@ -200,7 +219,11 @@ void HudMtrWeapDisplay::onRender( GFXSurface *s, Point2I offset, const Box2I &up
             s->drawRect2d_f( &fill, HighlightColor );
          }
          if( w == selected || ( groupMode && wa->getWeaponGroup(wa->currentGroup)->getSlot(i) ) ) {
-            RectI box( cursor.x + 1, cursor.y - 1 - baseline, cursor.x + extent.x - 2 - slack, cursor.y + rowHeight + 1 - baseline );
+            RectI box( cursor.x + 1, cursor.y - 1 - baseline, cursor.x + extent.x - 2
+#if STARSIEGE_VERSION != 1000
+                       - slack
+#endif
+                       , cursor.y + rowHeight + 1 - baseline );
             s->drawRect2d( &box, HighlightColor );
          }
       }
@@ -229,7 +252,9 @@ void HudMtrWeapDisplay::onRender( GFXSurface *s, Point2I offset, const Box2I &up
          s->drawText_p( queued ? gray : font, &at, entry->displayText );
          at.x += columnGap + nameWidth;
          at.x += groupWidth * 3;
+#if STARSIEGE_VERSION != 1000
          at.x += slack;
+#endif
          const char *label = 0; bool hasLabel = false; bool hasGauge = false; float value = 0.0f;
          if( queued ) { hasLabel = true; label = SimTagDictionary::getString( manager, TextDestroyedTag ); }
          else switch( component->typeBit ) {

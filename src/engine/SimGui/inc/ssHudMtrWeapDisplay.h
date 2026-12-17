@@ -16,7 +16,10 @@ public:
       Resource<GFXFont> grayFont;
       Resource<GFXFont> dimFont;
       Int32 columnGap, rowGap, baseline, groupWidth, nameWidth;
-      Int32 gaugeWidth, rowHeight, headerGap, slack;
+      Int32 gaugeWidth, rowHeight, headerGap;
+#if STARSIEGE_VERSION != 1000
+      Int32 slack;
+#endif
    };
    DispConsts m_display[2];
    Int32 m_extraCount;

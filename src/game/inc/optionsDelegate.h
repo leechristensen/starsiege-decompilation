@@ -41,8 +41,10 @@ private:
    void applyWindowedModeSelection();
    void saveDisplayOptions();
    void loadDisplayOptions();
+#if STARSIEGE_VERSION != 1000   // 1.000 lists the device names untranslated
    const char *rendererNameToDisplayText( const char *name );
    const char *rendererNameToIndex( const char *name );
+#endif
 
 public:
    OptionsDelegate();                                    // out of line; the original one leaves `root` to onAdd

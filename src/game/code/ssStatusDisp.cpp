@@ -131,7 +131,11 @@ void GuiStatusDisp::onRender( GFXSurface *sfc, Point2I offset, const Box2I &upda
          }
       }
       else
+#if STARSIEGE_VERSION == 1000
+         strcpy( buffer, "none" );
+#else
          strcpy( buffer, SimTagDictionary::getString( IDSTR_ADN_NONE ) );
+#endif
       if( m_rightAlign )
          valueAt.x = offset.x + extent.x - 1 - font->getStrWidth( buffer );
       bool exceeds = m_enabled && m_mode == 2 && m_value[ 1 ] != 0.0f && m_value[ 0 ] > m_value[ 1 ];

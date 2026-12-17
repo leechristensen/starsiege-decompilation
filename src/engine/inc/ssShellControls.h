@@ -114,6 +114,11 @@ public:
    bool    columnAtPoint(bool inHeader, Int32 *col, Point2I pt, bool *nearDivider, bool *leftHalf);
    void    scrollSelectionIntoView();
    Point2I getScrollExtent();
+#if STARSIEGE_VERSION == 1000
+   // Control's scroll virtuals: a column step of 20, a row step of one row
+   Int32   scroll_Line_H() { return 20; }
+   Int32   scroll_Line_V() { return m_rowHeight; }
+#endif
    void    onRender(GFXSurface *sfc, Point2I offset, const Box2I &updateRect);
    void    drawColumn(GFXSurface *sfc, bool hasSel, Point2I offset, RectI clip, RectI sel, Int32 column);
 
@@ -333,6 +338,9 @@ class GuiActiveArray : public Control
    void positionAllGridCellObjects();
    void inspectWrite( Inspect *insp );
    void inspectRead( Inspect *insp );
+#if STARSIEGE_VERSION == 1000
+   Int32 scroll_Line_V() { return cellSize.y; }                          // a scroll view steps one cell height per line
+#endif
    void scrollToGridCell( Int32 column, Int32 row );                       // moves the array so the cell is inside its parent
    void onKeyDown( const Event &event );                                   // Tab leaves the array, the arrows walk its cells
    Persistent::Base::Error write( StreamIO &sio, int version, int user );
@@ -492,7 +500,11 @@ class GuiTextList : public SimpleText
    Int32       getSelectedStdTag();
    Int32       getNumEntries();
    Int32       getSelectedIndex();
+#if STARSIEGE_VERSION == 1000
+   Int32       scroll_Line_V();                                 // Control's virtual (slot 48): the row height
+#else
    Int32       getRowHeight();
+#endif
    Int32       findEntry( const char *text );
    void        setSelectedIndex( Int32 index );
    void        resizeToFitEntries();
@@ -874,6 +886,11 @@ class GuiCompList : public GuiCellList
   public:
    DECLARE_PERSISTENT( GuiCompList );
    GuiCompList();
+#if STARSIEGE_VERSION == 1000
+   // Control's scroll virtuals step one cell
+   Int32 scroll_Line_H() { return cellSize.x; }
+   Int32 scroll_Line_V() { return cellSize.y; }
+#endif
 
    // One icon cell, 0x38 bytes (operator new 0x38 in loadPlaceholderSlotBitmaps / loadNoWeaponLBitmap, whose inline constructor
    // is the run of stores below and whose inline destructor releaseSlotIcons expands: the four resources, last first).

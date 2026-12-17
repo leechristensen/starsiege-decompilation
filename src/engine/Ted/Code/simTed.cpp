@@ -45,9 +45,17 @@ SimTed::SimTed() :
 #endif
    landscaper( NULL ), focused( false ), surface( NULL ),
    pointArray( NULL ), currentUndo( NULL ), size( -1, -1 ), regionSelect( false ), selectStartPnt( -1, -1 ), selectCanceled( false ), selectLastPnt( -1, -1 ), mouseLButtonAction( -1 ),
-   mouseRButtonAction( -1 ), mouseProcessAction( -1 ), feather( true ), snap( true ), brushPos( 0, 0 ), brushDetail( 0 ), hilightFillColor( 8 ), hilightFrameColor( 2 ), selectFillColor( 4 ),
+   mouseRButtonAction( -1 ),
+#if STARSIEGE_VERSION != 1000
+   mouseProcessAction( -1 ),
+#endif
+   feather( true ), snap( true ), brushPos( 0, 0 ), brushDetail( 0 ), hilightFillColor( 8 ), hilightFrameColor( 2 ), selectFillColor( 4 ),
    selectFrameColor( 3 ), shadowFillColor( 12 ), shadowFrameColor( 6 ), heightVal( 200.0 ), adjustVal( 5.0 ), materialIndex( 0 ), flagVal( set ), pasteVal( Material | Height ), smoothVal( 0.5 ),
-   terrainType( 0 ), drawNotch( true ), scaleVal( 1.0 ), grabMode( false ), grabPoint( 0, 0 ), grabDist( 0.0 ), grabHeight( 0.0 ), drawNeighbors(false ), blockOutline( false ), blockFrameColor( 14 ),
+   terrainType( 0 ), drawNotch( true ), scaleVal( 1.0 ), grabMode( false ), grabPoint( 0, 0 ), grabDist( 0.0 ), grabHeight( 0.0 ),
+#if STARSIEGE_VERSION != 1000
+   drawNeighbors(false ),
+#endif
+   blockOutline( false ), blockFrameColor( 14 ),
    pinDetail( 0 ), selFloating( false ), avgHeight( 0.0 ), mouseMoved( false ), cursorPos( 0, 0 ), lastCursorPos( 0, 0 ), cursorDif( 0, 0 ), hilightShow( Frame | Fill ), selectShow( Frame | Fill ),
    shadowShow( Frame | Fill )
 {
@@ -108,7 +116,9 @@ void SimTed::init()
    // the mouse actions to be independant of end events
    addAction( "adjustControlPoint", &SimTed::adjustControlPointAction, true, "Adjust the control point for this brush" );
    addAction( "adjustCorner", &SimTed::adjustCornerAction, false, "Adjust the corner of a brush" );
+#if STARSIEGE_VERSION != 1000
    addAction( "adjustHeight", &SimTed::adjustHeightAction, true, "Adjust the height of terrain" );
+#endif
    addAction( "clearFlags", &SimTed::clearFlagsAction, true, "Clear masked flags" );
    addAction( "clearPin", &SimTed::clearPinAction, true, "Clear terrain pinning" );
    addAction( "copy", &SimTed::copyAction, false, "Copy terrain info" );
@@ -140,12 +150,15 @@ void SimTed::init()
    setLButtonAction( "select" );
    setRButtonAction( "deselect" );
 
+#if STARSIEGE_VERSION != 1000
    // need to get rid of the simted object on server deletion
    SimObject * notifyObj = static_cast<SimObject*>(SimGame::get()->getManager(SimGame::SERVER)->findObject("ConsoleScheduler"));
    if(notifyObj)
       deleteNotify(notifyObj);
+#endif
 }
 
+#if STARSIEGE_VERSION != 1000
 //@WRITTEN 0x006614f4 SimTed::onDeleteNotify
 void SimTed::onDeleteNotify(SimObject * obj)
 {
@@ -159,6 +172,7 @@ void SimTed::onDeleteNotify(SimObject * obj)
    if( obj == landscaper )
       landscaper = NULL;
 }
+#endif
 
 
 //@WRITTEN 0x0066154c SimTed::getActionInfo
@@ -211,7 +225,9 @@ void SimTed::adjustCornerAction( SimTed::BrushAction action, Selection & sel, Se
       {
          // enter into grab mode
          grabMode = true;         
+#if STARSIEGE_VERSION != 1000
          drawNeighbors = true;
+#endif
          grabPoint = brushPos;
          
          grabHeight = getHeight( grabPoint );
@@ -225,8 +241,12 @@ void SimTed::adjustCornerAction( SimTed::BrushAction action, Selection & sel, Se
       case update:
       {
          // save off the info into the undo buffer
+#if STARSIEGE_VERSION == 1000
+         grabHeight -= ( ( float )cursorDif.y ) * 0.25f;   // 1.000: a fixed factor
+#else
          float mouseAdj = CMDConsole::getLocked()->getFloatVariable("$TED::mouseAdjustValue", 0.25);
          grabHeight -= ( ( float )cursorDif.y ) * mouseAdj;
+#endif
          
          setBrushCornerHeight( grabPoint, undo, grabHeight, false );
 
@@ -265,6 +285,7 @@ void SimTed::setControlHeightAction( SimTed::BrushAction action, Selection & sel
    }
 }
 
+#if STARSIEGE_VERSION != 1000
 //@WRITTEN 0x00661824 SimTed::adjustHeightAction
 void SimTed::adjustHeightAction( SimTed::BrushAction action, Selection & sel, Selection & undo )
 {
@@ -327,6 +348,7 @@ void SimTed::adjustHeightAction( SimTed::BrushAction action, Selection & sel, Se
          break;
    }
 }
+#endif
 
 // control adjustment mode
 //@WRITTEN 0x006619cc SimTed::adjustControlPointAction
@@ -347,7 +369,9 @@ void SimTed::adjustControlPointAction( SimTed::BrushAction action, Selection & s
          grabPoint = brushPos;
          grabHeight = getHeight( grabPoint );
          grabMode = true;         
+#if STARSIEGE_VERSION != 1000
          drawNeighbors = true;
+#endif
          
          // save all the heights...
          for( int y = 0; y < brushDim; y++ )
@@ -372,8 +396,12 @@ void SimTed::adjustControlPointAction( SimTed::BrushAction action, Selection & s
          if( cursorDif.y == 0 )
             break;
             
+#if STARSIEGE_VERSION == 1000
+         float diff = ((float)-cursorDif.y) * 0.2f;   // 1.000: a fixed factor
+#else
          float mouseAdj = CMDConsole::getLocked()->getFloatVariable("$TED::mouseAdjustValue", 0.25);
          float diff = ((float)-cursorDif.y) * mouseAdj;
+#endif
          
          // do the zero'th lvl
          Selection::Info info;
@@ -717,7 +745,9 @@ void SimTed::setTerrainTypeAction( SimTed::BrushAction action, Selection & sel,
          setFlagsAction( action, hilightSel, undo );
          
          // apply the textures
+#if STARSIEGE_VERSION != 1000
          if( landscaper )
+#endif
             landscaper->applyTextures( &pntList, terrainType );
 
          // flush them textures            
@@ -2137,6 +2167,9 @@ void SimTed::setBrushPos( const Point2I & pos )
 //@WRITTEN 0x006641b4 SimTed::mouseAction
 void SimTed::mouseAction( int button, SimTed::BrushAction action )
 {
+#if STARSIEGE_VERSION == 1000
+   int mouseProcessAction;   // 1.000: a local, taken on every call
+#endif
    Point2I hitPnt;
 
    cursorPos = getCanvas()->getCursorPos();
@@ -2166,14 +2199,18 @@ void SimTed::mouseAction( int button, SimTed::BrushAction action )
          VK_LBUTTON : VK_RBUTTON ) & 0x8000 )
          return;
 
+#if STARSIEGE_VERSION != 1000
       if(action == begin)         
       {
          // protect against multiple begins (can happen when
          // lost the mouse and the mouse up event)..
          if(mouseProcessAction != -1)
             return;
+#endif
          mouseProcessAction = mouseLButtonAction;
+#if STARSIEGE_VERSION != 1000
       }
+#endif
    }
    else
    {
@@ -2182,12 +2219,16 @@ void SimTed::mouseAction( int button, SimTed::BrushAction action )
          VK_RBUTTON : VK_LBUTTON ) & 0x8000 )
          return;
 
+#if STARSIEGE_VERSION != 1000
       if(action == begin)
       {
          if(mouseProcessAction != -1)
             return;
+#endif
          mouseProcessAction = mouseRButtonAction;
+#if STARSIEGE_VERSION != 1000
       }
+#endif
    }
    
    // check if floating
@@ -2199,7 +2240,9 @@ void SimTed::mouseAction( int button, SimTed::BrushAction action )
          selFloating = false;
          return;
       }
+#if STARSIEGE_VERSION != 1000
       else if(action == begin)
+#endif
          mouseProcessAction = getActionIndex( "paste" );
    }     
    
@@ -2252,7 +2295,9 @@ void SimTed::mouseAction( int button, SimTed::BrushAction action )
    
          // update the toolbar
          Console->evaluate( "Ted::updateToolBar();", false );
+#if STARSIEGE_VERSION != 1000
          mouseProcessAction = -1;
+#endif
       }
    }
 }
@@ -2275,6 +2320,7 @@ void SimTed::fillSelection( Selection & sel )
       }
 }
 
+#if STARSIEGE_VERSION != 1000   // 1.000 has no terrainAction or mirrorTerrain
 // apply an action to the entire terrain block.. only
 // works with oneBlockmapstoall.... 
 //@WRITTEN 0x006645d8 SimTed::terrainAction
@@ -2395,6 +2441,7 @@ bool SimTed::mirrorTerrain(UInt32 sides)
       
    return(true);
 }
+#endif
 
 //@WRITTEN 0x00664ac0 SimTed::pointValid
 bool SimTed::pointValid( const Point2I & pnt )
@@ -2805,7 +2852,9 @@ void SimTed::drawMouseShadow( TSRenderContext & rc )
       // add all the brush edges only
       addBrushEdgePoints( brushPos, brushSel );
 
+#if STARSIEGE_VERSION != 1000
       if(drawNeighbors)
+#endif
       {
          // walk around and add the surrounding brushes      
          Point2I pos( brushPos.x - brushDim, brushPos.y );
@@ -3307,7 +3356,11 @@ bool SimTed::save( const char * fileName )
       
       // save off the named selections
       char selName[1024];
+#if STARSIEGE_VERSION == 1000
+      sprintf(selName, "temp\\%s.sel", getGridFile()->getFileName());
+#else
       sprintf(selName, "%s.sel", getGridFile()->getFileName());
+#endif
       namedSelections.save( selName );
       
       if( !success )
@@ -3361,7 +3414,11 @@ bool SimTed::attachToTerrain( const char * terrainName )
          if( !getGridFile() )
             return( false );
             
+#if STARSIEGE_VERSION == 1000
+			newLandscaper();
+#else
 			initTerrainFromName( NULL );
+#endif
          
          // load in the named selections associated with this grid file
          // create the selection name ( just tack on a .sel )
@@ -3422,6 +3479,23 @@ void SimTed::deleteTerrain()
 //@WRITTEN 0x006674ac SimTed::newLandscaper
 void SimTed::newLandscaper()
 {
+#if STARSIEGE_VERSION == 1000   // 1.000 always replaces the mapper, on its own manager
+   AssertFatal( terrain != 0, "Terrain cannot be null!" );
+   
+   // remove current landscaper
+   if( landscaper )
+   {
+      clearNotify( landscaper );
+      landscaper->deleteObject( );
+   }
+   
+   // create a new landscaper object
+   landscaper = new LSMapper;
+   manager->addObject( landscaper );
+   manager->assignName( landscaper, "LandScapeMapper" );
+   deleteNotify( landscaper );
+   landscaper->create( terrain );
+#else
    LSMapper * ls = NULL;
    SimManager * serverManager = SimGame::get()->getManager(SimGame::SERVER);
    if( SimObject * obj = serverManager->findObject( "LandScapeMapper" ) )
@@ -3441,8 +3515,10 @@ void SimTed::newLandscaper()
       landscaper = ls;
       deleteNotify( landscaper );
    }
+#endif
 }
 
+#if STARSIEGE_VERSION != 1000   // 1.000 has no initTerrainFromName (nor setPlanet, its console command)
 // bring a terrain up by name: the console hooks that build its data files and rules, then its textures
 //@WRITTEN 0x00667588 SimTed::initTerrainFromName
 void SimTed::initTerrainFromName( const char * name )
@@ -3494,6 +3570,7 @@ void SimTed::initTerrainFromName( const char * name )
 #endif
    landscaper->setTextures( matList, gridFile );
 }
+#endif
 
 //@WRITTEN 0x00667770 SimTed::loadMatList
 bool SimTed::loadMatList( const char * matListName )
@@ -3505,7 +3582,9 @@ bool SimTed::loadMatList( const char * matListName )
 	const char *gname = fixName( matListName, ".grid.dat" );
 	const char *rname = fixName( matListName, ".plr" );
 
+#if STARSIEGE_VERSION != 1000
    if( landscaper )
+#endif
       landscaper->setTextures( mname, gname );
 
    // this function changes the material list name, which will
@@ -3514,7 +3593,9 @@ bool SimTed::loadMatList( const char * matListName )
    matListName = const_cast<char*>(getGridFile()->getMaterialListName());
 
    // attemp to load the plr file, then attempt to load a dat file
+#if STARSIEGE_VERSION != 1000
    if( landscaper )
+#endif
    {
       if( !landscaper->setRules( rname ) )
       {

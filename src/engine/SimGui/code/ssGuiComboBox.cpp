@@ -103,6 +103,32 @@ GuiComboPopUp::GuiComboPopUp( GuiComboBox *combo )
 //@WRITTEN 0x004de330 GuiComboPopUp::sizeToWholeRows
 void GuiComboPopUp::sizeToWholeRows( Int32 width, Int32 minHeight, Int32 maxHeight )
 {
+#if STARSIEGE_VERSION == 1000
+   // 1.000 asks the list for its line size through Control's scroll_Line_V()
+   // and sizes in maxHeight itself.
+   if( m_scroll && m_list )
+   {
+      Int32 rows = maxHeight / m_list->scroll_Line_V();
+      if( rows != 0 )
+         maxHeight = m_list->scroll_Line_V() * rows + 2;
+      m_scroll->extent.set( width, maxHeight );
+      m_size.set( width, maxHeight );
+      m_scroll->onWake();
+
+      RectI rect( 0, 0, m_scroll->getScrollContentCtrl()->extent.x - 1, m_scroll->getScrollContentCtrl()->extent.y - 1 );
+      Int32 border = maxHeight - rect.len_y() + 1;
+      Int32 total = m_list->scroll_Line_V() * m_list->getNumEntries() + border;
+      if( total < minHeight )
+         total = minHeight;
+      if( total < maxHeight )
+      {
+         m_scroll->extent.y = total;
+         m_scroll->onWake();
+         m_size.y = total;
+      }
+      m_list->extent.x = rect.len_x();
+   }
+#else
    Int32 height = maxHeight;
    if( m_scroll && m_list )
    {
@@ -125,6 +151,7 @@ void GuiComboPopUp::sizeToWholeRows( Int32 width, Int32 minHeight, Int32 maxHeig
       }
       m_list->extent.x = rect.len_x();
    }
+#endif
 }
 
 

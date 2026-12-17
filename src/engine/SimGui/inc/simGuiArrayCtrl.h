@@ -27,7 +27,9 @@ public:
    void setSelectedCell(Point2I cell);
    Point2I getSelectedCell();
 
+#if STARSIEGE_VERSION != 1000
 	void getScrollDimensions(int &cell_size, int &num_cells);
+#endif
    void scrollSelectionVisible();
    void onRender(GFXSurface *sfc, Point2I offset, const Box2I &updateRect);
 

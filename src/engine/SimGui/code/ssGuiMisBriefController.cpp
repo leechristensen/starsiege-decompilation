@@ -131,6 +131,10 @@ void GuiMisBriefController::loadMissionFields()
                earth = true;
             if( earth )
                field->setText( SimTagDictionary::getString( IDSTR_PLANET_EARTH ) );
+#if STARSIEGE_VERSION == 1000      // 1.000: the other planets keep their own name
+            else
+               field->setText( gSsCurrentMissionBrief->planet );
+#else
             else if( stricmp( gSsCurrentMissionBrief->planet, SimTagDictionary::getString( IDSTR_PLANET_MARS ) ) == 0 )
                field->setText( SimTagDictionary::getString( IDSTR_ADN_PLANET_MARS ) );
             else if( stricmp( gSsCurrentMissionBrief->planet, SimTagDictionary::getString( IDSTR_PLANET_EUROPA ) ) == 0 )
@@ -145,6 +149,7 @@ void GuiMisBriefController::loadMissionFields()
                field->setText( SimTagDictionary::getString( IDSTR_ADN_PLANET_TITAN ) );
             else
                field->setText( SimTagDictionary::getString( IDSTR_ADN_PLANET_VENUS ) );
+#endif
          }
          else
             field->setText( "" );

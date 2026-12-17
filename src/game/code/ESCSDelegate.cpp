@@ -54,14 +54,19 @@ extern Control *findControl(const char *name);
 void forceRenderSingleFrame();
 
 
+#if STARSIEGE_VERSION != 1000   // 1.000 has no version number; its version string precedes the tag
 #if STARSIEGE_VERSION >= 1004
 Int32 g_ssVersionNumber = 4;
 #else
 Int32 g_ssVersionNumber = 3;
 #endif
 const char ssGameTag[] = "es3a";
+#endif
 extern const char ssGameVersion[];
 extern const char ssGameVersion[] = "V 001.000r";
+#if STARSIEGE_VERSION == 1000
+const char ssGameTag[] = "es3a";
+#endif
 
 
 // The accept applies the reply's limits through clamping helpers the original function inlines: each use
@@ -71,8 +76,13 @@ static inline Int32 acceptClampInt( Int32 value, Int32 fallback )
    return value > 0 ? value : fallback;
 }
 
+#if STARSIEGE_VERSION == 1000
+Int32 g_ssClientVehicleBlacklist[ 10 ] = { 29, 40, 42, 43, 44, 45, 133, 134, 137, 138 };
+Int32 g_ssClientVehicleBlacklistCount = 10;
+#else
 Int32 g_ssClientVehicleBlacklist[ 12 ] = { 27, 28, 29, 40, 42, 43, 44, 45, 133, 134, 137, 138 };
 Int32 g_ssClientVehicleBlacklistCount = 12;
+#endif
 ESCSDelegate *gClientCSDelegate = NULL;
 ESCSDelegate *gServerCSDelegate = NULL;
 
@@ -130,19 +140,26 @@ static inline char *timedStringCopy(const char *s)
    return strcpy(new char[ strlen(s) + 1 ], s);
 }
 
+#if STARSIEGE_VERSION != 1000
 void formatVersionString( char *buf );
+#endif
 
 static inline void versionVar( void )
 {
    const char *v = Console->getVariable( "Version" );
    if( v == NULL || *v == 0 )
+#if STARSIEGE_VERSION == 1000
+      Console->setVariable( "Version", ssGameVersion );   // 1.000: the version string itself, no formatVersionString
+#else
    {
       char buf[ 12 ];
       formatVersionString( buf );
       Console->setVariable( "Version", buf );
    }
+#endif
 }
 
+#if STARSIEGE_VERSION != 1000
 void formatVersionString( char *buf )
 {
    char tmp[100];
@@ -154,6 +171,7 @@ void formatVersionString( char *buf )
    buf[8]  = tmp[1];
    buf[10] = 0;
 }
+#endif
 
 // 46 bytes.  m_qsort's comparator for the three permission runs: second minus first.
 //@WRITTEN 0x0045dc0c compareIntsDescending
@@ -801,6 +819,7 @@ void ESCSDelegate::onGhostAlwaysDone(Net::PacketStream *pstream)
       Console->evaluate("setHudTimer(-1,1,\"\",2);", true, 0, 0);
       Console->evaluate("setHudTimer(-1,1,\"\",3);", true, 0, 0);
       restoreNetPrefs();
+#if STARSIEGE_VERSION != 1000
       if(SimGame::get()->getWorld(SimGame::SERVER))
       {
          if(Console->getBoolVariable("$ME::EnableMissionEditor", false))
@@ -812,6 +831,7 @@ void ESCSDelegate::onGhostAlwaysDone(Net::PacketStream *pstream)
                Console->evaluate("MEMode();", true, 0, 0);
          }
       }
+#endif
    }
 }
 
@@ -934,6 +954,7 @@ void ESCSDelegate::onConnectionRejected(DNet::VC *vc, BYTE *data, int datalen)
 //@WRITTEN 0x0045febc ESCSDelegate::onConnectionError
 void ESCSDelegate::onConnectionError(Net::PacketStream *pstream, const char *string)
 {
+#if STARSIEGE_VERSION != 1000
    if(manager->isServer())
    {
       char buf[ 512 ];
@@ -952,6 +973,7 @@ void ESCSDelegate::onConnectionError(Net::PacketStream *pstream, const char *str
       pstream->deleteObject();
    }
    else
+#endif
    {
       Parent::onConnectionError(pstream, string);
       SimGroupObjectIdEvent groupIdEvent( 0 );
@@ -1145,7 +1167,9 @@ void ESCSDelegate::writeServerInfoResponse(BitStream &strm, UInt8 *packetStart)
       flags |= 0x10;
    if(Console->getBoolVariable("$server::wonnet", false))
       flags |= 0x20;
+#if STARSIEGE_VERSION != 1000
    flags |= g_ssVersionNumber << 24;
+#endif
    strm.write((Int32) flags);
    strm.write((Int32) mDetectedCpuClass);
    strm.write((UInt8) (gServerSettings.teamsEnabled ? 2 : 1));
@@ -1503,10 +1527,16 @@ void ESCSDelegate::serverPingTimeout(const char *address)
    for(int i = 1; i < 4; i++)
    {
       char var[ 256 ];
+#if STARSIEGE_VERSION != 1000
       char resolved[ 256 ];
+#endif
       sprintf(var, "$Inet::Master%d", i);
       const char *master = Console->getVariable(var);
+#if STARSIEGE_VERSION == 1000
+      if(!strcmp(address, master))
+#else
       if(translateAddress(master, resolved, 0) && !strcmp(address, resolved))
+#endif
       {
          Console->printf(SimTagDictionary::getString(IDSTR_MASTER_SERVER_NOT_RESPOND), i, master);
          if(i < 3)

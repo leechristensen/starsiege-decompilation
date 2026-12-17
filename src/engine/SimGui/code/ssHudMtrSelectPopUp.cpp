@@ -47,10 +47,18 @@ HudMtrSelectPopUp::HudMtrSelectPopUp()
    m_sidePadding[ SS_HUD_HIGH_RESOLUTION ] = SS_HUD_PREFS_HIGH_SIDE_PADDING;
    m_closeBoxInset[ SS_HUD_HIGH_RESOLUTION ] = SS_HUD_PREFS_HIGH_VERTICAL_PADDING;
    m_preferenceRowExtent[ SS_HUD_LOW_RESOLUTION ].set(
+#if STARSIEGE_VERSION == 1000      // 1.000 has no $Localize::HudPrefExtent variables
+      SS_HUD_PREFS_LOW_ROW_WIDTH,
+#else
       Console->getIntVariable( "$Localize::HudPrefExtent_LR", SS_HUD_PREFS_LOW_ROW_WIDTH ),
+#endif
       SS_HUD_PREFS_LOW_ROW_HEIGHT );
    m_preferenceRowExtent[ SS_HUD_HIGH_RESOLUTION ].set(
+#if STARSIEGE_VERSION == 1000      // 1.000 has no $Localize::HudPrefExtent variables
+      SS_HUD_PREFS_HIGH_ROW_WIDTH,
+#else
       Console->getIntVariable( "$Localize::HudPrefExtent_HR", SS_HUD_PREFS_HIGH_ROW_WIDTH ),
+#endif
       SS_HUD_PREFS_HIGH_ROW_HEIGHT );
    m_resourceSets[ SS_HUD_LOW_RESOLUTION ].fontTag = IDFNT_HUD_LOW_RES;
    m_resourceSets[ SS_HUD_HIGH_RESOLUTION ].fontTag = IDFNT_HUD_HIGH_RES;

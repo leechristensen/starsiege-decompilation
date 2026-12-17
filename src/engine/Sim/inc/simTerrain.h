@@ -264,16 +264,20 @@ public:
    static float PrefPerspectiveDistance;
    static float PrefDetail;
    static float PrefTerrainTextureDetail;
+#if STARSIEGE_VERSION != 1000
    static float PrefOpenGLVisibleDistanceCap;
+#endif
 
 	SimTerrain();
    ~SimTerrain();
 
    bool calcCrc( const char * fileName, UInt32 & crcVal );
 
+#if STARSIEGE_VERSION != 1000
    // Reimplemented from the original.  Called by the terrain
    // console command handler after processArguments has set tedFile.
    bool verifyTerrainCrc();
+#endif
 	virtual bool create( const char *terrName, int GFsize=3, int GFgroundScale=6, int GBsize=256, int GBlightScale=0, GridFile::GBPatternMap pattern=GridFile::OneBlockMapsToAll );
    virtual bool createGridBlocks( int GBsize, int GBlightScale );
 	virtual bool load( const char *filename );

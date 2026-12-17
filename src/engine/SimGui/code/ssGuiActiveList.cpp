@@ -280,4 +280,5 @@ void GuiActiveList::inspectRead(Inspect *insp)
    orientation = vertical ? 1 : 0;
    relayout();
 }
+
 }

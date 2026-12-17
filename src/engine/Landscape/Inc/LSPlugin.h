@@ -19,6 +19,7 @@ class LSPlugin: public SimConsolePlugin
       LSApplyTextures,     // to apply textures to terrain
       LSApplyLandScape,    // to apply LandScape to terrain
       LSEdit,              // to bring up a pls editor dialog
+#if STARSIEGE_VERSION != 1000   // 1.000 has the seven commands above only
       flushTextures,        // flush textures and terrain types from internal lists
 #if STARSIEGE_VERSION >= 1004
       flushTypes,          // flush the terrain types (1.004: textures and types are flushed apart)
@@ -31,6 +32,7 @@ class LSPlugin: public SimConsolePlugin
       flushCommands,       // clear the commands
       addCommand,          // add a command
       parseCommands,       // parses the commands to allow LSApplyLandscape to work
+#endif
 	};
 
 public:

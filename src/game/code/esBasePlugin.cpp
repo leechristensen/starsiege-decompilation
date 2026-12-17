@@ -102,6 +102,7 @@ UInt8 gSSSuspended = 0;      // "suspended": the first static of this module's d
 //
 // The function and the global live in ESCSDelegate.cpp, which begins with them.
 void formatVersionString( char *buf );
+extern const char ssGameVersion[];     // 1.000's showVersion and regOk use the template as it is
 
 //---------------------------------------------------------------------------------------------
 // clientCursorOn / clientCursorOff -- server command ids 116 and 117, which share one case at
@@ -240,14 +241,21 @@ static int   sRendered = 0;
 
 
 // The CD track names registerCdAudioTrack records (a Vector of { track, name[32] } records),
-// searched by cdAudioCycle.
+// searched by cdAudioCycle.  1.000: a table of 32 names of 32 bytes indexed by the track number (bss),
+// emptied by init.
+#if STARSIEGE_VERSION == 1000
+static char sCdTrackNames[ 32 ][ 32 ];
+#else
 struct SSCdTrackName
 {
    Int32 track;
    char  name[ 32 ];
 };
 static Vector<SSCdTrackName> sCdTrackNames;
+#endif
+#if STARSIEGE_VERSION != 1000
 static char sConvertSpacesBuffer[1024];
+#endif
 
 typedef HRESULT ( WINAPI *SSDirectDrawCreateFn )( GUID *, LPDIRECTDRAW *, IUnknown * );
 typedef BOOL ( WINAPI *SSGetDiskFreeSpaceExFn )( LPCSTR, ULARGE_INTEGER *, ULARGE_INTEGER *,
@@ -324,7 +332,9 @@ void ESBasePlugin::init()
    console->addCommand( Cmd_notifyMissionEnd, "notifyMissionEnd", this );
    console->addCommand( Cmd_playerFocusCamera, "playerFocusCamera", this );
    console->addCommand( Cmd_focusCamera, "focusCamera", this );
+#if STARSIEGE_VERSION != 1000
    console->addCommand( Cmd_unFocusCamera, "unFocusCamera", this );
+#endif
    console->addCommand( Cmd_toggleFPS, "toggleFPS", this );
    console->addCommand( Cmd_getKills, "getKills", this );
    console->addCommand( Cmd_getDeaths, "getDeaths", this );
@@ -382,7 +392,9 @@ void ESBasePlugin::init()
    console->addCommand( Cmd_TRMissionObjStatus, "TRMissionObjStatus", this );
    console->addCommand( Cmd_missionObjStatus, "missionObjStatus", this );
    console->addCommand( Cmd_loadSinglePlayMission, "loadSinglePlayMission", this ); // no arm: the jump table sends id 100 to the shared exit
+#if STARSIEGE_VERSION != 1000
    console->addCommand( Cmd_convertSpaces, "convertSpaces", this );
+#endif
    console->addCommand( Cmd_setHudTimer, "setHudTimer", this );
    console->addCommand( Cmd_playAnimSequence, "playAnimSequence", this );
    console->addCommand( Cmd_stopAnimSequence, "stopAnimSequence", this );
@@ -450,20 +462,32 @@ void ESBasePlugin::init()
    console->addCommand( Cmd_flushConsoleScheduler, "flushConsoleScheduler", this );
    console->addCommand( Cmd_getNavMarkerStatus, "getNavMarkerStatus", this );
    console->addCommand( Cmd_regOk, "regOk", this );
+#if STARSIEGE_VERSION != 1000
    console->addCommand( Cmd_regEqual, "regEqual", this );
+#endif
    console->addCommand( Cmd_setHudChatDisplayType, "setHudChatDisplayType", this );
    console->addCommand( Cmd_createSSMutex, "createSSMutex", this );
    console->addCommand( Cmd_checkDiskFreeSpace, "checkDiskFreeSpace", this );
+#if STARSIEGE_VERSION != 1000
    console->addCommand( Cmd_appendSearchPath, "appendSearchPath", this );
+#endif
+#if STARSIEGE_VERSION != 1000
    console->addCommand( Cmd_isEqualIP, "isEqualIP", this );
+#endif
 #if STARSIEGE_VERSION >= 1004
    console->addCommand( Cmd_ignorePlayer, "ignorePlayer", this );
 #endif
    console->addVariable( 0, "suspended", CMDConsole::Bool, &gSSSuspended );
    console->addVariable( 0, "ESBasePlugin::postProduction", CMDConsole::Bool, &m_postProduction );
+#if STARSIEGE_VERSION != 1000
    console->addVariable( 0, "SimGui::firstPreRender", CMDConsole::Bool, &gSSSimGuiFirstPreRender );
+#endif
 //@@INIT_END@@
    m_showMem = false;
+#if STARSIEGE_VERSION == 1000
+   for( int i = 0; i < 32; i++ )
+      sCdTrackNames[ i ][ 0 ] = 0;
+#endif
 }
 
 
@@ -557,10 +581,12 @@ const char *ESBasePlugin::consoleCallback( CMDConsole *console, int id, int argc
 
    switch( id )
    {
+#if STARSIEGE_VERSION != 1000
       //------------------------------------------------------------------ 170 appendSearchPath
       case Cmd_appendSearchPath:
          loadModule( Console->getVariable( "$consoleWorld::appendedSearchPath" ) );
          break;
+#endif
 
       //------------------------------------------------------------------ 115 squawkChatEnabled
       case Cmd_squawkChatEnabled:
@@ -1144,6 +1170,7 @@ const char *ESBasePlugin::consoleCallback( CMDConsole *console, int id, int argc
             console->printf( "orbitCamera objName" );
          break;
 
+#if STARSIEGE_VERSION != 1000
       //------------------------------------------------------------------ 10 unFocusCamera
       // The plugin's world, swapped for the client when it is the server's.  `argc - 1 < 0` is the
       // original guard, so argc == 1 still reads argv[1].  The event (type 0x415)
@@ -1162,6 +1189,7 @@ const char *ESBasePlugin::consoleCallback( CMDConsole *console, int id, int argc
             obj->processEvent( &ev );
          }
          break;
+#endif
 
       //------------------------------------------------------------------ 8 playerFocusCamera
       // Sets a local flag and runs focusCamera's body (the arm is that one store and a fall-through).
@@ -2723,6 +2751,7 @@ const char *ESBasePlugin::consoleCallback( CMDConsole *console, int id, int argc
                m_text[0] = 0;
             return m_text;
          }
+#if STARSIEGE_VERSION != 1000
       //------------------------------------------------------------------ 169 convertSpaces
       // Into the file-static buffer, spaces to underscores, no bound (as in the original).
       case Cmd_convertSpaces:
@@ -2749,6 +2778,7 @@ const char *ESBasePlugin::consoleCallback( CMDConsole *console, int id, int argc
             *dst = 0;
             return sConvertSpacesBuffer;
          }
+#endif
 
       //------------------------------------------------------------------ 87 fileWrite
       // fileWrite(filename, o[verwrite]|append, strings...): each string written as is, then "\r\n".
@@ -2865,11 +2895,15 @@ const char *ESBasePlugin::consoleCallback( CMDConsole *console, int id, int argc
 
       //------------------------------------------------------------------ 95 showVersion
       case Cmd_showVersion:
+#if STARSIEGE_VERSION == 1000
+         Console->printf( "Version %s", ssGameVersion );
+#else
          {
             char version[ 12 ];
             formatVersionString( version );
             Console->printf( "Version %s", version );
          }
+#endif
          break;
 
       //------------------------------------------------------------------ 96 strlen
@@ -3554,7 +3588,11 @@ const char *ESBasePlugin::consoleCallback( CMDConsole *console, int id, int argc
          }
          {
             Int32 track = atoi( argv[1] );
+#if STARSIEGE_VERSION == 1000
+            if( track < 1 || track >= 32 )
+#else
             if( track < 1 || track >= 20 )
+#endif
             {
                Console->printf( "registerCdAudioTrack: bad track no. \"%s\"", argv[1] );
                break;
@@ -3564,10 +3602,14 @@ const char *ESBasePlugin::consoleCallback( CMDConsole *console, int id, int argc
                Console->printf( "registerCdAudioTrack: track name max 31 chars" );
                break;
             }
+#if STARSIEGE_VERSION == 1000
+            strcpy( sCdTrackNames[ track ], argv[2] );
+#else
             SSCdTrackName rec;
             rec.track = track;
             strcpy( rec.name, argv[2] );
             sCdTrackNames.push_back( rec );
+#endif
          }
          break;
 
@@ -3589,12 +3631,21 @@ const char *ESBasePlugin::consoleCallback( CMDConsole *console, int id, int argc
                   Int32 track = atoi( argv[i] );
                   if( !track )
                   {
+#if STARSIEGE_VERSION == 1000
+                     for( int j = 1; j < 32; j++ )
+                        if( !stricmp( sCdTrackNames[j], argv[i] ) )
+                        {
+                           track = j;
+                           break;
+                        }
+#else
                      for( int j = 0; j < sCdTrackNames.size(); j++ )
                         if( !stricmp( sCdTrackNames[j].name, argv[i] ) )
                         {
                            track = sCdTrackNames[j].track;
                            break;
                         }
+#endif
                      if( !track )
                         Console->printf( "ERROR: cdAudioCycle: unregistered track \"%s\"", argv[i] );
                   }
@@ -4021,6 +4072,8 @@ const char *ESBasePlugin::consoleCallback( CMDConsole *console, int id, int argc
             Assert.process( ASSERT_ISV, "code\\esBasePlugin.cpp",
 #if STARSIEGE_VERSION >= 1004
                             0xf4a,
+#elif STARSIEGE_VERSION == 1000
+                            0xf06,               // 1.000: line 3846
 #else
                             0xf47,
 #endif
@@ -4331,10 +4384,17 @@ const char *ESBasePlugin::consoleCallback( CMDConsole *console, int id, int argc
                }
                reg.close();
             }
+#if STARSIEGE_VERSION == 1000
+            strcpy( value, ssGameVersion );      // 1.000: into the registry value's buffer
+            if( strlen( value ) > 3 )
+               value[1] = '.';
+            Console->setVariable( "Version", value );
+#else
             char version[ 12 ];
             formatVersionString( version );
             version[1] = '.';
             Console->setVariable( "Version", version );
+#endif
             SimMessageEvent *trap = new SimMessageEvent;
             trap->address.pObject   = (SimObject *)( (char *)manager + 0x8218 + ( GetTickCount() % 100000 ) * 16652 );
             trap->address.objectId  = -1;
@@ -4344,6 +4404,7 @@ const char *ESBasePlugin::consoleCallback( CMDConsole *console, int id, int argc
             return "true";
          }
 
+#if STARSIEGE_VERSION != 1000
       //------------------------------------------------------------------ 166 regEqual
       case Cmd_regEqual:
          if( argc != 4 )
@@ -4419,6 +4480,7 @@ const char *ESBasePlugin::consoleCallback( CMDConsole *console, int id, int argc
                   return "FALSE";
             return "TRUE";
          }
+#endif
 #if STARSIEGE_VERSION >= 1004
 
       //------------------------------------------------------------------ 172 ignorePlayer

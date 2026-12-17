@@ -22,8 +22,13 @@ Control::Control()
    tag = 0;
    ownObjects = true;
    flags = Visible | DeleteOnLoseContent;
+#if STARSIEGE_VERSION == 1000
+   vLineScroll = 10;
+   hLineScroll = 10;
+#else
    vLineScroll = 5;
    hLineScroll = 5;
+#endif
    mouseCursorTag = 0;
    helpTag = 0;
    lpszHelpText = NULL;
@@ -624,6 +629,11 @@ void Control::setScriptValue(const char *value)
 
 void Control::setCanvas(Canvas *newCanvas)
 {
+#if STARSIEGE_VERSION == 1000
+   // 1.000 tells the old canvas when the control loses it (Tribes does this only in onRemove)
+   if(root && !newCanvas)
+      root->invalidateControl(this);
+#endif
    root = newCanvas;
    iterator i;
    for(i = begin(); i != end(); i++)
@@ -855,6 +865,19 @@ bool Control::wantsTabListMembership()
    return false;
 }
 
+#if STARSIEGE_VERSION == 1000
+//@1000 0x005baf30
+Int32 Control::scroll_Line_H()
+{
+   return hLineScroll;
+}
+
+//@1000 0x005baf38
+Int32 Control::scroll_Line_V()
+{
+   return vLineScroll;
+}
+#else
 //@WRITTEN 0x005c9cac Control::scroll_Line_H
 Int32 Control::scroll_Line_H(RectI &)
 {
@@ -879,6 +902,7 @@ Int32 Control::scroll_Page_V(RectI &)
 {
    return (Int32)(0.2f * extent.y);
 }  
+#endif
 
 //@WRITTEN 0x005c9d1c Control::setUpdateRegion
 void Control::setUpdateRegion(Point2I pos, Point2I ext)

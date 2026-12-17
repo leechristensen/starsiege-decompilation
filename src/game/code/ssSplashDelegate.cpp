@@ -128,15 +128,24 @@ void SplashDelegate::onNewContentControl( Control *, Control *newGui )
    {
       if( GetDeviceCaps( dc, BITSPIXEL ) < 8 )
       {
+#if STARSIEGE_VERSION == 1000
+         MessageBoxA( NULL, SimTagDictionary::getString( IDSTR_8BIT_REQUIRED ), "Alert", MB_ICONHAND );
+#else
          MessageBoxA( NULL, SimTagDictionary::getString( IDSTR_8BIT_REQUIRED ),
                       SimTagDictionary::getString( IDSTR_ADN_MESG_BOX_CAP_ALERT ), MB_ICONHAND );
+#endif
          exit( 1 );
       }
       if( GetDeviceCaps( dc, BITSPIXEL ) == 8 )
       {
+#if STARSIEGE_VERSION == 1000
+         // 1.000's string table: tag 130449 (the 8-bit recommendation; 1.003 moved it to IDSTR_ADN_RECOMMEND_8BIT)
+         MessageBoxA( NULL, SimTagDictionary::getString( 130449 ), "Alert", MB_ICONHAND );
+#else
          MessageBoxA( NULL, SimTagDictionary::getString( IDSTR_ADN_RECOMMEND_8BIT ),
                       SimTagDictionary::getString( IDSTR_ADN_MESG_BOX_CAP_ALERT ), MB_ICONHAND );
          g_oglDisabled = true;
+#endif
       }
    }
 

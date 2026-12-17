@@ -7,6 +7,9 @@
 #include <sim.h>
 #include "move.h"
 
+// 1.000 has no move.cpp code: its only user is the edit camera, which 1.000 lacks.
+#if STARSIEGE_VERSION != 1000
+
 void MoveLinear::update(SimTime dt)
 {
 	pos.x += dt * vel.x;
@@ -44,4 +47,4 @@ int MoveAcc::accelerate(float current, float target, float accel )
 				current = target;
 	return current;
 }
-
+#endif

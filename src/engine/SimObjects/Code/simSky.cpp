@@ -159,14 +159,25 @@ bool SimSky::processArguments(int argc, const char **argv)
             Console->printf("\"%s\" not found in tag dictionary", argv[3]);
             return false;
          }
+#if STARSIEGE_VERSION != 1000
          float featureAz = atof(argv[4]);
+#endif
          int tx[16];
          for (int i = 0; i < 16; i++)
             sscanf(argv[5 + i], "%d", &tx[i]);
 
+#if STARSIEGE_VERSION == 1000
+         // 1.000 reads rotZ after the table and falls through to the usage line (returns false)
+         float featureAz = atof(argv[4]);
+         set(matTag, featureAz, tx);
+      }
+#else
          set(matTag, featureAz, tx);
          return true;
       }
+#endif
+#if STARSIEGE_VERSION != 1000
+      // the comma separated form is not in 1.000 (its strtok call is absent there)
       if(argc == 6)
       {
          // The detail table as one comma separated string: matListTagDefine rotZ "i1,i2,...,i16"
@@ -187,6 +198,7 @@ bool SimSky::processArguments(int argc, const char **argv)
          set(matTag, featureAz, tx);
          return true;
       }
+#endif
    }
    Console->printf("SimSky: [colR colG colB] [matListTagDefine rotZ i1 ... i16]");
    return false;

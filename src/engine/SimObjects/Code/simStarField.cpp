@@ -305,7 +305,11 @@ void SimStarField::buildStars()
 
    int starCount = MAX_STARS;
 
+#if STARSIEGE_VERSION == 1000
+   for (int r = 0; r < REGION_COUNT; r++)
+#else
    for (int r = 0; r < REGION_COUNT + 1; r++)
+#endif
       regions[r].stars.clear();
        
    if (globeLines)

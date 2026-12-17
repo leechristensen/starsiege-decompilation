@@ -296,6 +296,16 @@ drawSquare(Point3F a, Point3F b, Point3F /*c*/, Point3F d, TS::PointArray *pa, W
 
 static Point2F textCoord[4];
 
+#if STARSIEGE_VERSION == 1000
+// 1.000's drawCube, inspectWrite, inspectRead and write keep a frame 16 bytes larger than 1.003's, with the same
+// instructions.  Under -v -vi the frame of each function after this point depends on the compiler state left by
+// what is compiled before it; these three explicit instantiations give 1.000's frames (found by a sweep of the
+// file's templates).  What the 1999 file had here instead is not known.
+template class Vector<Box2F>;
+template class Vector<SimCanvas*>;
+template class Vector<Point3F>;
+#endif
+
 
 
 void SimVolumetric::BoxRenderDmlImage::set_text_coords ( 

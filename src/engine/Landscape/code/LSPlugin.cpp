@@ -18,8 +18,10 @@
 #include "simCanvas.h"
 #include "simGame.h"
 
+#if STARSIEGE_VERSION != 1000
 int atoi_ex(const char * str);
 static bool boolify(const char * val);
+#endif
 
 //----------------------------------------------------------------------------
 
@@ -27,6 +29,15 @@ static bool boolify(const char * val);
 void LSPlugin::init()
 {
    console->printf("LSPlugin");
+#if STARSIEGE_VERSION == 1000   // 1.000's command names have no "LS::"
+   console->addCommand(LSCreate,          "LSCreate",            this);
+   console->addCommand(LSRules,           "LSRules",             this);
+   console->addCommand(LSTextures,        "LSTextures",          this);
+   console->addCommand(LSScript,          "LSScript",            this);
+   console->addCommand(LSApplyTextures,   "LSApplyTextures",     this);
+   console->addCommand(LSApplyLandScape,  "LSApplyLandScape",    this);
+   console->addCommand(LSEdit  ,          "LSEditor",            this);
+#else
    console->addCommand(LSCreate,          "LS::Create",            this);
    console->addCommand(LSRules,           "LS::Rules",             this);
    console->addCommand(LSTextures,        "LS::Textures",          this);
@@ -34,7 +45,9 @@ void LSPlugin::init()
    console->addCommand(LSApplyTextures,   "LS::ApplyTextures",     this);
    console->addCommand(LSApplyLandScape,  "LS::ApplyLandScape",    this);
    console->addCommand(LSEdit  ,          "LS::Editor",            this);
+#endif
    
+#if STARSIEGE_VERSION != 1000   // 1.000 has none of the new console functions
    // new console functions for allowing more console access
 #if STARSIEGE_VERSION >= 1004
    console->addCommand(flushTypes,        "LS::flushTypes",        this);
@@ -48,16 +61,22 @@ void LSPlugin::init()
    console->addCommand(flushCommands,     "LS::flushCommands",     this);
    console->addCommand(addCommand,        "LS::addCommand",        this);
    console->addCommand(parseCommands,     "LS::parseCommands",     this);
+#endif
 }
 
 //----------------------------------------------------------------------------
 
+//@1000 0x005f4800
 const char *LSPlugin::consoleCallback(CMDConsole*,int id,int argc,const char *argv[])
 {
    LSEditor *pLSE = NULL;
    LSMapper *pLSM = NULL;
 
+#if STARSIEGE_VERSION == 1000   // 1.000 uses the plugin's own manager (read again at each use)
+#define mgr manager
+#else
    SimManager *mgr = SimGame::get()->getManager( SimGame::SERVER );
+#endif
 
    if ( SimObject* obj = mgr->findObject("LandScapeMapper") )
       pLSM = dynamic_cast<LSMapper*>(obj);
@@ -65,16 +84,19 @@ const char *LSPlugin::consoleCallback(CMDConsole*,int id,int argc,const char *ar
    if ( SimObject* obj = mgr->findObject("LandScapeEditor") )
       pLSE = dynamic_cast<LSEditor*>(obj);
 
+#if STARSIEGE_VERSION != 1000   // 1.000 checks in each case instead
    // chek that the landscape mapper exists
    if((id != LSCreate) && !pLSM)
    {
       console->printf(avar("%s: must call LSCreate first", argv[0]));
       return(0);
    }
+#endif
    
    // pLSM is valid for all but LSCreate
    switch(id)
    {
+#if STARSIEGE_VERSION != 1000
 #if STARSIEGE_VERSION >= 1004
       case flushTypes:
          pLSM->flushTypes();
@@ -202,6 +224,7 @@ const char *LSPlugin::consoleCallback(CMDConsole*,int id,int argc,const char *ar
          pLSM->parseCommands();
          break;
       }
+#endif
          
       case LSCreate:
          if ( pLSM )
@@ -228,6 +251,13 @@ const char *LSPlugin::consoleCallback(CMDConsole*,int id,int argc,const char *ar
 			break;
 
       case LSRules:
+#if STARSIEGE_VERSION == 1000
+         if ( !pLSM )
+         {
+            console->printf("LSRules: Must first exec LSCreate");
+            break;
+         }
+#endif
          if ( argc == 2 )
          {
             if ( !pLSM->setRules( argv[1] ) )
@@ -238,16 +268,34 @@ const char *LSPlugin::consoleCallback(CMDConsole*,int id,int argc,const char *ar
          break;
 
       case LSTextures:
+#if STARSIEGE_VERSION == 1000
+         if ( !pLSM )
+         {
+            console->printf("LSRules: Must first exec LSCreate");
+            break;
+         }
+#endif
          if ( argc == 3 )
          {
             if ( !pLSM->setTextures( argv[1], argv[2] ) )
                console->printf(avar("LSRules: Could not load texture files %s, %s",argv[1],argv[2]));
          }
          else
+#if STARSIEGE_VERSION == 1000
+            console->printf("LSRules terrain.dml terrain.grid.dat ");
+#else
             console->printf("LSTextures terrain.dml terrain.grid.dat ");
+#endif
          break;
 
       case LSScript:
+#if STARSIEGE_VERSION == 1000
+         if ( !pLSM )
+         {
+            console->printf("LSRules: Must first exec LSCreate");
+            break;
+         }
+#endif
          if ( argc == 2 )
          {
             if ( !pLSM->setScript( argv[1] ) )
@@ -258,18 +306,39 @@ const char *LSPlugin::consoleCallback(CMDConsole*,int id,int argc,const char *ar
          break;
 
       case LSApplyTextures:
+#if STARSIEGE_VERSION == 1000
+         if ( !pLSM )
+         {
+            console->printf("LSApplyTextures: Must first exec LSCreate");
+            break;
+         }
+#endif
          if ( !pLSM->applyTextures() )
             console->printf("LSApplyTextures: error!  Are rules.dat, grid.dat and terrain.dml loaded?");
          // original: no success arm; Starsiege has no TerrainFile to rebuild
          break;
 
       case LSApplyLandScape:
+#if STARSIEGE_VERSION == 1000
+         if ( !pLSM )
+         {
+            console->printf("LSApplyLandScape: Must first exec LSCreate");
+            break;
+         }
+#endif
          if ( !pLSM->applyLandScape() )
             console->printf("LSApplyLandScape: error!  is script.pls loaded?");
          // original: no success arm, as above
          break;
 
       case LSEdit:
+#if STARSIEGE_VERSION == 1000
+         if ( !pLSM )
+         {
+            console->printf("LSDlg: Must first exec LSCreate");
+            break;
+         }
+#endif
          if ( pLSE )
          {
             console->printf("LSDlg: LSEditor object already exists");
@@ -298,7 +367,11 @@ const char *LSPlugin::consoleCallback(CMDConsole*,int id,int argc,const char *ar
    }
    return 0;
 }
+#if STARSIEGE_VERSION == 1000
+#undef mgr
+#endif
 
+#if STARSIEGE_VERSION != 1000   // 1.000: no atoi_ex / boolify (only the newer commands use them)
 // helper function to convert normal and hex int's
 int atoi_ex(const char * str)
 {
@@ -319,3 +392,4 @@ static bool boolify(const char * val)
       return(false);
    return(true);
 }
+#endif

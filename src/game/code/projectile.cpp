@@ -1023,7 +1023,11 @@ void Projectile::updateProjectileMotion( float )
       }
    }
 
-   if( definitionRecord->proximityRadius > 0.0f && projectileGateOpen( this )
+   if(
+#if STARSIEGE_VERSION == 1000
+       SimGame::get()->getManager( SimGame::SERVER ) == getManager() &&
+#endif
+       definitionRecord->proximityRadius > 0.0f && projectileGateOpen( this )
        && isPositionObstructed( next.p ) )
    {
       setPosition( next, true );
@@ -1675,7 +1679,11 @@ bool Projectile::onAdd()
    renderedThisFrame = 0;
    if( SimGame::get()->getManager( SimGame::SERVER ) == getManager() )
    {
+#if STARSIEGE_VERSION == 1000
+      addToSet( "MissionCleanupGroup" );
+#else
       addToSet( "MissionCleanup" );
+#endif
       if( tracking )
       {
          ForceScopeHandler::find( getManager() )->forceScope( this, 999.0f );

@@ -21,7 +21,9 @@
 #include <ssHudManager.h>
 #include <hudMtrChatRecieve.h>
 #include <ssVehicleClass.h>
+#if STARSIEGE_VERSION != 1000
 #include <editCamera.h>
+#endif
 #include <simCameraSpline.h>
 #include <simCameraFly.h>
 #if STARSIEGE_VERSION >= 1004
@@ -226,10 +228,12 @@ void ActionCoordinator::enterPlayScreen()
    if( PlayerManager::get( manager ) )
       SimMessageEvent::post( PlayerManager::get( manager ), 7 );
 
+#if STARSIEGE_VERSION != 1000      // 1.000 has no mission editor of its own (no $ME:: variables, no editor.cs)
    if( !gCampaignRoster.saveGameLoaded
     && SimGame::get()->getWorld( SimGame::SERVER )
     && Console->getBoolVariable( "$ME::EnableMissionEditor", false ) )
       Console->evaluate( "exec(\"editor.cs\");", true, 0, 0 );
+#endif
    }
 
    fade.mode      = 1;
@@ -782,8 +786,10 @@ void ActionCoordinator::coordinatorCreateCameras()
       manager->addObject( new SimCameraSpline, "splineCamera" );
    if( !manager->findObject( "flyCamera" ) )
       manager->addObject( new SimCameraFly, "flyCamera" );
+#if STARSIEGE_VERSION != 1000      // 1.000 has no SimCameraEdit
    if( !manager->findObject( "editCamera" ) )
       manager->addObject( new SimCameraEdit, "editCamera" );
+#endif
 
    SimObject *easy = manager->findObject( "easyCamera" );
    if( !easy )
@@ -803,9 +809,11 @@ void ActionCoordinator::coordinatorDeleteCameras()
    SimObject *flyCamera = getManager()->findObject( "flyCamera" );
    if( flyCamera )
       flyCamera->deleteObject();
+#if STARSIEGE_VERSION != 1000
    SimObject *editCamera = getManager()->findObject( "editCamera" );
    if( editCamera )
       editCamera->deleteObject();
+#endif
    SimObject *orbitCamera = getManager()->findObject( "orbitCamera" );
    if( orbitCamera )
       orbitCamera->deleteObject();

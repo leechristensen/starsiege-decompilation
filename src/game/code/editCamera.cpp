@@ -8,6 +8,8 @@
 // create/dump/initFields/dtor instances, and the SimContainer findObject<T> comdef that
 // onAdd calls (simBase.h's template, first emitted by the orbit-camera module).
 //
+// 1.000 has no SimCameraEdit (no class name, no "editCamera" in its image): the whole file is 1.003's and later.
+#if STARSIEGE_VERSION != 1000
 
 #include <grdFile.h>
 #include <sim.h>
@@ -366,3 +368,5 @@ void SimCameraEdit::onDeleteNotify( SimObject *object )
    Console->evaluate( "focusCamera(\"player\");", true, 0, 0 );
    Parent::onDeleteNotify( object );
 }
+
+#endif // STARSIEGE_VERSION != 1000

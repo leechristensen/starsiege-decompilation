@@ -117,6 +117,7 @@ void HercPlugin::endFrame()
 // The "$CreateVehAccessKey" arm's loop: for every definition that is not restricted and is
 // pilotable, builds a Herc or a Tank from it, stores it under "vehicles\<display name>.fvh" and
 // reports "<name>: Ok" or "<name>: ERROR" on the global console.  A flyer definition is skipped.
+#if STARSIEGE_VERSION != 1000   // 1.000 has no $CreateVehAccessKey command
 //@WRITTEN 0x004a6938 HercPlugin::loadAllVehicleDefinitions
 void HercPlugin::loadAllVehicleDefinitions()
 {
@@ -153,6 +154,7 @@ void HercPlugin::loadAllVehicleDefinitions()
          Console->printf( "%s: ERROR", name );
    }
 }
+#endif
 
 // Runs one console command by id.  Every command first finds the client and server managers and
 // the mission editor.
@@ -380,11 +382,13 @@ const char *HercPlugin::consoleCallback( CMDConsole *con, int id, int argc, cons
       //------------------------------------------------------------------ 16 order
       // "Order: too few..." goes through avar first.
       case Cmd_order:
+#if STARSIEGE_VERSION != 1000   // 1.000 does not test for the server manager here
          if( serverManager == 0 )
          {
             con->printf( "No server manager" );
             break;
          }
+#endif
          if( argc > 2 )
          {
             SimObject *primary = serverManager->findObject( argv[1] );
@@ -405,11 +409,13 @@ const char *HercPlugin::consoleCallback( CMDConsole *con, int id, int argc, cons
       //------------------------------------------------------------------ 17 orderSquadMate
       // The same arm with parseSquadOrder's squad-mate flag set.
       case Cmd_orderSquadMate:
+#if STARSIEGE_VERSION != 1000   // 1.000 does not test for the server manager here
          if( serverManager == 0 )
          {
             con->printf( "No server manager" );
             break;
          }
+#endif
          if( argc > 2 )
          {
             SimObject *primary = serverManager->findObject( argv[1] );
@@ -427,12 +433,14 @@ const char *HercPlugin::consoleCallback( CMDConsole *con, int id, int argc, cons
          con->printf( avar( "Order: too few arguments.  Order( obj, order, [params] );" ) );
          break;
 
+#if STARSIEGE_VERSION != 1000   // 1.000 has no $CreateVehAccessKey command
       case Cmd_createVehAccessKey:
          if( Console->getIntVariable( "$CreateVehAccessKey", 0 ) == 0x2d8633 )
          {
             loadAllVehicleDefinitions();
          }
          break;
+#endif
 
       //------------------------------------------------------------------ 8 CollisionDetail
       // a sign-extending compare and borrow sequence -- the byte becomes

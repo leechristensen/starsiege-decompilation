@@ -577,15 +577,25 @@ void CSDelegate::processLists()
 //@WRITTEN 0x0067f340 CSDelegate::sendHeartbeat
 void CSDelegate::sendHeartbeat()
 {
+#if STARSIEGE_VERSION == 1000
+   //first check the pref, see if the host is public
+   if (! strcmp(Console->getVariable("Server::HostPublicGame"), ""))
+      Console->setVariable("Server::HostPublicGame", "TRUE");
+#endif
    // send another heartbeat in a couple minutes:
    SimMessageEvent::post(this, manager->getCurrentTime() + Heartbeat_Frequency, 2);
    sendingHeartbeat = true;
 
    //...unless of course we're not hosting a public game...
+#if STARSIEGE_VERSION == 1000
+   if (!stricmp(Console->getVariable("Server::HostPublicGame"), "FALSE"))
+      return;
+#else
    if (!Console->getBoolVariable("Server::HostPublicGame", true))
       return;
    if (!Console->getBoolVariable("ServerHeartBeat", true))
       return;
+#endif
 
    int i = 1;
    for(;;)
@@ -680,9 +690,11 @@ void CSDelegate::onGameInfoPacket(const char *transportAddress, BYTE *data, int 
          pingList.erase(pingEntry);
          // push this server onto the timedout list, so
          // we don't end up re querying it.
+#if STARSIEGE_VERSION != 1000
          Addr a;
          strcpy(a.address, transportAddress);
          timedoutList.push_back(a);
+#endif
 
          // dispatch game info
          gotPingInfo(pingInfo);
@@ -802,6 +814,12 @@ void CSDelegate::onGameInfoPacket(const char *transportAddress, BYTE *data, int 
          while(numServers--)
          {
             translateTransportAddress((char*)data, taBuf);
+#if STARSIEGE_VERSION == 1000
+            // 1.000 pings every server the master lists (no timed-out check)
+            Console->dbprintf(3, "SimNET: Got server %s from master.", taBuf);
+            pushPingInfoRequest(taBuf);
+            data += *data + 1;
+#else
             data += *data + 1;
             bool noPing = FALSE;
             for (int i = 0; i < timedoutList.size(); i++)
@@ -814,6 +832,7 @@ void CSDelegate::onGameInfoPacket(const char *transportAddress, BYTE *data, int 
             }
             if (! noPing) pushPingInfoRequest(taBuf);
             Console->dbprintf(3, "SimNET: Got server %s from master.", taBuf);
+#endif
          }
          
          gotMasterServer(transportAddress, name, motd, (packet->packet_num == 1));
@@ -831,6 +850,10 @@ void CSDelegate::pushPingInfoRequest(const char *address, int no)
 {
    char newAddress[256];
 
+#if STARSIEGE_VERSION == 1000
+   // 1.000: every request first forgets the timed-out servers
+   timedoutList.clear();
+#endif
    if(!translateAddress(address, newAddress))
       return;
 

@@ -21,7 +21,9 @@
 #include "d_caps.h"
 //------------------------------------------------------------------------------
 // The canvas registry.
+#if STARSIEGE_VERSION != 1000
 Vector<SimCanvas*> SimCanvas::canvasList;
+#endif
 
 //------------------------------------------------------------------------------
 // Calls preRender, lock, render, unlock and flip on every member, the SimObject* turned back into the
@@ -47,7 +49,9 @@ void SimCanvasSet::render()
 SimCanvas::SimCanvas()
 {
 	console = CMDConsole::getLocked();
+#if STARSIEGE_VERSION != 1000
    canvasList.push_back(this);
+#endif
 }
 
 //------------------------------------------------------------------------------
@@ -56,12 +60,14 @@ SimCanvas::SimCanvas()
 //@WRITTEN 0x00597ea8 SimCanvas::~SimCanvas
 SimCanvas::~SimCanvas()
 {
+#if STARSIEGE_VERSION != 1000
    for (int i = 0; i < canvasList.size(); i++)
       if (canvasList[i] == this)
       {
          canvasList.erase(i);
          break;
       }
+#endif
 }
 
 //------------------------------------------------------------------------------

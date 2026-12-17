@@ -252,12 +252,17 @@ static inline UInt32 typeBits( const BitSet32 *bits )
 }
 
 //@WRITTEN 0x00496780 setMountedItem
+#if STARSIEGE_VERSION == 1000
+static bool setMountedItem( HardPoint *slot, Weapon *w, Weapon **out )
+#else
 static bool setMountedItem( HardPoint *slot, Weapon *w, Weapon **out,
                                 bool isServer, SimObject *obj )
+#endif
 {
    if( w && w->typeDefinition->sizeClass > slot->mount.descriptor->sizeClass )
       return false;
 
+#if STARSIEGE_VERSION != 1000   // 1.000: no server-side mount-id check
    // No object, or one whose type word has bit 0x200 set.
    const bool typeOk = !obj || ( typeBits( &obj->type ) & 0x200 );
 
@@ -269,6 +274,7 @@ static bool setMountedItem( HardPoint *slot, Weapon *w, Weapon **out,
       if( w->typeDefinition->sizeClass > slot->mount.descriptor->sizeClass )
          return false;
    }
+#endif
 
    if( slot->mount.shippedWeapon )
    {
@@ -287,10 +293,15 @@ static bool setMountedItem( HardPoint *slot, Weapon *w, Weapon **out,
    if( cur && cur->instanced == 0 )
    {
       ESShapeInstance *parentShape = slot->mount.shape;
+#if STARSIEGE_VERSION == 1000
+      if( parentShape )
+         parentShape->attachPluginToNodes( slot->mount.nodeName, cur->shapeInstance, mountBuildRestTransform( &slot->mount ) );
+#else
       if( parentShape ) {
          TMat3F transform = mountBuildRestTransform( &slot->mount );
          parentShape->attachPluginToNodes( slot->mount.nodeName, cur->shapeInstance, transform );
       }
+#endif
       ESPluginInstance *shape = slot->mount.shippedWeapon->shapeInstance;
       slot->image.shapeInst = shape;
       // The collision detail is the instance's "coll0" detail level.
@@ -569,9 +580,14 @@ void WeaponArray::applyWeaponLoadout( const UInt8 *list )
          w->reparent( scaledInstanceRecord );
       }
 
+#if STARSIEGE_VERSION == 1000
+      Weapon *old;                                   // written by setMountedItem on its true paths only
+      if( setMountedItem( &mounts[ i ], w, &old ) )
+#else
       const bool isServer = ssWaIsServer( this );
       Weapon *old;                                   // written by setMountedItem on its true paths only
       if( setMountedItem( &mounts[ i ], w, &old, isServer, obj ) )
+#endif
       {
          if( old )
          {
@@ -898,9 +914,13 @@ bool WeaponArray::putMountedItem( Int32 index, Weapon *weaponIn, Weapon **outOld
 
       // The caller's out slot goes straight in and is read back through it at each use, with no
       // null test.
+#if STARSIEGE_VERSION == 1000
+      if( setMountedItem( &mounts[ index ], weaponIn, outOld ) )
+#else
       if( setMountedItem( &mounts[ index ], weaponIn, outOld,
                               ssWaIsServer( this ),
                               getManager()->findObject( ownerVehicleId ) ) )
+#endif
       {
          if( *outOld )
          {

@@ -1439,8 +1439,15 @@ bool HostDelegate::getSelectedMissionName()
       return false;
    }
    Int32 checked;
+#if STARSIEGE_VERSION == 1000
+   if( teamGame )
+   {
+      if( Console->getBoolVariable( "$Gui::NoAutoCreate", false ) )
+         return false;
+#else
    if( teamGame && !Console->getBoolVariable( "$Gui::NoAutoCreate", false ) )
    {
+#endif
       Control *teams = m_canvas->getContentControl()->findControlWithTag( IDSAA_TEAM_LIST );
       checked = 0;
       for( Control::iterator i = teams->begin(); i < teams->end(); i++ )

@@ -12,7 +12,11 @@
 extern void loadModule(const char *in_pName);
 
 
+#if STARSIEGE_VERSION == 1000
+#define TMPVOLNAME  "temp\\tmp$trn$vol"     // 1.000 writes the temporary volume under temp\ (as Tribes does)
+#else
 #define TMPVOLNAME  "tmp$trn$vol"
+#endif
 //---------------------------------------------------------------------------
 
 GridFile::GridFile()
@@ -172,7 +176,9 @@ bool GridFile::save(const char *volumeName)
 	DeleteFile( TMPVOLNAME );
 	
    if (success) {
+#if STARSIEGE_VERSION != 1000
       loadModule(Console->getVariable("$consoleWorld::appendedSearchPath"));
+#endif
       resManager->addVolume(volumeName);
    }
    return success;

@@ -93,6 +93,7 @@ DWORD MainMenuDelegate::onMessage( SimObject *sender, DWORD msg )
          Console->evaluate( "saveDefaultPrefs();", false );
          break;
       }
+#if STARSIEGE_VERSION != 1000
       case IDSMK_DYNAMIX:
       {
          const char *url = Console->getVariable( "$Gui::WebSiteOnDynaMovClick" );
@@ -100,6 +101,7 @@ DWORD MainMenuDelegate::onMessage( SimObject *sender, DWORD msg )
             Console->evaluate( "HTMLOpenAndGoWin(simCanvas,$Gui::WebSiteOnDynaMovClick);", true );
          break;
       }
+#endif
       default:
          break;
    }
@@ -197,7 +199,9 @@ void MainMenuDelegate::preRender()
 {
    if( Console->getBoolVariable( MAINMENU_CMDLINE_JOIN_VARIABLE, false ) )
    {
+#if STARSIEGE_VERSION != 1000
       ::loadModule( MAINMENU_MULTIPLAYER_MODULE );
+#endif
       Console->setBoolVariable( MAINMENU_CMDLINE_JOIN_VARIABLE, false );
       Console->evaluate( MAINMENU_CMDLINE_JOIN_SCRIPT, true, 0, 0 );
       return;
@@ -322,16 +326,19 @@ void SimGui::MainMenuDelegate::onNewContentControl( SimGui::Control *, SimGui::C
          FindClose( h );
       }
 
+#if STARSIEGE_VERSION != 1000
       // Inside the found-control arm (a missing control skips it):
       // the mission-editor flag greys campaign whatever the scan found.
       if( Console->getBoolVariable( "$me::enableMissionEditor", false ) )
          ctrl->active = false;
+#endif
    }
 
    // With the same flag set, the multiplayer panel's first child
    // (the panel's objectList base, element 0) is cast to ActiveCtrl and greyed.  The
    // original code guards the panel and a non-empty list (the count) but stores
    // through the cast result unchecked.
+#if STARSIEGE_VERSION != 1000
    if( Console->getBoolVariable( "$me::enableMissionEditor", false ) )
    {
       SimGui::Control *panel = canvas->getContentControl()->findControlWithTag( IDMMT_MP );
@@ -341,6 +348,7 @@ void SimGui::MainMenuDelegate::onNewContentControl( SimGui::Control *, SimGui::C
          first->active = false;                        // = 0
       }
    }
+#endif
 }
 
 // A KeyMaps\*.cs entry joins the list unless its first character is '_'
@@ -381,7 +389,11 @@ void SimGui::MainMenuDelegate::populateFileList()
    }
 
    const char *text = Console->getVariable( "$client::InputConfig" );
+#if STARSIEGE_VERSION == 1000
+   Int32 i = list->findEntry( ( text && *text ) ? text : "Keyboard_Mouse.cs" );
+#else
    Int32 i = list->findEntry( ( text && *text ) ? text : SimTagDictionary::getString( IDADN_DEFAULT_KEY_MAP ) );
+#endif
    if( i < 0 )
       i = 0;
    list->setSelectedIndex( i );

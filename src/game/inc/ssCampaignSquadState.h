@@ -89,7 +89,9 @@ void replaceCampaignVehicleSnapshot( UInt8 *dirty, Int32 slot,
                                        Persistent::Base *vehicle );
 class SSMissionBriefInfoBlock;
 
+#if STARSIEGE_VERSION != 1000
 void buildCampaignDirList( char *dest, int limit );
+#endif
 void formatCampaignDate( Int32 date, char *text );
 
 #endif

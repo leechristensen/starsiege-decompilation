@@ -87,7 +87,9 @@ class Surface : public GFXSurface {
    GFXShadeSource m_shadeSource;
    GFXHazeSource  m_hazeSource;
    GFXAlphaSource m_alphaSource;
-   GFXZBufferMode m_zTest;
+#if STARSIEGE_VERSION != 1000
+   GFXZBufferMode m_zTest;           // not in 1.000 (its constructor stores m_currVertexIndex at 0x11c)
+#endif
 
   protected:
    static int sm_maxNumVertices;

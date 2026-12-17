@@ -59,24 +59,34 @@ void ProfileDelegate::onNewContentControl( Control *oldGui, Control *newGui )
    Vector<const char *> cybrid( 5 );
    WIN32_FIND_DATAA fd;
    HANDLE h = FindFirstFileA( CAMPAIGN_DIRECTORY_PATTERN, &fd );
+#if STARSIEGE_VERSION != 1000   // 1.000 sorts by the literal prefixes "Cybrid" and "Human"
    const char *keys[ 2 ];
    Int32 keyLengths[ 2 ];
    keys[ 0 ] = SimTagDictionary::getString( IDADN_CAMPAIGN_SORT_KEY_HUMAN );
    keys[ 1 ] = SimTagDictionary::getString( IDADN_CAMPAIGN_SORT_KEY_CYBRID );
    keyLengths[ 0 ] = strlen( keys[ 0 ] );
    keyLengths[ 1 ] = strlen( keys[ 1 ] );
+#endif
    if( h != INVALID_HANDLE_VALUE )
    {
       do
       {
          if( ( (BYTE) fd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY ) && fd.cFileName[ 0 ] != '.' )
          {
+#if STARSIEGE_VERSION == 1000
+            if( strnicmp( fd.cFileName, "Cybrid", 6 ) == 0 )
+#else
             if( strnicmp( fd.cFileName, keys[ 1 ], keyLengths[ 1 ] ) == 0 )
+#endif
             {
                const char *entry = stringTable.insert( fd.cFileName, true );
                cybrid.push_back( entry );
             }
+#if STARSIEGE_VERSION == 1000
+            else if( strnicmp( fd.cFileName, "Human", 5 ) == 0 )
+#else
             else if( strnicmp( fd.cFileName, keys[ 0 ], keyLengths[ 0 ] ) == 0 )
+#endif
             {
                const char *entry = stringTable.insert( fd.cFileName, true );
                human.push_back( entry );
@@ -92,7 +102,11 @@ void ProfileDelegate::onNewContentControl( Control *oldGui, Control *newGui )
    for( Int32 j = human.size() - 1; j >= 0; j-- )
       list->addEntryFront( human[ j ] );
 
+#if STARSIEGE_VERSION == 1000
+   Int32 defaultIndex = list->findEntry( "Human" );
+#else
    Int32 defaultIndex = list->findEntry( SimTagDictionary::getString( IDADN_DEFAULT_CAMPAIGN_MISSION ) );
+#endif
    if( defaultIndex >= 0 )
    {
       list->setSelectedIndex( defaultIndex );
@@ -124,7 +138,11 @@ DWORD ProfileDelegate::onMessage( SimObject *sender, DWORD msg )
          const char *selected = combo->getContentTextList()->getSelectedText();
          if( !selected )
             return msg;
+#if STARSIEGE_VERSION == 1000   // 1.000 reads the plain "Cybrid" string tag
+         const char *cybridKey = SimTagDictionary::getString( IDSTR_CYBRID );
+#else
          const char *cybridKey = SimTagDictionary::getString( IDADN_CAMPAIGN_SORT_KEY_CYBRID );
+#endif
          bool twoColumn = strnicmp( selected, cybridKey, strlen( cybridKey ) ) != 0;
          static_cast<GuiProfilePack *>( content->findControlWithTag( TagFacePicker ) )->setTwoColumnMode( twoColumn );
          static_cast<GuiProfilePack *>( content->findControlWithTag( TagLogoPicker ) )->setTwoColumnMode( twoColumn );

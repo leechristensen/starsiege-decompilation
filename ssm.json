@@ -63,6 +63,16 @@
    "functions": "",
    "order": "builds/1004/link.order"
   },
+  "1000": {
+   "exe": "reference/exe/Starsiege_1000_dynamix.exe",
+   "flags+": "-DSTARSIEGE_VERSION=1000",
+   "file_flags": {
+    "engine/Dgfx/code/glLoader.cpp": "-DSTARSIEGE_DYNAMIX"
+   },
+   "state": "builds/1000/state",
+   "functions": "",
+   "order": "builds/1000/link.order"
+  },
   "mstrsvr": {
    "exe": "reference/mstrsvr/mstrsvr.exe",
    "src": "src/engine/Tools",

@@ -34,10 +34,13 @@ OGLDevice::OGLDevice(HWND io_hApp, HWND io_hSurface)
  : GFXDevice(io_hApp, io_hSurface),
    m_pSurface(NULL)
 {
+#if STARSIEGE_VERSION != 1000
+   // 1.000's constructor does not copy sm_resVector into resVector
    resVector.clear();
    for (int i = 0; i < sm_resVector.size(); i++) {
       resVector.push_back(sm_resVector[i]);
    }
+#endif
 }
 
 OGLDevice::~OGLDevice()
@@ -135,7 +138,12 @@ OGLDevice::enumerateModes(GFXDeviceDescriptor* out_pDevDesc)
 //   if (bpp < 15) {
 //      return false;
 //   }
+#if STARSIEGE_VERSION == 1000
+   // 1.000 refuses Windows' software renderer here (the test below, without the MGAICD.DLL exception)
+   if (stricmp(g_pRendererName, "GDI Generic") == 0)
+#else
    if (g_oglDisabled == true)
+#endif
       return false;
 
 //   // Disallow software OpenGL
@@ -175,8 +183,14 @@ OGLDevice::refreshResList()
       devMode.dmSize = sizeof(devMode);
 
       test = EnumDisplaySettings(NULL, modeNum++, &devMode);
+#if STARSIEGE_VERSION == 1000
+      // 1.000 offers OpenGL modes up to 800x600 only
+      if (devMode.dmPelsWidth  >= 640 && devMode.dmPelsWidth  <= 800 &&
+          devMode.dmPelsHeight >= 480 && devMode.dmPelsHeight <= 600  &&
+#else
       if (devMode.dmPelsWidth  >= 640 && devMode.dmPelsWidth  <= 1600 &&
           devMode.dmPelsHeight >= 480 && devMode.dmPelsHeight <= 1200  &&
+#endif
           devMode.dmBitsPerPel == 16) {
 
          bool alreadyThere = false;
@@ -208,23 +222,30 @@ OGLDevice::setResolution(Point2I& io_rRes)
       return false;
    }
 
+#if STARSIEGE_VERSION != 1000
+   // 1.000 does not carry the surface gamma over to the new surface
    float gamma = -1.0f;
+#endif
 
    // Set res to io_rRes.(x, y)
    //
    GFXPalette* pPalette = NULL;
    if (m_pSurface != NULL) {
       pPalette = m_pSurface->getPalette();
+#if STARSIEGE_VERSION != 1000
       gamma = m_pSurface->gamma;
+#endif
       delete m_pSurface;
       m_pSurface = NULL;
    }
 
    m_pSurface = Surface::create(clientWind, io_rRes.x, io_rRes.y);
    if (m_pSurface != NULL) {
+#if STARSIEGE_VERSION != 1000
       if (gamma != -1) {
          m_pSurface->setGamma(gamma);
       }
+#endif
 
       if (pPalette != NULL)
          m_pSurface->setPalette(pPalette);
@@ -398,12 +419,15 @@ initRendererName()
       g_pRendererName = g_pRendererNameBuffer;
    }
 
+#if STARSIEGE_VERSION != 1000
+   // 1.000 does not append the desktop depth to the renderer name
    char bppBuff[32];
 	HDC deskHDC = GetDC( GetDesktopWindow() );
 	int bpp = GetDeviceCaps( deskHDC, BITSPIXEL );
    ReleaseDC(GetDesktopWindow(), deskHDC);
    wsprintf(bppBuff, " @%d Bits", bpp);
    strcat(g_pRendererNameBuffer, bppBuff);
+#endif
 
    wglMakeCurrent(hDC, NULL);
    ReleaseDC(hWnd, hDC);

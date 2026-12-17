@@ -373,11 +373,244 @@ void SimInputManager::onRemove()
 
 
 //------------------------------------------------------------------------------
-// Zero-filled: the 120 `defineKey` console calls at start-up fill it (SimInputPlugin::consoleCallback), so
-// the table holds no literals here.
-DIKCode DIKCodeList[DIK_LAST+1] = { { 0, 0, 0 } };   // initialised (zero): the original table sits in _DATA, between the event tag and the pool
+#if STARSIEGE_VERSION == 1000
+static int altHeldEventCount = 0;       // 1.000 has the count ahead of the key table
+#endif
 
+// 1.000 carries the key table with its names (DIK_DECIMAL has none); later the 120 `defineKey` console
+// calls at start-up fill it (SimInputPlugin::consoleCallback) and the table holds no literals.
+DIKCode DIKCodeList[DIK_LAST+1] = {
+#if STARSIEGE_VERSION == 1000
+     0,      0, 0,                  //                     0x00
+'\x1b', '\x1b', "escape",           // DIK_ESCAPE          0x01
+   '1',    '!', 0,                  // DIK_1               0x02
+   '2',    '@', 0,                  // DIK_2               0x03
+   '3',    '#', 0,                  // DIK_3               0x04
+   '4',    '$', 0,                  // DIK_4               0x05
+   '5',    '%', 0,                  // DIK_5               0x06
+   '6',    '^', 0,                  // DIK_6               0x07
+   '7',    '&', 0,                  // DIK_7               0x08
+   '8',    '*', 0,                  // DIK_8               0x09
+   '9',    '(', 0,                  // DIK_9               0x0A
+   '0',    ')', 0,                  // DIK_0               0x0B
+   '-',    '_', 0,                  // DIK_MINUS           0x0C
+   '=',    '+', 0,                  // DIK_EQUALS          0x0D
+  '\b',   '\b', "backspace",        // DIK_BACK            0x0E
+  '\t',   '\t', "tab",              // DIK_TAB             0x0F
+   'q',    'Q', 0,                  // DIK_Q               0x10
+   'w',    'W', 0,                  // DIK_W               0x11
+   'e',    'E', 0,                  // DIK_E               0x12
+   'r',    'R', 0,                  // DIK_R               0x13
+   't',    'T', 0,                  // DIK_T               0x14
+   'y',    'Y', 0,                  // DIK_Y               0x15
+   'u',    'U', 0,                  // DIK_U               0x16
+   'i',    'I', 0,                  // DIK_I               0x17
+   'o',    'O', 0,                  // DIK_O               0x18
+   'p',    'P', 0,                  // DIK_P               0x19
+   '[',    '{', 0,                  // DIK_LBRACKET        0x1A
+   ']',    '}', 0,                  // DIK_RBRACKET        0x1B
+  '\r',   '\r', "enter",            // DIK_RETURN          0x1C
+     0,      0, "lcontrol",         // DIK_LCONTROL        0x1D
+   'a',    'A', 0,                  // DIK_A               0x1E
+   's',    'S', 0,                  // DIK_S               0x1F
+   'd',    'D', 0,                  // DIK_D               0x20
+   'f',    'F', 0,                  // DIK_F               0x21
+   'g',    'G', 0,                  // DIK_G               0x22
+   'h',    'H', 0,                  // DIK_H               0x23
+   'j',    'J', 0,                  // DIK_J               0x24
+   'k',    'K', 0,                  // DIK_K               0x25
+   'l',    'L', 0,                  // DIK_L               0x26
+   ';',    ':', 0,                  // DIK_SEMICOLON       0x27
+  '\'',    '"', "quote",            // DIK_APOSTROPHE      0x28
+   '`',    '~', 0,                  // DIK_GRAVE           0x29
+     0,      0, "lshift",           // DIK_LSHIFT          0x2A
+  '\\',    '|', 0,                  // DIK_BACKSLASH       0x2B
+   'z',    'Z', 0,                  // DIK_Z               0x2C
+   'x',    'X', 0,                  // DIK_X               0x2D
+   'c',    'C', 0,                  // DIK_C               0x2E
+   'v',    'V', 0,                  // DIK_V               0x2F
+   'b',    'B', 0,                  // DIK_B               0x30
+   'n',    'N', 0,                  // DIK_N               0x31
+   'm',    'M', 0,                  // DIK_M               0x32
+   ',',    '<', "comma",            // DIK_COMMA           0x33
+   '.',    '>', "period",           // DIK_PERIOD          0x34
+   '/',    '?', 0,                  // DIK_SLASH           0x35
+     0,      0, "rshift",           // DIK_RSHIFT          0x36
+   '*',    '*', "numpad*",          // DIK_MULTIPLY        0x37
+     0,      0, "lalt",             // DIK_LMENU           0x38
+   ' ',    ' ', "space",            // DIK_SPACE           0x39
+     0,      0, "capslock",         // DIK_CAPITAL         0x3A
+     0,      0, "f1",               // DIK_F1              0x3B
+     0,      0, "f2",               // DIK_F2              0x3C
+     0,      0, "f3",               // DIK_F3              0x3D
+     0,      0, "f4",               // DIK_F4              0x3E
+     0,      0, "f5",               // DIK_F5              0x3F
+     0,      0, "f6",               // DIK_F6              0x40
+     0,      0, "f7",               // DIK_F7              0x41
+     0,      0, "f8",               // DIK_F8              0x42
+     0,      0, "f9",               // DIK_F9              0x43
+     0,      0, "f10",              // DIK_F10             0x44
+     0,      0, "numlock",          // DIK_NUMLOCK         0x45
+     0,      0, "scroll",           // DIK_SCROLL          0x46
+   '7',    '7', "numpad7",          // DIK_NUMPAD7         0x47
+   '8',    '8', "numpad8",          // DIK_NUMPAD8         0x48
+   '9',    '9', "numpad9",          // DIK_NUMPAD9         0x49
+   '-',    '-', "numpad-",          // DIK_SUBTRACT        0x4A
+   '4',    '4', "numpad4",          // DIK_NUMPAD4         0x4B
+   '5',    '5', "numpad5",          // DIK_NUMPAD5         0x4C
+   '6',    '6', "numpad6",          // DIK_NUMPAD6         0x4D
+   '+',    '+', "numpad+",          // DIK_ADD             0x4E
+   '1',    '1', "numpad1",          // DIK_NUMPAD1         0x4F
+   '2',    '2', "numpad2",          // DIK_NUMPAD2         0x50
+   '3',    '3', "numpad3",          // DIK_NUMPAD3         0x51
+   '0',    '0', "numpad0",          // DIK_NUMPAD0         0x52
+   '.',    '.', 0,                  // DIK_DECIMAL         0x53
+     0,      0, 0,                  //                     0x54
+     0,      0, 0,                  //                     0x55
+     0,      0, 0,                  //                     0x56
+     0,      0, "f11",              // DIK_F11             0x57
+     0,      0, "f12",              // DIK_F12             0x58
+     0,      0, 0,                  //                     0x59
+     0,      0, 0,                  //                     0x5A
+     0,      0, 0,                  //                     0x5B
+     0,      0, 0,                  //                     0x5C
+     0,      0, 0,                  //                     0x5D
+     0,      0, 0,                  //                     0x5E
+     0,      0, 0,                  //                     0x5F
+     0,      0, 0,                  //                     0x60
+     0,      0, 0,                  //                     0x61
+     0,      0, 0,                  //                     0x62
+     0,      0, 0,                  //                     0x63
+     0,      0, "f13",              // DIK_F13             0x64
+     0,      0, "f14",              // DIK_F14             0x65
+     0,      0, "f15",              // DIK_F15             0x66
+     0,      0, 0,                  //                     0x67
+     0,      0, 0,                  //                     0x68
+     0,      0, 0,                  //                     0x69
+     0,      0, 0,                  //                     0x6A
+     0,      0, 0,                  //                     0x6B
+     0,      0, 0,                  //                     0x6C
+     0,      0, 0,                  //                     0x6D
+     0,      0, 0,                  //                     0x6E
+     0,      0, 0,                  //                     0x6F
+     0,      0, 0,                  // DIK_KANA            0x70
+     0,      0, 0,                  //                     0x71
+     0,      0, 0,                  //                     0x72
+     0,      0, 0,                  //                     0x73
+     0,      0, 0,                  //                     0x74
+     0,      0, 0,                  //                     0x75
+     0,      0, 0,                  //                     0x76
+     0,      0, 0,                  //                     0x77
+     0,      0, 0,                  //                     0x78
+     0,      0, 0,                  // DIK_CONVERT         0x79
+     0,      0, 0,                  //                     0x7A
+     0,      0, 0,                  // DIK_NOCONVERT       0x7B
+     0,      0, 0,                  //                     0x7C
+     0,      0, 0,                  // DIK_YEN             0x7D
+     0,      0, 0,                  //                     0x7E
+     0,      0, 0,                  //                     0x7F
+     0,      0, 0,                  //                     0x80
+     0,      0, 0,                  //                     0x81
+     0,      0, 0,                  //                     0x82
+     0,      0, 0,                  //                     0x83
+     0,      0, 0,                  //                     0x84
+     0,      0, 0,                  //                     0x85
+     0,      0, 0,                  //                     0x86
+     0,      0, 0,                  //                     0x87
+     0,      0, 0,                  //                     0x88
+     0,      0, 0,                  //                     0x89
+     0,      0, 0,                  //                     0x8A
+     0,      0, 0,                  //                     0x8B
+     0,      0, 0,                  //                     0x8C
+   '=',    '=', "numpadequals",     // DIK_NUMPADEQUALS    0x8D
+     0,      0, 0,                  //                     0x8E
+     0,      0, 0,                  //                     0x8F
+     0,      0, 0,                  // DIK_CIRCUMFLEX      0x90
+   '@',    '@', 0,                  // DIK_AT              0x91
+   ':',    ':', 0,                  // DIK_COLON           0x92
+   '_',    '_', 0,                  // DIK_UNDERLINE       0x93
+     0,      0, 0,                  // DIK_KANJI           0x94
+     0,      0, "stop",             // DIK_STOP            0x95
+     0,      0, 0,                  // DIK_AX              0x96
+     0,      0, 0,                  // DIK_UNLABELED       0x97
+     0,      0, 0,                  //                     0x98
+     0,      0, 0,                  //                     0x99
+     0,      0, 0,                  //                     0x9A
+     0,      0, 0,                  //                     0x9B
+  '\r',   '\r', "numpadenter",      // DIK_NUMPADENTER     0x9C
+     0,      0, "rcontrol",         // DIK_RCONTROL        0x9D
+     0,      0, 0,                  //                     0x9E
+     0,      0, 0,                  //                     0x9F
+     0,      0, 0,                  //                     0xA0
+     0,      0, 0,                  //                     0xA1
+     0,      0, 0,                  //                     0xA2
+     0,      0, 0,                  //                     0xA3
+     0,      0, 0,                  //                     0xA4
+     0,      0, 0,                  //                     0xA5
+     0,      0, 0,                  //                     0xA6
+     0,      0, 0,                  //                     0xA7
+     0,      0, 0,                  //                     0xA8
+     0,      0, 0,                  //                     0xA9
+     0,      0, 0,                  //                     0xAA
+     0,      0, 0,                  //                     0xAB
+     0,      0, 0,                  //                     0xAC
+     0,      0, 0,                  //                     0xAD
+     0,      0, 0,                  //                     0xAE
+     0,      0, 0,                  //                     0xAF
+     0,      0, 0,                  //                     0xB0
+     0,      0, 0,                  //                     0xB1
+     0,      0, 0,                  //                     0xB2
+   ',',    ',', "numpadcomma",      // DIK_NUMPADCOMMA     0xB3
+     0,      0, 0,                  //                     0xB4
+   '/',    '/', "numpad/",          // DIK_DIVIDE          0xB5
+     0,      0, 0,                  //                     0xB6
+     0,      0, "sysreq",           // DIK_SYSRQ           0xB7
+     0,      0, "ralt",             // DIK_RMENU           0xB8
+     0,      0, 0,                  //                     0xB9
+     0,      0, 0,                  //                     0xBA
+     0,      0, 0,                  //                     0xBB
+     0,      0, 0,                  //                     0xBC
+     0,      0, 0,                  //                     0xBD
+     0,      0, 0,                  //                     0xBE
+     0,      0, 0,                  //                     0xBF
+     0,      0, 0,                  //                     0xC0
+     0,      0, 0,                  //                     0xC1
+     0,      0, 0,                  //                     0xC2
+     0,      0, 0,                  //                     0xC3
+     0,      0, 0,                  //                     0xC4
+     0,      0, 0,                  //                     0xC5
+     0,      0, 0,                  //                     0xC6
+     0,      0, "home",             // DIK_HOME            0xC7
+     0,      0, "up",               // DIK_UP              0xC8
+     0,      0, "prior",            // DIK_PRIOR           0xC9
+     0,      0, 0,                  //                     0xCA
+     0,      0, "left",             // DIK_LEFT            0xCB
+     0,      0, 0,                  //                     0xCC
+     0,      0, "right",            // DIK_RIGHT           0xCD
+     0,      0, 0,                  //                     0xCE
+     0,      0, "end",              // DIK_END             0xCF
+     0,      0, "down",             // DIK_DOWN            0xD0
+     0,      0, "next",             // DIK_NEXT            0xD1
+     0,      0, "insert",           // DIK_INSERT          0xD2
+     0,      0, "delete",           // DIK_DELETE          0xD3
+     0,      0, 0,                  //                     0xD4
+     0,      0, 0,                  //                     0xD5
+     0,      0, 0,                  //                     0xD6
+     0,      0, 0,                  //                     0xD7
+     0,      0, 0,                  //                     0xD8
+     0,      0, 0,                  //                     0xD9
+     0,      0, 0,                  //                     0xDA
+     0,      0, "win",              // DIK_LWIN            0xDB
+     0,      0, "win",              // DIK_RWIN            0xDC
+     0,      0, "app",              // DIK_APPS            0xDD
+#else
+   { 0, 0, 0 }
+#endif
+};
+
+#if STARSIEGE_VERSION != 1000
 static int altHeldEventCount = 0;
+#endif
 
 //------------------------------------------------------------------------------
 // Modifier tracking, the ALT-held event count, modifier/ascii stamping and the consumer hand-off.  No

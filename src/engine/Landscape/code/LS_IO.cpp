@@ -165,7 +165,11 @@ LS_OPCODES   LSOpCode[] =
    {NULL,(LS_OPCODE)NULL,NULL,NULL}
 };
 
+#if STARSIEGE_VERSION == 1000
+void LandScape::parseScript( char *_buff )
+#else
 void LandScape::parseScript( char *_buff, bool clearStack )
+#endif
 {
     // remove comments from the buffer
     char *targetBuff  = new char[strlen(_buff) + 1];
@@ -201,7 +205,9 @@ void LandScape::parseScript( char *_buff, bool clearStack )
    int      line=1;
 
    // zap the matrix stack before executing the script
+#if STARSIEGE_VERSION != 1000
    if(clearStack)
+#endif
       clear();
 
    while ( pChr )

@@ -33,7 +33,9 @@ extern "C" {
 void __cdecl UnloadGlide();
 };
 
+#if STARSIEGE_VERSION != 1000
 bool Memory::initialized = false;
+#endif
 
 //---------------------------------------------------------------------------
 // Default memory object used to override the standard
@@ -42,7 +44,11 @@ bool Memory::initialized = false;
 //@WRITTEN 0x00449190 MemoryError
 static void MemoryError()
 {
+#if STARSIEGE_VERSION == 1000
+   MessageBox(NULL, "Memory allocation error.  Check http://www.starsiegeplayers.com for troubleshooting help.", "ERROR", MB_OK);
+#else
    MessageBox(NULL, "Error allocating virtual memory.  Make sure you have at least 120 MB free disk swapfile space.  Check http://www.starsiegesplayers.com for troubleshooting help.", "ERROR", MB_OK);
+#endif
    UnloadGlide();
    exit(-1);
 }
@@ -65,6 +71,20 @@ static void Heapcheck(MemoryHeader *head)
       head = head->next;
    }
 }
+
+#if STARSIEGE_VERSION == 1000
+// 1.000: the constructor leaves the global Malloc alone (an allocation made before static
+// initialisation keeps its chunk); any other Memory starts without one.
+Memory::Memory()
+{
+   if(this != &Malloc)
+      chunkBase = 0;
+}
+
+Memory::~Memory()
+{
+}
+#endif
 
 //---------------------------------------------------------------------------
 // Memory should be long word aligned.
@@ -96,26 +116,57 @@ static int countBits(int num)
 //@WRITTEN 0x004491f8 Memory::init
 void Memory::init()
 {
+#if STARSIEGE_VERSION == 1000   // 1.000 reserves one 200 MB chunk up front and grows it in place
+   chunkBase = (char *) VirtualAlloc(NULL, 0xc800000, MEM_RESERVE, PAGE_READWRITE);
+   headerBase = (MemoryHeader *) VirtualAlloc(NULL, 12800000, MEM_RESERVE, PAGE_READWRITE);
+
+   if(!chunkBase || !headerBase)
+      MemoryError();
+#else
    initialized = true;
    headerBase = (MemoryHeader *) VirtualAlloc(NULL, HeaderReserveSize * sizeof(MemoryHeader), MEM_RESERVE, PAGE_READWRITE);
 
    if(!headerBase)
       MemoryError();
+#endif
 
    if(!VirtualAlloc(headerBase, sizeof(MemoryHeader), MEM_COMMIT, PAGE_READWRITE))
       MemoryError();
 
+#if STARSIEGE_VERSION == 1000
+   numUsedHeaders = 1;
+   numCommittedHeaders = 1;
+   chunkLines = 0x40000;
+
+   if(!VirtualAlloc(chunkBase, (chunkLines + 1) << 5, MEM_COMMIT, PAGE_READWRITE))
+      MemoryError();
+
+   chunkCursor = chunkBase + 28;
+#else
    numUsedHeaders = 0;
    numCommittedHeaders = 0;
+#endif
 
    // alloc a big block:
    for(int i = 0; i < BucketCount; i++)
       buckets[i] = NULL;
 
+#if STARSIEGE_VERSION == 1000
+   MemoryHeader *hdr = headerBase;
+   firstHeader = lastHeader = hdr;
+   hdr->flags = 0;
+   hdr->ptr = (CacheLine *) chunkCursor;
+   hdr->size = chunkLines;
+   hdr->next = NULL;
+   hdr->prev = NULL;
+   bucketize(hdr);
+#endif
+
    headerFreeList = NULL;
 	InitializeCriticalSection(&lock);
 }
 
+#if STARSIEGE_VERSION != 1000   // 1.000 grows its one chunk inside alloc
 //@WRITTEN 0x0044926c Memory::allocChunk
 void Memory::allocChunk(DWORD chunkSize)
 {
@@ -134,6 +185,7 @@ void Memory::allocChunk(DWORD chunkSize)
    hdr->prev = NULL;
    bucketize(hdr);
 }
+#endif
 
 //@WRITTEN 0x004492dc Memory::newHeader
 MemoryHeader *Memory::newHeader()
@@ -170,7 +222,11 @@ void Memory::freeHeader(MemoryHeader *header)
 //@WRITTEN 0x00449344 Memory::alloc
 void* Memory::alloc(int size, bool array)
 {
+#if STARSIEGE_VERSION == 1000
+   if (!chunkBase)
+#else
 	if (!initialized)
+#endif
       init();
 	if (!size)
 		return 0;
@@ -191,6 +247,20 @@ void* Memory::alloc(int size, bool array)
    MemoryHeader *header;
    if(i == BucketCount)
    {
+#if STARSIEGE_VERSION == 1000   // grow the heap by one chunk at the end
+      header = newHeader();
+      header->ptr = (CacheLine *) (chunkCursor + chunkLines * 32);
+      chunkLines += 0x40000;
+      header->size = 0x40000;
+      if(!VirtualAlloc(chunkBase, (chunkLines + 1) << 5, MEM_COMMIT, PAGE_READWRITE))
+         MemoryError();
+      header->prev = lastHeader;
+      lastHeader->next = header;
+      header->next = NULL;
+   }
+   else
+   {
+#else
       // allocate a bigblock...
       allocChunk(size);
       for(i = bucket; i < BucketCount;i++)
@@ -198,11 +268,15 @@ void* Memory::alloc(int size, bool array)
             break;
    }
 
+#endif
    // unlink the first guy in bucket[i]
    header = buckets[i];
    buckets[i] = header->nextInBucket;
    if(buckets[i])
       buckets[i]->prevInBucket = NULL;
+#if STARSIEGE_VERSION == 1000
+   }
+#endif
 
    header->ptr->header = header;
    header->flags = array ? Allocated | Array : Allocated;
@@ -226,6 +300,10 @@ void* Memory::alloc(int size, bool array)
 
       if(nHeader->next)
          nHeader->next->prev = nHeader;
+#if STARSIEGE_VERSION == 1000
+      else
+         lastHeader = nHeader;
+#endif
 
       bucketize(nHeader);
    }
@@ -257,6 +335,10 @@ void Memory::free(void *mem, bool array)
       hdr->next = next->next;
       if(next->next)
          next->next->prev = hdr;
+#if STARSIEGE_VERSION == 1000
+      else
+         lastHeader = hdr;
+#endif
       freeHeader(next);
    }
 
@@ -270,6 +352,10 @@ void Memory::free(void *mem, bool array)
       prev->next = hdr->next;
       if(hdr->next)
          hdr->next->prev = prev;
+#if STARSIEGE_VERSION == 1000
+      else
+         lastHeader = prev;
+#endif
       freeHeader(hdr);
 
       hdr = prev;
@@ -339,8 +425,24 @@ void* Memory::realloc(void* mem,int size)
       ret = mem;
    else
    {
+#if STARSIEGE_VERSION == 1000   // 1.000: the last block grows the chunk in place
+      if(!hdr->next)
+      {
+         int delta = size - hdr->size;
+         chunkLines += delta;
+         hdr->size = size;
+         if(!VirtualAlloc(chunkBase, (chunkLines + 1) << 5, MEM_COMMIT, PAGE_READWRITE))
+            MemoryError();
+         ret = mem;
+      }
+      else
+      {
+      MemoryHeader *next = hdr->next;
+      if(next->flags == 0 && size <= next->size + hdr->size)
+#else
       MemoryHeader *next = hdr->next;
       if(next && next->flags == 0 && next->size + hdr->size >= size)
+#endif
       {
          // we can merge with the next dude.
          removeFromBucket(next);
@@ -356,6 +458,10 @@ void* Memory::realloc(void* mem,int size)
             hdr->next = next->next;
             if(next->next)
                next->next->prev = hdr;
+#if STARSIEGE_VERSION == 1000
+            else
+               lastHeader = hdr;
+#endif
             freeHeader(next);
          }
          ret = mem;
@@ -366,6 +472,9 @@ void* Memory::realloc(void* mem,int size)
          memcpy(ret, mem, hdr->size << 5);
          free(mem, false);
       }
+#if STARSIEGE_VERSION == 1000
+      }
+#endif
    }
 	LeaveCriticalSection(&lock);
 	return ret;
@@ -472,7 +581,12 @@ void MemPlugin::init()
       FreeLibrary(dllInstance);
       dllInstance = NULL;
 // The original assert reports line 539 of code\MDFmem.cpp (this file's original name).
-#line 539 "code\MDFmem.cpp"
+// (1.000: line 576.  Each #line counts the conditional lines after it: 573 + 3 = 576, 538 + 1 = 539.)
+#if STARSIEGE_VERSION == 1000
+#line 573 "code\MDFmem.cpp"
+#else
+#line 538 "code\MDFmem.cpp"
+#endif
       AssertISV(dllInstance, "Failed to load memory library.");
    }
    

@@ -527,7 +527,9 @@ void JoinDelegate::refreshPhoneList()
 //@WRITTEN 0x00538c20 SimGui::JoinDelegate::pollMasterServers
 void JoinDelegate::pollMasterServers()
 {
+#if STARSIEGE_VERSION != 1000   // 1.000 keeps the timed-out list across polls
    Net::timedoutList.clear();
+#endif
    ESCSDelegate *cDel = static_cast<ESCSDelegate *>( manager->findObject( "cDel" ) );
    int i;
    if( m_browseMode == AddressInternet )
@@ -763,19 +765,25 @@ void JoinDelegate::deleteSelectedEntry()
 //@WRITTEN 0x0053937c SimGui::JoinDelegate::updateGameInfoFromSelection
 void JoinDelegate::updateGameInfoFromSelection()
 {
+#if STARSIEGE_VERSION != 1000
    char text[ 100 ];
    char digits[ 52 ];
+#endif
    GuiServerList *serverList = dynamic_cast<GuiServerList *>( m_canvas->getContentControl()->findControlWithTag( IDJNM_FLT_SERVER_LIST ) );
    if( serverList )
    {
       m_selected = *serverList->records[ serverList->m_selected ];
       Console->setVariable( "GameInfo::HostName", m_selected.name );
+#if STARSIEGE_VERSION == 1000   // 1.000 shows the version string as the server sent it
+      Console->setVariable( "GameInfo::Version", m_selected.hostName );
+#else
       strcpy( text, m_selected.hostName );
       sprintf( digits, "%02d", ( m_selected.serverFlags >> 24 ) & 0xff );
       text[ 7 ] = digits[ 0 ];
       text[ 8 ] = digits[ 1 ];
       text[ 10 ] = 0;
       Console->setVariable( "GameInfo::Version", text );
+#endif
       if( m_selected.hasInfo && m_selected.responded )
       {
          Console->setIntVariable( "GameInfo::SpawnLimit", m_selected.spawnLimit );

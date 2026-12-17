@@ -52,7 +52,11 @@ GrTextureFilterMode_t sg_nonblinearFilterMode = GR_TEXTUREFILTER_POINT_SAMPLED;
 
 // Initialised to -1, reset to -1 by Surface::_setPalette and read nowhere else.  Its name is not
 // recovered.
+#if STARSIEGE_VERSION == 1000
+DWORD curPaletteIndex = DWORD(-1);   // 1.000: the texture cache's current palette (glidetx.h)
+#else
 DWORD lastTexPaletteIndex = DWORD(-1);
+#endif
 
 const GFXBitmap *newTexture = NULL;
 
@@ -174,7 +178,11 @@ Bool Surface::_setPalette(GFXPalette *lpPalette, Int32, Int32, bool)
       return(true);
 
    pPalette = lpPalette;
+#if STARSIEGE_VERSION == 1000
+   curPaletteIndex = DWORD(-1);
+#else
    lastTexPaletteIndex = DWORD(-1);
+#endif
 
    setHazeColor(lpPalette->hazeColor);
 
@@ -857,6 +865,17 @@ void EmitPolyTwoPass(GFXSurface* surf)
    grTexClampMode(0, GR_TEXTURECLAMP_CLAMP, GR_TEXTURECLAMP_CLAMP);
    grFogColorValue(0xFFFFFFFF);
 
+#if STARSIEGE_VERSION == 1000
+   // 1.000: the older cache looks textures up by (key, seq) and makes them current with activate()
+   Bool ok = tCache->setCurrentTexture(0, (DWORD) ent->lMap, 0);
+   int valid = ent->flags & LightMapValid;
+   if(!ok || !valid)
+   {
+      tCache->downloadLightMap(ent->lMap, ent->lmapSize.x, ent->lmapSize.y);
+      ent->flags |= LightMapValid;
+   }
+   tCache->activate(surf, true);
+#else
    int valid = ent->flags & LightMapValid;
 
    if(!valid || !tCache->tmu[0].setCurrentTexture(ent->lMapInfo, 0xFFFFFFFF, NULL))
@@ -864,6 +883,7 @@ void EmitPolyTwoPass(GFXSurface* surf)
       tCache->tmu[0].downloadLightMap(ent->lMapInfo, ent->lMap, ent->lmapSize.x, ent->lmapSize.y);
       ent->flags |= LightMapValid;
    }
+#endif
 
    for(i = 0; i < vertexCount; i++)
    {
@@ -883,6 +903,31 @@ void EmitPolyTwoPass(GFXSurface* surf)
    {
       grTexClampMode(0, GR_TEXTURECLAMP_WRAP, GR_TEXTURECLAMP_WRAP);
    }
+#if STARSIEGE_VERSION == 1000
+   if (ent->bmp)
+   {
+      ok = tCache->setCurrentTexture(0, ent->key, ent->bmp->getSequenceNumber());
+      if (!ok)
+         tCache->downloadBitmap(ent->bmp);
+   }
+   else
+   {
+      // Callback textures treated slightly differently...
+      if (!tCache->setCurrentTexture(0, ent->key, 0))
+      {
+         GFXBitmap bmp;
+         bmp.clearSequenceNumber();
+         bmp.height = bmp.stride = bmp.width = ent->size;
+         bmp.pBits = tCache->downloadBuffer;
+         bmp.pMipBits[0] = bmp.pBits;
+         bmp.detailLevels = 1;
+         bmp.bitDepth = 8;
+         ent->cb(ent->handle, &bmp, 0);
+         tCache->downloadBitmap(&bmp);
+      }
+   }
+   tCache->activate(surf, false);
+#else
    GFXPalette *pal = surf->getPalette();
 
    if (ent->bmp != NULL)
@@ -909,6 +954,7 @@ void EmitPolyTwoPass(GFXSurface* surf)
          tCache->tmu[0].downloadBitmap(&bmp, pal, ent->tMapInfo);
       }
    }
+#endif
 
    // here's where we should scale this stuff.
    // oh well.
@@ -992,6 +1038,19 @@ void EmitPolyTwoPass(GFXSurface* surf)
 //@WRITTEN 0x0063844c EmitPoly
 void EmitPoly(GFXSurface* surf)
 {
+#if STARSIEGE_VERSION == 1000
+   GFXBitmap *tx = (GFXBitmap *) newTexture;
+   if(tx)
+   {
+      if(!tCache->setCurrentTexture(0, (DWORD) newTexture, tx->getSequenceNumber()))
+      {
+         if(curAlphaSource == GFX_ALPHA_TEXTURE /* || curAlphaSource == GFX_ALPHA_TEXVERTEX*/)
+            tCache->downloadTranslucentBitmap((GFXBitmap *) newTexture, surf->getPalette());
+         else
+            tCache->downloadBitmap((GFXBitmap *) newTexture);
+      }
+      tCache->activate(surf, false);
+#else
    GFXPalette *pal = surf->getPalette();
    GFXBitmap *tx = (GFXBitmap *) newTexture;
    if(newTexture)
@@ -1004,6 +1063,7 @@ void EmitPoly(GFXSurface* surf)
          else
             tCache->tmu[0].downloadBitmap(tx, pal, tx->getGlideCacheInfo());
       }
+#endif
       newTexture = NULL;
    }
 
@@ -1069,6 +1129,40 @@ void EmitPoly2pDualTMU(GFXSurface *surf)
    if(!ent->clamp)
       grTexClampMode(0, GR_TEXTURECLAMP_WRAP, GR_TEXTURECLAMP_WRAP);
 
+#if STARSIEGE_VERSION == 1000
+   Bool ok = tCache->setCurrentTexture(1, (DWORD) ent->lMap, 0);
+   int valid = ent->flags & LightMapValid;
+   if(!ok || !valid)
+   {
+      tCache->downloadLightMap(ent->lMap, ent->lmapSize.x, ent->lmapSize.y);
+      ent->flags |= LightMapValid;
+   }
+   tCache->activate(surf, true);
+
+   if (ent->bmp)
+   {
+      ok = tCache->setCurrentTexture(0, ent->key, ent->bmp->getSequenceNumber());
+      if (!ok)
+         tCache->downloadBitmap(ent->bmp);
+   }
+   else
+   {
+      // Callback textures treated slightly differently...
+      if (!tCache->setCurrentTexture(0, ent->key, 0))
+      {
+         GFXBitmap bmp;
+         bmp.clearSequenceNumber();
+         bmp.height = bmp.stride = bmp.width = ent->size;
+         bmp.pBits = tCache->downloadBuffer;
+         bmp.pMipBits[0] = bmp.pBits;
+         bmp.detailLevels = 1;
+         bmp.bitDepth = 8;
+         ent->cb(ent->handle, &bmp, 0);
+         tCache->downloadBitmap(&bmp);
+      }
+   }
+   tCache->activate(surf, false);
+#else
    int valid = ent->flags & LightMapValid;
    if(!valid || !tCache->tmu[1].setCurrentTexture(ent->lMapInfo, 0xFFFFFFFF, NULL))
    {
@@ -1100,6 +1194,7 @@ void EmitPoly2pDualTMU(GFXSurface *surf)
          tCache->tmu[0].downloadBitmap(&bmp, pal, ent->tMapInfo);
       }
    }
+#endif
    grDrawPolygonVertexList(vertexCount, verts);
    
    if(!ent->clamp)
@@ -1462,7 +1557,9 @@ RegisterTexture(GFXSurface*      /*io_pSfc*/,
    ent->size   = 0;
    ent->bmp    = (GFXBitmap *) tex;
    ent->lMap   = map;
+#if STARSIEGE_VERSION != 1000
    ent->lMapInfo.driverSeqCount = 0xFFFFFFFF;
+#endif
    
    ent->flags  = 0;
 
@@ -1522,8 +1619,10 @@ RegisterTextureCB(GFXSurface*      /*io_pSfc*/,
    ent->size   = csizeX;
    ent->lMap   = map;
    ent->flags  = 0;
+#if STARSIEGE_VERSION != 1000
    ent->lMapInfo.driverSeqCount = 0xFFFFFFFF;
    ent->tMapInfo.driverSeqCount = 0xFFFFFFFF;
+#endif
 
    ent->coordScale.set(256.0, 256.0);
    ent->coordTrans.set(0, 0);
@@ -1743,17 +1842,27 @@ void bitmapDraw(GFXSurface*      io_pSfc,
    textureOffset.set(offset, offset);
    textureScale.set(scale,scale);
 
+#if STARSIEGE_VERSION == 1000
+   if(!tCache->setCurrentTexture(0, (DWORD) in_pBM, in_pBM->getSequenceNumber()))
+#else
    GFXPalette *palette = io_pSfc->getPalette();
    GFXBitmap *pbmp = (GFXBitmap *) in_pBM;
 
    if(!tCache->tmu[0].setCurrentTexture(pbmp->getGlideCacheInfo(), pbmp->paletteIndex, palette))
+#endif
    {
       allowSubSampling = false;
       if(wpow == in_pBM->getWidth() && hpow == in_pBM->getHeight()) {
          if ((in_pBM->attribute & BMA_TRANSLUCENT) == 0)
+#if STARSIEGE_VERSION == 1000
+            tCache->downloadBitmap((GFXBitmap *) in_pBM);
+         else
+            tCache->downloadTranslucentBitmap((GFXBitmap *) in_pBM, io_pSfc->getPalette());
+#else
             tCache->tmu[0].downloadBitmap(pbmp, palette, pbmp->getGlideCacheInfo());
          else
             tCache->tmu[0].downloadTranslucentBitmap(pbmp, palette, pbmp->getGlideCacheInfo());
+#endif
       } else {
          GFXBitmap bmp;
          bmp.height = hpow;
@@ -1775,12 +1884,21 @@ void bitmapDraw(GFXSurface*      io_pSfc,
          }
 
          if ((in_pBM->attribute & BMA_TRANSLUCENT) == 0)
+#if STARSIEGE_VERSION == 1000
+            tCache->downloadBitmap(&bmp);
+         else
+            tCache->downloadTranslucentBitmap(&bmp, io_pSfc->getPalette());
+#else
             tCache->tmu[0].downloadBitmap(&bmp, palette, pbmp->getGlideCacheInfo());
          else
             tCache->tmu[0].downloadTranslucentBitmap(&bmp, io_pSfc->getPalette(), pbmp->getGlideCacheInfo());
+#endif
       }
       allowSubSampling = true;
    }
+#if STARSIEGE_VERSION == 1000
+   tCache->activate(io_pSfc, false);
+#endif
    curFillMode = GFX_FILL_TEXTURE;
    grColorCombine(GR_COMBINE_FUNCTION_SCALE_OTHER, GR_COMBINE_FACTOR_ONE,
       GR_COMBINE_LOCAL_NONE, GR_COMBINE_OTHER_TEXTURE, FXFALSE);
@@ -2022,7 +2140,11 @@ FlushTexture(GFXSurface*      io_pSurface,
              const GFXBitmap* in_pTexture,
              const bool       in_reload)
 {
+#if STARSIEGE_VERSION == 1000
+   tCache->flushTexture((GFXBitmap *) in_pTexture, io_pSurface->getPalette(), in_reload);
+#else
    tCache->tmu[0].flushTexture((GFXBitmap *) in_pTexture, io_pSurface->getPalette(), in_reload);
+#endif
 }
 
 //@WRITTEN 0x0063a0e0 SetZMode

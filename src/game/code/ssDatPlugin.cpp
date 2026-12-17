@@ -560,7 +560,11 @@ const char *DatPlugin::consoleCallback( CMDConsole *con, int id, int argc, const
          }
          {
             Int32 planetId = atoi( argv[ 1 ] );
+#if STARSIEGE_VERSION == 1000   // 1.000 starts the pointer at 0 (it stays in memory)
+            SaveGame::Inventory *planet = 0;
+#else
             SaveGame::Inventory *planet;
+#endif
             if( planetId == -1 )
                planet = &gCampaignRoster.stashVehicleQuota;
             else
@@ -2738,6 +2742,10 @@ const char *DatPlugin::consoleCallback( CMDConsole *con, int id, int argc, const
          VectorPtr<VehicleDefinition *> *defs = &gSsVehicleDefinitions;
          for( int j = 0; j < defs->size(); j++ )
          {
+#if STARSIEGE_VERSION == 1000   // 1.000 skips flyers, non-pilotable and restricted definitions
+            if( (*defs)[ j ]->family == 2 || !(*defs)[ j ]->pilotable0D || (*defs)[ j ]->restricted )
+               continue;
+#endif
             switch( mode )
             {
                case VehicleAllowAll:

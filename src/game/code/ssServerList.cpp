@@ -31,11 +31,16 @@ static bool  gServerSortInc = true;
 //@WRITTEN 0x004e6af0 compareServerListEntries
 static int __cdecl compareServerListEntries( const void *pa, const void *pb )
 {
+#if STARSIEGE_VERSION != 1000
    bool less = true;
+#endif
    ESCSDelegate::GameInfo *a = *(ESCSDelegate::GameInfo **) pa;
    ESCSDelegate::GameInfo *b = *(ESCSDelegate::GameInfo **) pb;
    bool done = false;
    bool tie = false;
+#if STARSIEGE_VERSION == 1000   // declared after tie in 1.000 (its register)
+   bool less = true;
+#endif
    int r;
 
    if( gServerSortColumn > 3 && gServerSortColumn < 8 )
@@ -121,11 +126,15 @@ static int __cdecl compareServerListEntries( const void *pa, const void *pb )
          case ServerColVersion:
             r = stricmp( a->hostName, b->hostName );
             if( r == 0 )
+#if STARSIEGE_VERSION == 1000   // 1.000 has no version-number tie-break
+               tie = true;
+#else
             {
                less = a->getVersionNumber() < b->getVersionNumber();
                if( a->getVersionNumber() == b->getVersionNumber() )
                   tie = true;
             }
+#endif
             else
                less = r < 0;
             break;
@@ -482,7 +491,9 @@ void GuiServerList::drawEntry( GFXSurface *sfc, Int32 column, Point2I offset, In
    const char *text = 0;
    Int32 xoff = 0;
    char buf[ 128 ];
+#if STARSIEGE_VERSION != 1000
    char num[ 100 ];                                       // case 2's "%02d"
+#endif
 
    switch( m_columns[ column ].index )
    {
@@ -546,6 +557,9 @@ void GuiServerList::drawEntry( GFXSurface *sfc, Int32 column, Point2I offset, In
          break;
       case ServerColVersion:
          if( rec->responded )
+#if STARSIEGE_VERSION == 1000   // 1.000 shows the version string as the server sent it
+            text = rec->hostName;
+#else
          {
             strcpy( buf, rec->hostName );
             Int32 ver = ( rec->serverFlags >> 24 ) & 0xff;
@@ -555,6 +569,7 @@ void GuiServerList::drawEntry( GFXSurface *sfc, Int32 column, Point2I offset, In
             buf[ 10 ] = 0;
             text = buf;
          }
+#endif
          break;
       case ServerColAddress:
          text = rec->address;

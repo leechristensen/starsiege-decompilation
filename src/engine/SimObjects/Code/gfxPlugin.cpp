@@ -64,7 +64,9 @@ void GFXPlugin::init()
 	console->addCommand(ScreenShot,         "screenShot",          this);
 	console->addCommand(SetScreenShotSeq,   "setScreenShotSeq",    this);
 	console->addCommand(FlushTextureCache,  "flushTextureCache",   this);
+#if STARSIEGE_VERSION != 1000
 	console->addCommand(ResetUpdateRegion,  "resetUpdateRegion",   this);
+#endif
 	console->addCommand(SetGamma,           "setGamma",            this);
 	console->addCommand(SetFullscreenDevice,"setFullscreenDevice", this);
 	console->addCommand(SetWindowedDevice,  "setWindowedDevice",   this);
@@ -80,27 +82,57 @@ void GFXPlugin::init()
    // Controls for OpenGL Driver
    extern bool g_prefOGLAlwaysRGBA;
    extern bool g_prefOGLUse32BitTex;
+#if STARSIEGE_VERSION == 1000
+   // 1.000's list has NoPalettedTextures, DontBuildMipMaps (g_dummy), NoMipmapping and FogStart/FogEnd
+   // (gOGLSfc's g_start/g_end), and no NoAddFade, LMB or AFK.  g_prefOGLNoPalettedTex is a guessed name:
+   // neither Tribes nor 1.003 has the global (1.000 defines it in gOGLTx beside g_prefOGLNoMipmapping).
+   extern bool g_prefOGLNoPalettedTex;
+   extern bool g_prefOGLNoMipmapping;
+#endif
    extern bool g_prefOGLNoPackedTex;
+#if STARSIEGE_VERSION == 1000
+   extern float g_start;
+   extern float g_end;
+#else
    extern bool g_prefOGLNoAddFade;
+#endif
 
    extern UInt32 g_texDownloadThisFrame;
    extern UInt32 g_lmDownloadThisFrame;
+#if STARSIEGE_VERSION != 1000
    extern UInt32 g_lmDownloadBytes;
+#endif
    extern UInt32 g_oglEntriesTouched;
    extern float  g_handleSearchLen;
+#if STARSIEGE_VERSION != 1000
    extern float  g_oglAverageFrameKey;
+#endif
 
 	console->addVariable(0, "$pref::OpenGL::AlwaysRGBA",         CMDConsole::Bool, &g_prefOGLAlwaysRGBA);
 	console->addVariable(0, "$pref::OpenGL::Use32BitTex",        CMDConsole::Bool, &g_prefOGLUse32BitTex);
+#if STARSIEGE_VERSION == 1000
+	console->addVariable(0, "$pref::OpenGL::NoPalettedTextures", CMDConsole::Bool, &g_prefOGLNoPalettedTex);
+	console->addVariable(0, "$pref::OpenGL::DontBuildMipMaps",   CMDConsole::Bool, &g_dummy);
+	console->addVariable(0, "$pref::OpenGL::NoMipmapping",       CMDConsole::Bool, &g_prefOGLNoMipmapping);
+#endif
    console->addVariable(0, "$pref::OpenGL::NoPackedTextures",   CMDConsole::Bool, &g_prefOGLNoPackedTex);
+#if STARSIEGE_VERSION == 1000
+	console->addVariable(0, "$OpenGL::FogStart", CMDConsole::Float, &g_start);
+	console->addVariable(0, "$OpenGL::FogEnd",   CMDConsole::Float, &g_end);
+#else
    console->addVariable(0, "$pref::OpenGL::NoAddFade",          CMDConsole::Bool, &g_prefOGLNoAddFade);
+#endif
 
 	console->addVariable(0, "$OpenGL::TexDL", CMDConsole::Int,   &g_texDownloadThisFrame);
 	console->addVariable(0, "$OpenGL::LMDL",  CMDConsole::Int,   &g_lmDownloadThisFrame);
+#if STARSIEGE_VERSION != 1000
 	console->addVariable(0, "$OpenGL::LMB",   CMDConsole::Int,   &g_lmDownloadBytes);
+#endif
 	console->addVariable(0, "$OpenGL::ET",    CMDConsole::Int,   &g_oglEntriesTouched);
 	console->addVariable(0, "$OpenGL::HSL",   CMDConsole::Float, &g_handleSearchLen);
+#if STARSIEGE_VERSION != 1000
 	console->addVariable(0, "$OpenGL::AFK",   CMDConsole::Float, &g_oglAverageFrameKey);
+#endif
 }
 
 const char *GFXPlugin::consoleCallback(CMDConsole*,int id,int argc,const char *argv[])
@@ -312,6 +344,7 @@ const char *GFXPlugin::consoleCallback(CMDConsole*,int id,int argc,const char *a
 				}
    		console->printf("flushTextureCache: simCanvasName");
          break;
+#if STARSIEGE_VERSION != 1000
       case ResetUpdateRegion:
          if(argc > 1)
          {
@@ -330,6 +363,7 @@ const char *GFXPlugin::consoleCallback(CMDConsole*,int id,int argc,const char *a
 			else 
    		console->printf("resetUpdateRegion: simCanvasName");
          break;
+#endif
          
       case ListDevices:
          GFXDeviceDescriptor *deviceList;

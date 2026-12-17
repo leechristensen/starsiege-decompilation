@@ -19,13 +19,16 @@ public:
    Int32         orientation;   // 1 = children stacked along y, else along x
    Vector<Int32> childStart;    // each child's leading edge
    Vector<Int32> childEnd;      // and its trailing edge
-   Int32         m_enumerateList;         // streamed and inspected only
+   Int32         m_enumerateList;         // streamed and inspected; in 1.000 also the scroll step
 
    DECLARE_PERSISTENT(GuiActiveList);
    GuiActiveList();
    Persistent::Base::Error read(StreamIO &sio, int version, int user);
    Persistent::Base::Error write(StreamIO &sio, int version, int user);
    void inspectRead(Inspect *insp);
+#if STARSIEGE_VERSION == 1000
+   Int32 scroll_Line_V() { return m_enumerateList; }    // a scroll view steps by the m_enumerateList field
+#endif
    void inspectWrite(Inspect *insp);
    SimObject *addObject(SimObject *obj);
    void onKeyDown(const Event &event);

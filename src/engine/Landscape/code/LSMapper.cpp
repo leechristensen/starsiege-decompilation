@@ -1393,6 +1393,7 @@ Point2I& LSMapper::worldToGrid( Point2F& pt )
 }   
 
 //----------------------------------------------------------------------------
+#if STARSIEGE_VERSION != 1000   // 1.000 has none of the methods below (no name or console string of them in its exe)
 //@WRITTEN 0x0060185c LSMapper::flushTextures
 void LSMapper::flushTextures()
 {
@@ -1594,3 +1595,4 @@ void LSMapper::parseCommands()
       pLS->parseScript(commandList[i].execString, false);
 }
 
+#endif
