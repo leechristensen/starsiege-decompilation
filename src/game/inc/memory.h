@@ -55,14 +55,29 @@ class Memory
    };
    MemoryHeader *headerBase;
    MemoryHeader *buckets[BucketCount]; // max of 8-meg bucket
+#if STARSIEGE_VERSION == 1000   // 1.000 keeps one growing chunk and the list's ends
+   MemoryHeader *firstHeader;
+   MemoryHeader *lastHeader;
+#endif
 
    MemoryHeader *headerFreeList;
+#if STARSIEGE_VERSION == 1000
+   char          *chunkBase;
+   char          *chunkCursor;
+   int            chunkLines;
+#endif
 
    int            numCommittedHeaders;
    int            numUsedHeaders;
 	CRITICAL_SECTION lock;
+#if STARSIEGE_VERSION != 1000
    static bool initialized;
+#endif
 public:
+#if STARSIEGE_VERSION == 1000
+   Memory();
+   ~Memory();
+#endif
    void           bucketize(MemoryHeader *);
    void           removeFromBucket(MemoryHeader *);
    MemoryHeader*  newHeader();
@@ -71,12 +86,16 @@ public:
 	void*				alloc(int size, bool array);
 	void* 			realloc(void* mem,int size);
 	void				free(void *mem, bool array);
+#if STARSIEGE_VERSION != 1000
    void           allocChunk(DWORD size);
+#endif
 
    bool           isValidPtr(void *ptr)
    {
+#if STARSIEGE_VERSION != 1000
       if (!initialized)
          return false;
+#endif
       MemoryHeader *h = ((CacheLine *) (DWORD(ptr) - 4))->header;
       return h >= headerBase && h < headerBase + numUsedHeaders && (h->flags & Allocated);
    }

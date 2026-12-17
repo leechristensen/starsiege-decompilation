@@ -253,7 +253,11 @@ void HudDlgPrefPopUp::populateKeyMapList()
       } while (FindNextFileA(handle, &found));
    }
    const char *name = Console->getVariable("$client::InputConfig");
+#if STARSIEGE_VERSION == 1000
+   Int32 selected = list->findEntry((name && *name) ? name : "Keyboard_Mouse.cs");
+#else
    Int32 selected = list->findEntry((name && *name) ? name : SimTagDictionary::getString(HudPrefsDefaultKeymap));
+#endif
    if (selected < 0) selected = 0;
    list->setSelectedIndex(selected);
    combo->updateTextFromListSelection();

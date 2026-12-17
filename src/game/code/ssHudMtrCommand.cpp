@@ -61,7 +61,11 @@ HudMtrCommand::HudMtrCommand()
    m_resourceSets[0].firstBitmapTag = IDBMP_WP_CIRCLE_FILLED;
    profiles[0].padding.set(3, 3);
    profiles[0].minimumWidth = 120;
+#if STARSIEGE_VERSION == 1000
+   profiles[0].maximumWidth = 160;
+#else
    profiles[0].maximumWidth = 320;
+#endif
    profiles[0].unclassified = 2;
    profiles[0].iconYOffset = 3;
    m_resourceSets[1].extent.set(160, 60);
@@ -69,7 +73,11 @@ HudMtrCommand::HudMtrCommand()
    m_resourceSets[1].firstBitmapTag = IDBMP_WP_CIRCLE_FILLED;
    profiles[1].padding.set(5, 4);
    profiles[1].minimumWidth = 160;
+#if STARSIEGE_VERSION == 1000
+   profiles[1].maximumWidth = 280;
+#else
    profiles[1].maximumWidth = 560;
+#endif
    profiles[1].unclassified = 3;
    profiles[1].iconYOffset = 5;
    gSSOrderMenuGeneral = 1;

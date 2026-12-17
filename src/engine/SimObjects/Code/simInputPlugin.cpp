@@ -56,6 +56,7 @@ struct PairDef
 
 static BYTE getPairType( PairDef *table, const char *str );
 
+#if STARSIEGE_VERSION != 1000      // 1.000 has no defineKey, so no key-name table
 // defineKey's key-name table, {name, DIK code}.  The original lookup (getPairType)
 // returns the terminator's type, 0xff, for a name it does not hold.  The entries were
 // EXTRACTED from the image by tools/extract_name_table.py, not transcribed from a scancode chart.
@@ -183,6 +184,7 @@ static PairDef KeyNames[] =
    { "KEY_APPS", 0xdd },
    { 0, 0xff }  // terminator; 0xff is the original not-found sentinel
 };
+#endif
 
 
 //------------------------------------------------------------------------------
@@ -190,6 +192,7 @@ static PairDef KeyNames[] =
 // argument is one literal character, or a hex code read by sscanf("%x") when it is longer;
 // an empty string is 0.  Its two original callers are a key-table
 // case of consoleCallback that this tree does not have yet.
+#if STARSIEGE_VERSION != 1000
 //@WRITTEN 0x005aac4c getKeyCode
 static BYTE getKeyCode(const char *str)
 {
@@ -203,6 +206,7 @@ static BYTE getKeyCode(const char *str)
    }
    return (str[0]);
 }
+#endif
 
 
 //------------------------------------------------------------------------------
@@ -227,7 +231,9 @@ void SimInputPlugin::init()
    console->addCommand(Bind,                  "bind", this );
    console->addCommand(SaveActionMap,          "saveActionMap", this );
    console->addCommand(Unbind,                 "unbind", this );
+#if STARSIEGE_VERSION != 1000
    console->addCommand(DefineKey,              "defineKey", this );
+#endif
 }
 
 
@@ -807,6 +813,7 @@ const char *SimInputPlugin::consoleCallback(CMDConsole *, int id,int argc,const 
          return "False";
       }
 
+#if STARSIEGE_VERSION != 1000
       //--------------------------------------
       case DefineKey:
       {
@@ -832,6 +839,7 @@ const char *SimInputPlugin::consoleCallback(CMDConsole *, int id,int argc,const 
          }
          return "False";
       }
+#endif
 
    }
    return (0);
@@ -900,7 +908,11 @@ static PairDef ModifierTypes[] =
 static BYTE getPairType( PairDef *table, const char *str )
 {
    for(;table->name; table++)
+#if STARSIEGE_VERSION == 1000
+      if (strnicmp( str, table->name, strlen(table->name) ) == 0)
+#else
       if (stricmp( str, table->name ) == 0)
+#endif
          break;
    return (table->type);
 }
@@ -910,6 +922,7 @@ static BYTE getPairType( PairDef *table, const char *str )
 // Copies the argument into a 128-byte static buffer,
 // and cuts the trailing decimal digits
 // off, so "joystick1" looks up as "joystick".  Returns the buffer.
+#if STARSIEGE_VERSION != 1000
 //@WRITTEN 0x005acae0 getTypeName
 static char* getTypeName( const char *str )
 {
@@ -923,6 +936,7 @@ static char* getTypeName( const char *str )
    *end = 0;
    return (buffer);
 }
+#endif
 
 
 //------------------------------------------------------------------------------
@@ -1015,7 +1029,11 @@ bool SimInputPlugin::parseSimInputEvent(int argc, const char *argv[], SimInputEv
    if (!argc) return (false);
 
    // get device type/inst
+#if STARSIEGE_VERSION == 1000
+   event->deviceType = getPairType(DeviceTypes, *argv);
+#else
    event->deviceType = getPairType(DeviceTypes, getTypeName(*argv));
+#endif
    event->deviceInst = getInst(*argv);
    argc--; argv++;
    if (!argc || event->deviceType == 0) return (false);
@@ -1073,7 +1091,11 @@ bool SimInputPlugin::parseSimInputEvent(int argc, const char *argv[], SimInputEv
          }
          else if (strlen(*argv) >= 4 && strnicmp("pov", *argv+1, 3) == 0)
          {  // was POV button
+#if STARSIEGE_VERSION == 1000
+            event->objType = getPairType(ObjTypes, *argv);
+#else
             event->objType = getPairType(ObjTypes, getTypeName(*argv));
+#endif
             event->objInst = getInst(*argv);
          }
          else 
@@ -1099,7 +1121,11 @@ bool SimInputPlugin::parseSimInputEvent(int argc, const char *argv[], SimInputEv
          {
             // must have been an object and not an action
             event->action  = SI_MOVE;
+#if STARSIEGE_VERSION == 1000
+            event->objType = getPairType(ObjTypes, *argv);
+#else
             event->objType = getPairType(ObjTypes, getTypeName(*argv));
+#endif
             event->objInst = getInst(*argv);
             if (!event->objType)
                return (false);

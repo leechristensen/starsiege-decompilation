@@ -748,7 +748,11 @@ void GuiVehCustController::refreshVehicleConfigDisplay()
                text->setText( name );
 
             SSComponent *component = findRegistryEntryByKey( slot->code );
+#if STARSIEGE_VERSION == 1000
+            const char *componentName = "none";
+#else
             const char *componentName = SimTagDictionary::getString( manager, IDSTR_ADN_NONE );
+#endif
             if( component )
                componentName = SimTagDictionary::getString( manager, component->secondLabelTag );
             setGuiButtonSecondaryText( text, componentName );
@@ -782,7 +786,11 @@ void GuiVehCustController::refreshVehicleConfigDisplay()
             rowPosition.y += m_vehicleRowSpacingAdjustment + GUI_VEHICLE_ROW_SPACING_BASE;
          if( m_selectedSlotVehicle && active )
          {
+#if STARSIEGE_VERSION == 1000
+            const char *name = "none";
+#else
             const char *name = SimTagDictionary::getString( manager, IDSTR_ADN_NONE );
+#endif
             Weapon *weapon = weapons->mountedItem( tag - IDVCZ_VEH_BTN_MOUNT_1 );
             if( weapon )
             {

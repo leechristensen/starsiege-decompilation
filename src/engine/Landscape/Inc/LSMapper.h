@@ -128,17 +128,22 @@ public:
 
 private:
 
+#if STARSIEGE_VERSION != 1000   // 1.000: no type, texture or command lists (LSMapper is 0x49c bytes; SimTed::newLandscaper allocates 0x49c)
    Vector<TerrainType>              terrainTypeList;
    Vector<TerrainTexture>           textureList;
+#endif
 
    struct ScriptCommand
    {
       char  execString[256];
    };
+#if STARSIEGE_VERSION != 1000
    Vector<ScriptCommand>            commandList; 
+#endif
   
 public:
 
+#if STARSIEGE_VERSION != 1000   // 1.000 has none of these (no name or console string of them in its exe)
    // new methods
    void  flushTextures();
 #if STARSIEGE_VERSION >= 1004
@@ -156,6 +161,7 @@ public:
    void  flushCommands(){commandList.clear();}
    bool  addCommand(const char * str);
    void  parseCommands();
+#endif
    SimTerrain  *terrain();
       
 private:

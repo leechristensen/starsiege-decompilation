@@ -649,7 +649,11 @@ void SimGuiConsolePlugin::handleInput()
                }
             default :
                // If it's a printable character ...
+#if STARSIEGE_VERSION == 1000
+               if (pEvent->ascii && isprint(pEvent->ascii))
+#else
                if (pEvent->ascii && rsFont->isValidChar(pEvent->ascii))
+#endif
                {
                   // If they have a block of text highlighted, there's
                   // no way adding one character will make the buffer larger

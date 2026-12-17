@@ -798,6 +798,7 @@ bool StaticShape::runScanScript( const ScanEvent *event )
 // suppresses the scaling altogether.
 bool StaticShape::handleDamageEvent( SimDamageEvent *ev )
 {
+#if STARSIEGE_VERSION != 1000   // 1.000 has no team-damage scaling here
    // Self-inflicted damage is never scaled.
    if( ev->origin != id )
    {
@@ -812,6 +813,7 @@ bool StaticShape::handleDamageEvent( SimDamageEvent *ev )
          ev->damageValue *= 0.01f;
       }
    }
+#endif
 
    // Saved before the engine handler runs and compared after it: the dirty bit below is about
    // whether the handler moved the damage, not about this event's magnitude.

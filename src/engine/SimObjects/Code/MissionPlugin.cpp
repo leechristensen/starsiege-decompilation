@@ -26,6 +26,9 @@ void MissionPlugin::init()
    console->printf("MissionPlugin");
 
    // console commands
+#if STARSIEGE_VERSION == 1000      // 1.000 still registers the drop's "MissionEditor" (1.003 does not)
+   console->addCommand(newMissionEditor,        "MissionEditor",            this);
+#endif
    console->addCommand(MissionRegType,          "MissionRegType",           this);
    console->addCommand(MissionRegObject,        "MissionRegObject",         this);
    console->addCommand(MissionRegTerrain,       "MissionRegTerrain",        this);
@@ -148,8 +151,13 @@ const char *MissionPlugin::consoleCallback(CMDConsole*,int id,int argc,const cha
                console->evaluate( "MissionRegType( SimProjectileObject,  8);", false );
                console->evaluate( "MissionRegType( SimVehicleObjectType, 9);", false );
 
+#if STARSIEGE_VERSION == 1000
+               // execute the RegisterObjects.cs script
+               console->evaluate( "exec( \"RegisterObjects.cs\" );", false );
+#else
                // execute the winMissionEditor.cs script
                console->evaluate( "exec( \"winMissionEditor.cs\" );", false );
+#endif
             }
          }
          else
@@ -514,6 +522,17 @@ const char *MissionPlugin::consoleCallback(CMDConsole*,int id,int argc,const cha
             break;
          }
          
+#if STARSIEGE_VERSION == 1000
+         // check for missioneditor
+         if( !me )
+         {
+            console->printf( "missionSaveObjectPersist: must call MissionCreate first" );
+            break;
+         }
+         
+         // have the missioneditor do the persist        
+         return( me->objectSavePersist( argv[1], argv[2] ) ? "True" : "False" );
+#else
          // The case needs no mission editor.  It finds the object on the
          // server manager and stores it itself, between the persist dictionary's open and
          // close; the store's result is kept in a local nothing reads, and the case returns 0.
@@ -525,6 +544,7 @@ const char *MissionPlugin::consoleCallback(CMDConsole*,int id,int argc,const cha
             Persistent::Base::closeDictionary();
          }
          break;
+#endif
       }
 
       case loadObjectPersist:

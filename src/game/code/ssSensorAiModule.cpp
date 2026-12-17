@@ -200,7 +200,9 @@ CampaignState *Vehicle::loadVehicleAiAndAmbient()
       {
          pilotRecord = gCampaignRoster.findCampaignEntryByField( aiProfileId );
 
+#if STARSIEGE_VERSION != 1000
          if( pilotRecord != 0 )
+#endif
          {
             if( pilotRecord->soundVolName != 0 )
             {
@@ -215,6 +217,7 @@ CampaignState *Vehicle::loadVehicleAiAndAmbient()
             }
             // else: record found, no filename -- fall straight through to the timers.
          }
+#if STARSIEGE_VERSION != 1000
          else
          {
             // A miss clears the record and writes -1 back over the id, so a second call takes the
@@ -222,6 +225,7 @@ CampaignState *Vehicle::loadVehicleAiAndAmbient()
             pilotRecord = 0;
             aiProfileId = -1;
          }
+#endif
       }
       else
       {

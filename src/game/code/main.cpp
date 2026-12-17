@@ -125,6 +125,7 @@ static SimObject *findDatabaseObject( SimManager *manager )
 ForceLink(netCSDelegate);
 ForceLink(IRCPlugin);
 
+#if STARSIEGE_VERSION != 1000
 //@WRITTEN 0x00401218 deleteStaleDataFiles
 static void deleteStaleDataFiles()
 {
@@ -135,6 +136,7 @@ static void deleteStaleDataFiles()
    for (done = findfirst("*.dml", &ff, 0) != 0; !done; done = findnext(&ff) != 0)
       DeleteFile(ff.ff_name);
 }
+#endif
 
 
 //@WRITTEN 0x0040129c SSCdRomInfo::read
@@ -152,6 +154,7 @@ bool SSCdRomInfo::read( SimManager *manager )
       g_ssCdRom.label2 = SimTagDictionary::getString( manager, IDSTR_CD_NAME_2 );
    }
 
+#if STARSIEGE_VERSION != 1000
    if( !oemInstall )
    {
       Registry registry;
@@ -164,6 +167,7 @@ bool SSCdRomInfo::read( SimManager *manager )
             oemInstall = true;
       }
    }
+#endif
 
    while( drives )
    {
@@ -192,11 +196,13 @@ bool SSCdRomInfo::read( SimManager *manager )
       drives >>= 1;
    }
 
+#if STARSIEGE_VERSION != 1000
    if( oemInstall )
    {
       if( ( g_ssCdRom.foundMask & 2 ) || ( g_ssCdRom.foundMask & 1 ) )
          g_ssCdRom.foundMask |= 3;
    }
+#endif
 
    Console->evaluate( "exec(\"repath.cs\");", true );
    return drives != 0;
@@ -276,7 +282,9 @@ void EarthSiegeGame::init()
    registerPlugin(new ToolPlugin);
    registerPlugin(new SimTreePlugin);
    registerPlugin(new MissionPlugin);
+#if STARSIEGE_VERSION != 1000      // 1.000 has no FearMissionPlugin
    registerPlugin(new FearMissionPlugin);
+#endif
    registerPlugin(new HercPlugin);
    registerPlugin(new ShellOpenPlugin);
    registerPlugin(new LSPlugin);
@@ -322,7 +330,9 @@ ESMain::ESMain()
 {
    game = 0;
    nonfocusTimeout = 32;
+#if STARSIEGE_VERSION != 1000
    deleteStaleDataFiles();
+#endif
 }
 
 //@WRITTEN 0x00401aa4 ESMain::~ESMain
@@ -385,10 +395,15 @@ bool ESMain::startGame()
    // "recordings;temp;config;base\missions;base\recordings;base\gui".
    if( ResourceManager::sm_pManager )
    {
+#if STARSIEGE_VERSION == 1000
+      // 1.000: the two campaign directories are in the literal.
+      ResourceManager::sm_pManager->setWriteablePath( ".;temp;keymaps;vehicles;recordings;multiplayer;savedGames;training;campaign\\human;campaign\\cybrid (advanced)" );
+#else
       char path[ 1024 ] = ".;temp;keymaps;vehicles;recordings;multiplayer;savedGames;training";
       int len = strlen( path );
       buildCampaignDirList( path + len, 0x3ff - len );
       ResourceManager::sm_pManager->setWriteablePath( path );
+#endif
    }
 
    // The client world, with its sets, in the original order.  The default timer set is replaced
@@ -641,8 +656,10 @@ void registerPreferences()
                         &ssFxDetailSet.input);
    Console->addVariable(0, "$pref::autoDetail", CMDConsole::Unit,
                         &ssPrefAutoDetail);
+#if STARSIEGE_VERSION != 1000
    Console->addVariable(0, "$pref::OpenGL::visDistCap", CMDConsole::Float,
                         &SimTerrain::PrefOpenGLVisibleDistanceCap);
+#endif
    Console->addVariable(0, "$pref::backturnReversed", CMDConsole::Bool,
                         &ssPrefBackturnReversed);
    Console->addVariable(0, "$pref::canvasCursorTrapped", CMDConsole::Bool,

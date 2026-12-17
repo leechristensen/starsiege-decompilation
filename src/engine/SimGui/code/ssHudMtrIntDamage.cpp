@@ -69,7 +69,11 @@ bool HudMtrIntDamage::onAdd()
 
    SimObjectList::iterator cursor = m_textContainer->begin();
    TextWrap *title = acquirePooledTextWrap( cursor, 0 );
+#if STARSIEGE_VERSION == 1000      // 1.000: the title is a literal, not a string tag
+   title->setText( "Internals Status:" );
+#else
    title->setText( SimTagDictionary::getString( IDSTR_ADN_INT_STATUS ) );
+#endif
    title->alignment = TextWrap::CenterJustify;
    title->extent.y = title->getMinYExtent();
    m_textContainer->extent.y += HUD_INTDMG_TEXT_SPACING;

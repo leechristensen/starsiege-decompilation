@@ -1,3 +1,6 @@
+// 1.000 has none of the ME controls (no MEObjectList, MEPopup, METextList ... in its image).
+#if STARSIEGE_VERSION != 1000
+
 #include <simAction.h>
 #include <grdFile.h>
 #include "g_surfac.h"
@@ -1692,3 +1695,5 @@ void MEObjectList::expandToObject(int world, const char *object)
 }
 
 //------------------------------------------------------------------
+
+#endif // STARSIEGE_VERSION != 1000

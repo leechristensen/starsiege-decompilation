@@ -193,9 +193,11 @@ bool PlayerPacketStreamClient::writePacket(BitStream *bstream, DWORD &)
          case RecorderEasyCamera:
             easyCamera->processQuery(&query);
             break;
+#if STARSIEGE_VERSION != 1000
          case RecorderEditCamera:
             editCamera->processQuery(&query);
             break;
+#endif
          case RecorderFlyCamera:
             flyCamera->processQuery(&query);
             break;
@@ -305,8 +307,10 @@ void PlayerPacketStreamClient::onDeleteNotify(SimObject *obj)
       orbitCamera = NULL;
    else if(obj == flyCamera)
       flyCamera = NULL;
+#if STARSIEGE_VERSION != 1000
    else if(obj == editCamera)
       editCamera = NULL;
+#endif
    else if(obj == easyCamera)
       easyCamera = NULL;
    else if(obj == splineCamera)
@@ -805,10 +809,12 @@ void PlayerPacketStreamClient::bindCameras()
    if( easyCamera )
       deleteNotify( easyCamera );
 
+#if STARSIEGE_VERSION != 1000
    found = manager->findObject( "editCamera" );
    editCamera = dynamic_cast< SimCameraEdit * >( found );
    if( editCamera )
       deleteNotify( editCamera );
+#endif
 
    found = manager->findObject( "flyCamera" );
    flyCamera = dynamic_cast< SimCameraFly * >( found );
@@ -836,7 +842,9 @@ SimObject *PlayerPacketStreamClient::getCameraTargetForMode()
       case RecorderOrbitCamera:  return orbitCamera;
       case RecorderFlyCamera:  return flyCamera;
       case RecorderEasyCamera:  return easyCamera;
+#if STARSIEGE_VERSION != 1000
       case RecorderEditCamera: return editCamera;
+#endif
       case RecorderSplineCamera:  return splineCamera;
       case RecorderControlObject:  return controlObject;
    }
@@ -855,7 +863,9 @@ Int32 PlayerPacketStreamClient::classifyRecordingConnection( SimObject *obj )
    if( obj == controlObject )  return RecorderControlObject;
    if( obj == orbitCamera )       return RecorderOrbitCamera;
    if( obj == easyCamera )        return RecorderEasyCamera;
+#if STARSIEGE_VERSION != 1000
    if( obj == editCamera )        return RecorderEditCamera;
+#endif
    if( obj == splineCamera )      return RecorderSplineCamera;
    if( obj == flyCamera )         return RecorderFlyCamera;
    return RecorderNone;

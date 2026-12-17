@@ -187,12 +187,16 @@ class SimTed : public SimObject, public SimRenderImage
       // index's to the entry in the table
       int mouseLButtonAction;
       int mouseRButtonAction;
+#if STARSIEGE_VERSION != 1000   // 1.000: no member (SimTed::mouseAction keeps the index in a local); later members sit 4 bytes lower
       int mouseProcessAction;
+#endif
       
       bool feather;
       bool snap;
       bool grabMode;
+#if STARSIEGE_VERSION != 1000   // 1.000: no drawNeighbors (the neighbours are always drawn)
       bool drawNeighbors;
+#endif
       Point2I grabPoint;
       float grabDist;
       float grabHeight;
@@ -293,7 +297,9 @@ class SimTed : public SimObject, public SimRenderImage
       void adjustControlPointAction( SimTed::BrushAction action, Selection & sel, Selection & undo );
       void setControlHeightAction( SimTed::BrushAction action, Selection & sel, Selection & undo );
       void clearPinAction( SimTed::BrushAction action, Selection & sel, Selection & undo );
+#if STARSIEGE_VERSION != 1000   // 1.000: no adjustHeight action
       void adjustHeightAction( SimTed::BrushAction action, Selection & sel, Selection & undo );
+#endif
       
       // actions that are internal only
       void flagAction( SimTed::BrushAction action, Selection & sel, Selection & undo, SimTed::FlagOps flagOp );
@@ -362,7 +368,9 @@ class SimTed : public SimObject, public SimRenderImage
       int getLButtonActionIndex(){return(mouseLButtonAction);}
       int getRButtonActionIndex(){return(mouseRButtonAction);}
       void clearPinMaps();
+#if STARSIEGE_VERSION != 1000   // 1.000: the terrain is not brought up by name (attachToTerrain makes the landscaper)
       void initTerrainFromName( const char * name );
+#endif
    
       SimTed();
       ~SimTed();
@@ -382,7 +390,9 @@ class SimTed : public SimObject, public SimRenderImage
       bool attachToTerrain( const char * terrain );      
       bool onSim3DMouseEvent( const Sim3DMouseEvent * event );
       bool onAdd();
+#if STARSIEGE_VERSION != 1000   // 1.000: no SimTed::onDeleteNotify (no delete notify on the ConsoleScheduler)
       void onDeleteNotify(SimObject * obj);
+#endif
       void onRemove();
       bool processEvent( const SimEvent * event );
       bool processQuery( SimQuery * query );
@@ -452,8 +462,10 @@ class SimTed : public SimObject, public SimRenderImage
       void setUndoLimit( int limit ){ undoStack.setLimit( limit ); redoStack.setLimit( limit ); }
       void setPasteValue( UInt8 val ){ pasteVal = val; }
       UInt8 getPasteValue(){ return( pasteVal ); }
+#if STARSIEGE_VERSION != 1000   // 1.000: no terrainAction or mirrorTerrain
       bool mirrorTerrain(UInt32 sides);
       bool terrainAction(const char * action);
+#endif
 };
 
 #endif

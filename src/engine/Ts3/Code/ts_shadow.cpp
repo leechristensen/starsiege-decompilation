@@ -761,11 +761,15 @@ void Shadow::calcSourceWindow(ShapeInstance * shape, RMat3F & shapeToWorld)
 
 // Whether the shadow bitmap is the alpha-channel kind (palette index -2),
 // the test render/renderCache make inline; the game's shadow render image asks it directly.
+#if STARSIEGE_VERSION != 1000
+// 1.000 has no usesAlphaBitmap: its shadow render image resizes the bitmap on a bmpDim change only
+// (the 1.000 build's caller in baseShadowRenderImage is to be guarded with it).
 //@WRITTEN 0x0062238c Shadow::usesAlphaBitmap
 bool Shadow::usesAlphaBitmap()
 {
    return shadowBmp && shadowBmp->paletteIndex == (UInt32) -2;
 }
+#endif
 
 void
 Shadow::getShadowBitmap(ShapeInstance * shape, GFXPalette * pal, RMat3F & shapeToWorld, int blurMethod)

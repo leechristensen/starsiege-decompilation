@@ -33,7 +33,9 @@ void SkyPlugin::init()
    console->addCommand(ShowLowerStars, "showLowerStars", this);
    console->addCommand(SetStarsVisibility, "setStarsVisibility", this);
    console->addCommand(SetSkyMaterialListTag, "setSkyMaterialListTag", this);
+#if STARSIEGE_VERSION != 1000
    console->addCommand(LoadSky, "loadSky", this);
+#endif
 }
 
 //----------------------------------------------------------------------------
@@ -113,6 +115,7 @@ const char *SkyPlugin::consoleCallback(CMDConsole*,int id,int argc,const char *a
          break;
       }
 
+#if STARSIEGE_VERSION != 1000
       case LoadSky:
       {
          for ( SimSetIterator obj(manager); *obj; ++obj)
@@ -125,6 +128,7 @@ const char *SkyPlugin::consoleCallback(CMDConsole*,int id,int argc,const char *a
          }
          break;
       }
+#endif
 
 	}
 	return 0;

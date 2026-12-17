@@ -526,7 +526,11 @@ void TextEdit::onKeyDown(const Event &event)
    //if ((! mbNumbersOnly && isprint(event.ascii)) || (mbNumbersOnly && event.ascii >= '0' && mbNumbersOnly && event.ascii <= '9'))
    // The character is accepted when the control's font has a glyph for it
    // (hFont, GFXFont::isValidChar), not by isprint().
+#if STARSIEGE_VERSION == 1000
+   if (isprint(event.ascii))   // 1.000 still tests isprint()
+#else
    if (hFont->isValidChar(event.ascii))
+#endif
    {
       //see if it's a number field
       if (mbNumbersOnly)

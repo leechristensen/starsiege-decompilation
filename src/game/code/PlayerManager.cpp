@@ -1625,10 +1625,14 @@ bool PlayerManager::processEvent(const SimEvent *event)
 
          const VehicleCreateRequestEvent *cr = (const VehicleCreateRequestEvent *) event;
          PlayerRep *entry = findEntryById( cr->senderId );
+#if STARSIEGE_VERSION == 1000
+         Int32 slot;
+#else
          if( !entry )
             break;
 
          Vehicle *vehicle;
+#endif
 
          if( entry->vehicle )
          {
@@ -1649,6 +1653,11 @@ bool PlayerManager::processEvent(const SimEvent *event)
          {
             if( !entry->vehicleBlobSize || !entry->vehicleBlob )
                break;
+#if STARSIEGE_VERSION == 1000
+            Vehicle *vehicle = (Vehicle *) loadPersistentFromMemory( entry->vehicleBlobSize, entry->vehicleBlob );
+            if( !vehicle )
+               break;
+#else
             vehicle = (Vehicle *) loadPersistentFromMemory( entry->vehicleBlobSize, entry->vehicleBlob );
             if( vehicle )
             {
@@ -1660,6 +1669,7 @@ bool PlayerManager::processEvent(const SimEvent *event)
                   if( !definition || !definition->allowed || !definition->pilotable0D || definition->restricted )
                      delete vehicle;
                   else
+#endif
                   {
                      vehicle->setOwnerClient( cr->senderId );
                      vehicle->setTeamMask( entry->team );
@@ -1688,7 +1698,9 @@ bool PlayerManager::processEvent(const SimEvent *event)
                         vehicle->assignName( "player" );
 
                         VectorPtr<Vehicle *> mates;
+#if STARSIEGE_VERSION != 1000
                         Int32 slot;
+#endif
                         for( slot = 1; slot < SS_CAMPAIGN_SQUAD_SLOT_COUNT; slot++ )
                         {
                            const char *names[ SS_CAMPAIGN_SQUAD_SLOT_COUNT ] = { "", "squadmate1", "squadmate2", "squadmate3" };
@@ -1722,8 +1734,10 @@ bool PlayerManager::processEvent(const SimEvent *event)
                      Net::GhostManager *ghosts = (Net::GhostManager *) connection->findObject( "GhostManager" );
                      ghosts->setScopeObject( vehicle );
                   }
+#if STARSIEGE_VERSION != 1000
                }
             }
+#endif
          }
          break;
       }
@@ -1912,7 +1926,9 @@ static inline bool vehicleHasNoGate( Vehicle *v )
 void PlayerManager::handleTargetedVehicleEvent( const PlayerReadyEvent *event )
 {
    Int32 i;
+#if STARSIEGE_VERSION != 1000
    VehicleDefinition *definition;
+#endif
    PlayerRep *rep = findEntryById( event->playerId );
    Int32 result = 0;
    if( !rep )
@@ -1946,8 +1962,13 @@ void PlayerManager::handleTargetedVehicleEvent( const PlayerReadyEvent *event )
          }
          else
          {
+#if STARSIEGE_VERSION == 1000
+            VehicleDefinition *definition = ssVehicleDefRecord( vehicle->definitionId );
+            if( !definition || !definition->allowed )
+#else
             definition = ssVehicleDefRecord( vehicle->definitionId );
             if( !definition || !definition->allowed || !definition->pilotable0D || definition->restricted )
+#endif
             {
                result = 4;
                ready = false;

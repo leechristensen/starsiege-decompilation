@@ -10,7 +10,9 @@
 
 
 static RES_VECTOR gResVector;
+#if STARSIEGE_VERSION != 1000
 char g_glideVersion[80];
+#endif
 
 
 GFXGlideDevice::GFXGlideDevice(HWND hApp, HWND hSurface)
@@ -68,10 +70,12 @@ bool GFXGlideDevice::enumerateModes(GFXDeviceDescriptor *dev)
    dev->deviceId = GFX_GLIDE_DEVICE;
    dev->name = "Glide";
 
+#if STARSIEGE_VERSION != 1000
    if (g_glideVersion[0] == '\0') {
       grGlideGetVersion(g_glideVersion);
    }
    dev->pRendererName = (g_glideVersion[0] != '\0') ? g_glideVersion : NULL;
+#endif
 
    dev->resolutionCount = gResVector.size();
    qsort(gResVector.address(), gResVector.size(), sizeof(ResSpecifier), compareResolution);

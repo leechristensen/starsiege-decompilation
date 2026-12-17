@@ -97,9 +97,11 @@ void GuiIRCListBox::onRender( GFXSurface *sfc, Point2I offset, const Box2I &upda
          font = hFontDisabled;
       if( bool( hFontHL ) && entries[ i ].text )
       {
+#if STARSIEGE_VERSION != 1000
          if( !strcmp( entries[ i ].text, "Status" ) )
             sfc->drawText_p( font, &pt, SimTagDictionary::getString( IDSTR_ADN_STATUS ) );
          else
+#endif
             sfc->drawText_p( font, &pt, entries[ i ].text );
       }
       cell.y += rowHeight;

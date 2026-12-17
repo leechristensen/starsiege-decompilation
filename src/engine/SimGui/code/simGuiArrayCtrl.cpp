@@ -38,11 +38,13 @@ Point2I ArrayCtrl::getSelectedCell()
    return selectedCell;
 }
 
+#if STARSIEGE_VERSION != 1000      // 1.000's ScrollCtrl does not ask the array for its cells
 void ArrayCtrl::getScrollDimensions(int &cell_size, int &num_cells)
 {
    cell_size = cellSize.y;
    num_cells = size.y;
 }
+#endif
 
 void ArrayCtrl::scrollSelectionVisible()
 {

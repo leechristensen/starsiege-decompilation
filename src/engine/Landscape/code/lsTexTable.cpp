@@ -1,4 +1,4 @@
-//----------------------------------------------------------------------------
+#if STARSIEGE_VERSION != 1000   // 1.000 has no in-process texture table (no LSMapper::createGridFile)
 // lsTexTable.cpp -- Tools/TexTable/Code/TexTable.cpp as the game links it: main() becomes TexTableMain(),
 // called by LSMapper::createGridFile in place of spawning textable.exe.
 //----------------------------------------------------------------------------
@@ -448,3 +448,4 @@ bool TexGrid::saveMaterialList( const char *_filename )
    CloseHandle(fileHandle);
    return ( !result );
 }   
+#endif

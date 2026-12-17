@@ -479,7 +479,11 @@ SaveGame::Inventory *SSCampaignData::findPlanetByName( const char *planetName )
 {
    StringTableEntry interned = stringTable.insert( planetName, false );
    for( Int32 i = 0; i < SS_CAMPAIGN_PLANET_COUNT; ++i )
+#if STARSIEGE_VERSION == 1000
+      if( planets[i].m_name == interned )
+#else
       if( !stricmp( planets[i].m_name, interned ) )
+#endif
          return &planets[i];
    return 0;
 }
@@ -1457,6 +1461,7 @@ void SSCampaignRoster::refillGenericPilots()
    }
 }
 
+#if STARSIEGE_VERSION != 1000   // 1.000 lists the two campaign directories literally (main.cpp, ssRecPlayerDelegate.cpp)
 // Builds the writeable search path.  Clears the destination, then for every directory entry of
 // "campaign\*" whose name does not start with '.', grows the running length (starting at 1 for the
 // terminator) by the name plus the ";campaign\" prefix and stops when the limit is not larger;
@@ -1484,3 +1489,4 @@ void buildCampaignDirList( char *dest, int limit )
    } while( FindNextFileA( h, &fd ) );
    FindClose( h );
 }
+#endif

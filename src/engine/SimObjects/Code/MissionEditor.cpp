@@ -242,7 +242,11 @@ SimObject* MissionEditor::addObject( SimObject *obj )
 //@WRITTEN 0x006acbe8 MissionEditor::registerObject
 void MissionEditor::registerObject( const char *menuCategory, const char *menuText, const char *consoleString )
 {
+#if STARSIEGE_VERSION == 1000
+   if ( !strcmpi(menuCategory,"separator") )
+#else
    if ( strstr(menuCategory,"-----") )
+#endif
    {
       AppendMenu( hObjMenu, MF_SEPARATOR, NULL, NULL );
       DrawMenuBar( hWnd );
@@ -266,7 +270,11 @@ void MissionEditor::registerObject( const char *menuCategory, const char *menuTe
       category = objectMenus.size()-1;
    }
 
+#if STARSIEGE_VERSION == 1000
+   if ( !strcmpi(menuText,"separator") )
+#else
    if ( strstr(menuText,"-----") )
+#endif
       AppendMenu( objectMenus[category]->hMenu, MF_SEPARATOR, NULL, NULL );
    else
    {
@@ -287,7 +295,11 @@ void MissionEditor::registerObject( const char *menuCategory, const char *menuTe
 //@WRITTEN 0x006acdf4 MissionEditor::registerTerrain
 void MissionEditor::registerTerrain( const char *menuCategory, const char *menuText, const char *consoleString )
 {
+#if STARSIEGE_VERSION == 1000
+   if ( !strcmpi(menuCategory,"separator") )
+#else
    if ( strstr(menuCategory,"-----") )
+#endif
    {
       AppendMenu( hObjMenu, MF_SEPARATOR, NULL, NULL );
       DrawMenuBar( hWnd );
@@ -311,7 +323,11 @@ void MissionEditor::registerTerrain( const char *menuCategory, const char *menuT
       category = terrainMenus.size()-1;
    }
 
+#if STARSIEGE_VERSION == 1000
+   if ( !strcmpi(menuText,"separator") )
+#else
    if ( strstr(menuText,"-----") )
+#endif
       AppendMenu( terrainMenus[category]->hMenu, MF_SEPARATOR, NULL, NULL );
    else
    {

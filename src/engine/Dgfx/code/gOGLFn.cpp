@@ -38,7 +38,9 @@ extern UInt32 g_oglFrameKeyAccum;
 extern UInt32 g_oglFrameKeyNum;
 extern float  g_oglAverageFrameKey;
 
-bool g_prefOGLNoAddFade = false;
+#if STARSIEGE_VERSION != 1000
+bool g_prefOGLNoAddFade = false;   // not in 1.000 (no NoAddFade preference)
+#endif
 
 #if STARSIEGE_VERSION >= 1004
 // 1.004: what SetTextureLightMapHACK records for the hacked two-pass paths
@@ -193,9 +195,16 @@ HazeTriCache::flushCache(Surface* pSurface)
 {
    Surface::TextureCache* pTxCache = pSurface->getTextureCache();
    GLfloat hazeColor[4] = {
+#if STARSIEGE_VERSION == 1000
+      // 1.000: the haze colour without gamma correction
+      pSurface->m_hazeColor.red,
+      pSurface->m_hazeColor.green,
+      pSurface->m_hazeColor.blue
+#else
       pow(pSurface->m_hazeColor.red,   1.0f / pSurface->getGamma()),
       pow(pSurface->m_hazeColor.green, 1.0f / pSurface->getGamma()),
       pow(pSurface->m_hazeColor.blue,  1.0f / pSurface->getGamma())
+#endif
    };
 
    if (m_currentVertex != 0) {
@@ -215,8 +224,13 @@ HazeTriCache::flushCache(Surface* pSurface)
    if (m_numFans != 0) {
       int vertexIndex = 0;
       for (UInt32 i = 0; i < m_numFans; i++) {
+#if STARSIEGE_VERSION == 1000
+         glBegin(GL_POLYGON);
+         for (int j = vertexIndex; j < m_fanCache[i]; j++) {
+#else
          glBegin(GL_TRIANGLE_FAN);
          for (UInt32 j = vertexIndex; j < m_fanCache[i]; j++) {
+#endif
             hazeColor[3] = m_hazeFanCache[j];
             glColor4fv(hazeColor);
             glVertex4fv(&m_vertexFanCache[j * 4]);
@@ -259,8 +273,10 @@ setupGLConstantIndexedColor(Surface* io_pSurface,
                             DWORD    in_color)
 {
    PALETTEENTRY* pColors = io_pSurface->getPalette()->palette[0].color;
+#if STARSIEGE_VERSION != 1000
    Surface::TextureCache* pTxCache = io_pSurface->getTextureCache();
    float gamma = pTxCache->m_gamma;
+#endif
 
    ColorF finalColor;
    finalColor.red   = float(pColors[in_color].peRed)   / 255.0f;
@@ -272,9 +288,12 @@ setupGLConstantIndexedColor(Surface* io_pSurface,
       finalColor.blue  *= io_pSurface->m_constantShadeColor.blue;
    }
 
+#if STARSIEGE_VERSION != 1000
+   // 1.000 uses the palette colour without gamma correction
    finalColor.set(pow(finalColor.red,   1.0f / gamma),
                   pow(finalColor.green, 1.0f / gamma),
                   pow(finalColor.blue,  1.0f / gamma));
+#endif
    glColor4f(GLfloat(finalColor.red),
              GLfloat(finalColor.green),
              GLfloat(finalColor.blue),
@@ -582,13 +601,17 @@ emitPoly2PassMultiTexture(Surface* io_pSurface)
          bmp.bitDepth = 8;
          pEntry->cb(pEntry->handle, &bmp, 0);
          pTextureCache->cacheBitmap(&bmp, pEntry->bitmapCacheInfo, 0, true);
+#if STARSIEGE_VERSION != 1000
          if (pTextureCache->supportsEdgeClamp() == false) {
+#endif
             glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP);
             glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP);
+#if STARSIEGE_VERSION != 1000
          } else {
             glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
             glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
          }
+#endif
       }
    } else {
       // Normal...
@@ -824,6 +847,7 @@ EmitPoly(GFXSurface* io_pSurface)
             glVertex4fv((GLfloat*)&pSurface->m_pVertexArray[i]);
          }
          glEnd();
+#if STARSIEGE_VERSION != 1000
       } else if (pSurface->m_fillMode == GFX_FILL_LIGHTMAP) {
          HandleCache* pHandleCache = pSurface->getHandleCache();
          HandleCacheEntry* pEntry  = pHandleCache->getCurrentEntry();
@@ -889,6 +913,7 @@ EmitPoly(GFXSurface* io_pSurface)
             glVertex4fv((GLfloat*)&pSurface->m_pVertexArray[i]);
          }
          glEnd();
+#endif
       } else {
          // Texture
          pTxCache->enableTexUnits(true, false);
@@ -899,10 +924,16 @@ EmitPoly(GFXSurface* io_pSurface)
 #else
          glBegin(GL_POLYGON);
 #endif
+#if STARSIEGE_VERSION != 1000
          setupGLConstantColor(pSurface);
+#endif
          for (int i = 0; i < pSurface->getCurrVertexIndex(); i++) {
             if (pSurface->m_colorEnabled == true)
                glColor4fv((GLfloat*)&pSurface->m_pColorArray[i]);
+#if STARSIEGE_VERSION == 1000
+            else
+               setupGLConstantColor(pSurface);   // 1.000: per vertex, when there are no vertex colours
+#endif
 
             glTexCoord2fv((GLfloat*)&pSurface->m_pTexCoord0Array[i]);
             glVertex4fv((GLfloat*)&pSurface->m_pVertexArray[i]);
@@ -1086,16 +1117,20 @@ precacheTextureHandle(Surface*          pSurface,
          bmp.bitDepth = 8;
          pEntry->cb(pEntry->handle, &bmp, 0);
          pTextureCache->cacheBitmap(&bmp, pEntry->bitmapCacheInfo, 0, true);
+#if STARSIEGE_VERSION != 1000
       } else {
          pTextureCache->touchEntryIfNecessary(pEntry->bitmapCacheInfo);
+#endif
       }
    } else {
       // Normal...
       if (pTextureCache->isCurrent(pEntry->pBmp->getCacheInfo()) == false) {
          pTextureCache->cacheBitmap(pEntry->pBmp, pEntry->pBmp->getCacheInfo(), 0,
                                     pEntry->isTerrain == true);
+#if STARSIEGE_VERSION != 1000
       } else {
          pTextureCache->touchEntryIfNecessary(pEntry->pBmp->getCacheInfo());
+#endif
       }
    }
 
@@ -1106,14 +1141,18 @@ precacheTextureHandle(Surface*          pSurface,
 #endif
       if (pTextureCache->isCurrentLM(*pEntry->pLightmapCacheInfo) == false) {
          pTextureCache->cacheLightmap(pEntry->pLMap, *pEntry->pLightmapCacheInfo, 1);
+#if STARSIEGE_VERSION != 1000
       } else {
          pTextureCache->touchEntryIfNecessary(*pEntry->pLightmapCacheInfo);
+#endif
       }
    } else {
       if (pTextureCache->isCurrentLM(*pEntry->pLightmapCacheInfo) == false) {
          pTextureCache->cacheLightmap(pEntry->pLMap, *pEntry->pLightmapCacheInfo, 0);
+#if STARSIEGE_VERSION != 1000
       } else {
          pTextureCache->touchEntryIfNecessary(*pEntry->pLightmapCacheInfo);
+#endif
       }
    }
 }
@@ -1158,14 +1197,25 @@ RegisterTexture(GFXSurface*      io_pSurface,
    float scx = float(in_sizeX) / float(1 << in_lightScale);
    float scy = float(in_sizeY) / float(1 << in_lightScale);
 
+#if STARSIEGE_VERSION == 1000
+   // 1.000: one power of two per axis, no common square dimension and no minimum of 8
+   float baseoffX = 0.5f / float(getNextPow2(io_pLightMap->size.x));
+   float baseoffY = 0.5f / float(getNextPow2(io_pLightMap->size.y));
+#else
    float dim = max(getNextPow2(max(io_pLightMap->size.x, io_pLightMap->size.y)), 8UL);
 
    float baseoffX = 0.5f / dim;
    float baseoffY = 0.5f / dim;
+#endif
 
    Point2F lmapScale;
    Point2F lmapTrans;
+#if STARSIEGE_VERSION == 1000
+   lmapScale.set(scx / float(getNextPow2(io_pLightMap->size.x)),
+                 scy / float(getNextPow2(io_pLightMap->size.y)));
+#else
    lmapScale.set(scx / dim, scy / dim);
+#endif
    lmapTrans.set(baseoffX + (lmapScale.x * io_pLightMap->offset.x) / float(in_sizeX),
                  baseoffY + (lmapScale.y * io_pLightMap->offset.y) / float(in_sizeY));
 
@@ -1226,6 +1276,18 @@ RegisterTextureTer(GFXSurface*           io_pSurface,
                 getNextPow2(realSizeY) == UInt32(realSizeY)),
                "Invalid terrain lightmap.  Must be pow2.");
 
+#if STARSIEGE_VERSION == 1000
+   // 1.000: one size per axis, no square realDim of at least 8
+   float m0[3][3];
+   float temp[3][3];
+
+   Point2F lmapScale, lmapTrans;
+   lmapTrans.x = (float(in_rSubSection.upperL.x) + 0.5f) / float(realSizeX);
+   lmapTrans.y = (float(in_rSubSection.upperL.y) + 0.5f) / float(realSizeY);
+
+   lmapScale.x = float(in_rSubSection.lowerR.x - in_rSubSection.upperL.x) / float(realSizeX);
+   lmapScale.y = float(in_rSubSection.lowerR.y - in_rSubSection.upperL.y) / float(realSizeY);
+#else
    float realDim = float(max(realSizeX, 8L));
 
    float m0[3][3];
@@ -1237,6 +1299,7 @@ RegisterTextureTer(GFXSurface*           io_pSurface,
 
    lmapScale.x = float(in_rSubSection.lowerR.x - in_rSubSection.upperL.x) / realDim;
    lmapScale.y = float(in_rSubSection.lowerR.y - in_rSubSection.upperL.y) / realDim;
+#endif
 
    enum TerrainRotation {
       Plain      = 0,
@@ -1341,7 +1404,11 @@ RegisterTextureCB(GFXSurface*      io_pSurface,
    ent->coordScale.set(1.0f, 1.0f);
    ent->coordTrans.set(0.0f, 0.0f);
 
+#if STARSIEGE_VERSION == 1000
+   float spow   = float(getNextPow2(io_pLightMap->size.x));   // 1.000: no minimum of 8
+#else
    float spow   = float(max(getNextPow2(io_pLightMap->size.x), 8UL));
+#endif
    float scale  = (io_pLightMap->size.x - 1) / spow;
    float offset = 0.5f / spow; // half a texel offset;
 
@@ -1400,6 +1467,18 @@ RegisterTextureCBTer(GFXSurface*           io_pSurface,
                 getNextPow2(realSizeY) == UInt32(realSizeY)),
                "Invalid terrain lightmap.  Must be pow2.");
 
+#if STARSIEGE_VERSION == 1000
+   // 1.000: one size per axis, no square realDim of at least 8
+   float m0[3][3];
+   float temp[3][3];
+
+   Point2F lmapScale, lmapTrans;
+   lmapTrans.x = (float(in_rSubSection.upperL.x) + 0.5f) / float(realSizeX);
+   lmapTrans.y = (float(in_rSubSection.upperL.y) + 0.5f) / float(realSizeY);
+
+   lmapScale.x = float(in_rSubSection.lowerR.x - in_rSubSection.upperL.x) / float(realSizeX);
+   lmapScale.y = float(in_rSubSection.lowerR.y - in_rSubSection.upperL.y) / float(realSizeY);
+#else
    float realDim = float(max(realSizeX, 8L));
 
    float m0[3][3];
@@ -1411,6 +1490,7 @@ RegisterTextureCBTer(GFXSurface*           io_pSurface,
 
    lmapScale.x = float(in_rSubSection.lowerR.x - in_rSubSection.upperL.x) / realDim;
    lmapScale.y = float(in_rSubSection.lowerR.y - in_rSubSection.upperL.y) / realDim;
+#endif
 
    ent->m_col0.set(lmapScale.x, 0);
    ent->m_col1.set(0,           -lmapScale.y);
@@ -1424,6 +1504,7 @@ RegisterTextureCBTer(GFXSurface*           io_pSurface,
    precacheTextureHandle(pSurface, ent);
 }
 
+#if STARSIEGE_VERSION != 1000   // 1.000 has no cover texture registration
 void
 RegisterTextureTerCover(GFXSurface*           io_pSurface,
                         GFXTextureHandle      in_handle,
@@ -1480,6 +1561,7 @@ RegisterTextureTerCover(GFXSurface*           io_pSurface,
    pHandleCache->HashInsert(ent);
    precacheTextureHandle(pSurface, ent);
 }
+#endif
 
 
 Bool 
@@ -1605,8 +1687,10 @@ FlushTexture(GFXSurface*      in_pSurface,
              const GFXBitmap* in_pTexture,
              const bool       /*in_reload*/)
 {
-   if (in_pTexture == NULL)
+#if STARSIEGE_VERSION != 1000
+   if (in_pTexture == NULL)        // 1.000 does not test it
       return;
+#endif
 
 //   AssertFatal(in_reload == true, "flush not supported");
 
@@ -1663,7 +1747,9 @@ Draw3dBegin(GFXSurface* io_pSurface)
 
    g_texDownloadThisFrame = 0;
    g_lmDownloadThisFrame  = 0;
-   g_lmDownloadBytes      = 0;
+#if STARSIEGE_VERSION != 1000
+   g_lmDownloadBytes      = 0;      // 1.000 has no such count
+#endif
    g_oglEntriesTouched    = 0;
    g_oglFrameKey++;
 
@@ -1679,11 +1765,14 @@ Draw3dEnd(GFXSurface* io_pSurface)
 
    g_hazeTriCache.flushCache(pSurface);
 
+#if STARSIEGE_VERSION != 1000
+   // 1.000 keeps no average frame key (its cache entries have no frameKey)
    if (g_oglFrameKeyNum != 0) {
       g_oglAverageFrameKey = float(g_oglFrameKeyAccum) / float(g_oglFrameKeyNum);
    } else {
       g_oglAverageFrameKey = 0.0f;
    }
+#endif
 
    Surface::TextureCache* pTxCache = pSurface->getTextureCache();
 
@@ -1918,7 +2007,9 @@ SetZTest(GFXSurface* io_pSurface,
    Surface* pSurface = static_cast<Surface*>(io_pSurface);
    Surface::TextureCache* pTxCache = pSurface->getTextureCache();
 
-   pSurface->m_zTest = (GFXZBufferMode)in_enable;
+#if STARSIEGE_VERSION != 1000
+   pSurface->m_zTest = (GFXZBufferMode)in_enable;    // 1.000's Surface has no m_zTest
+#endif
 
 #ifdef FAKE_W_BUFFER
    const GLenum test = GL_GEQUAL;
@@ -1992,11 +2083,15 @@ SetAlphaSource(GFXSurface*    io_pSurface,
       break;
      
      case GFX_ALPHA_ADD:
+#if STARSIEGE_VERSION == 1000
+      pTxCache->setBlendMode(GL_SRC_ALPHA, GL_ONE);   // 1.000: no NoAddFade preference
+#else
       if (g_prefOGLNoAddFade == true) {
          pTxCache->setBlendMode(GL_ONE, GL_ONE);
       } else {
          pTxCache->setBlendMode(GL_SRC_ALPHA, GL_ONE);
       }
+#endif
       pTxCache->setTexMode(GL_MODULATE);
       break;
 
@@ -2080,13 +2175,17 @@ SetTextureWrap(GFXSurface* io_pSurface,
    //
    Surface* pSurface = static_cast<Surface*>(io_pSurface);
    
+#if STARSIEGE_VERSION != 1000
    if (pSurface->getTextureCache()->supportsEdgeClamp() == false) {
+#endif
       glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, in_wrapEnable == false ? GL_CLAMP : GL_REPEAT);
       glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, in_wrapEnable == false ? GL_CLAMP : GL_REPEAT);
+#if STARSIEGE_VERSION != 1000
    } else {
       glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, in_wrapEnable == false ? GL_CLAMP_TO_EDGE : GL_REPEAT);
       glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, in_wrapEnable == false ? GL_CLAMP_TO_EDGE : GL_REPEAT);
    }
+#endif
 
    OGL_ERROR_CHECK(__LINE__);
 }

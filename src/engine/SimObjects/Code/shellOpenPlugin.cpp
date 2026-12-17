@@ -73,7 +73,11 @@ const char *ShellOpenPlugin::consoleCallback(CMDConsole* /**/,
       case HTMLOpen: {
          if (argc == 2) {
 
+#if STARSIEGE_VERSION == 1000
+            if (strnicmp(argv[1], "http://", 7) != 0) {
+#else
             if (strnicmp(argv[1], "http://", 7) != 0 || strnicmp(argv[1], "https://", 8) != 0) {
+#endif
                console->printf("HTMLOpen: can only open properly prefixed HTML URLs.");
                break;
             }
@@ -93,7 +97,11 @@ const char *ShellOpenPlugin::consoleCallback(CMDConsole* /**/,
       case HTMLOpenAndGoWin: {
          if (argc == 3)
          {
+#if STARSIEGE_VERSION == 1000
+            if (strnicmp(argv[2], "http://", 7) != 0) {
+#else
             if (strnicmp(argv[2], "http://", 7) != 0 && strnicmp(argv[2], "https://", 8) != 0) {
+#endif
                console->printf("HTMLOpenAndGoWin: can only open properly prefixed HTML URLs.");
                break;
             }

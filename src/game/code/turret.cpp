@@ -491,7 +491,11 @@ bool Turret::onAdd()
       return false;
 
    if( manager->isServer() )
+#if STARSIEGE_VERSION == 1000
+      addToSet( "MissionCleanupGroup" );
+#else
       addToSet( "MissionCleanup" );
+#endif
 
    weaponArray = new WeaponArray;
    weaponArray->createScaledInstanceRecord( weaponArrayScale );

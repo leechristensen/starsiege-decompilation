@@ -25,9 +25,11 @@ void TerrainPlugin::init()
 	console->addCommand(SetTerrainDetail,"setTerrainDetail",this);
 	console->addCommand(SetTerrainContainer,"setTerrainContainer",this);
 	console->addCommand(LightTerrain,"lightTerrain",this);
+#if STARSIEGE_VERSION != 1000
    // the CRC check is registered in the release build as "reCalcCRC" (id 9);
    // there is no showTerrain command
    console->addCommand(VerifyTerrain,"reCalcCRC",this);
+#endif
 }
 
 //----------------------------------------------------------------------------
@@ -53,6 +55,7 @@ const char *TerrainPlugin::consoleCallback(CMDConsole*,int id,int argc,const cha
       // its WELL-KNOWN ID rather than by an argument, and the return value is computed and then
       // DISCARDED -- both branches reach the same exit.  The command exists for its side effects:
       // terrainCrc being written, and setLastError being set on failure.
+#if STARSIEGE_VERSION != 1000
       case VerifyTerrain:
       {
          SimObject *obj = manager->findObject(SimTerrainId);
@@ -64,6 +67,7 @@ const char *TerrainPlugin::consoleCallback(CMDConsole*,int id,int argc,const cha
                break;
          break;
       }
+#endif
 
       case ShowTerrain:
       {
@@ -83,7 +87,11 @@ const char *TerrainPlugin::consoleCallback(CMDConsole*,int id,int argc,const cha
       case SaveTerrain:
          if(argc == 3)
          {
+#if STARSIEGE_VERSION == 1000
+            SimObject *obj = manager->findObject(argv[1]);
+#else
             SimObject *obj = manager->findObject(SimTerrainId);
+#endif
             SimTerrain *terr = NULL;
             if(obj)
                terr = dynamic_cast<SimTerrain *>(obj);
@@ -96,15 +104,25 @@ const char *TerrainPlugin::consoleCallback(CMDConsole*,int id,int argc,const cha
 			console->printf("saveTerrain: objectName volumeName");
          break;
 		case SetTerrainVisibility:
+#if STARSIEGE_VERSION == 1000
+			if (argc == 4) {
+#else
 			if (argc == 6) {
+#endif
+#if STARSIEGE_VERSION == 1000
+				SimObject* obj = manager->findObject(argv[1]);
+#else
 				SimObject* obj = manager->findObject(SimTerrainId);
+#endif
 				SimTerrain* terrain = obj? static_cast<SimTerrain*>(obj): 0;
 				if (terrain) {
 					SimTerrain::Visibility tvis;
 					tvis.visibleDist = atof(argv[2]);
 					tvis.hazeDist = atof(argv[3]);
+#if STARSIEGE_VERSION != 1000
 					tvis.hazeVerticalMin = atof(argv[4]);
 					tvis.hazeVerticalMax = atof(argv[5]);
+#endif
 					terrain->setVisibility(&tvis);
 				}
 				else
@@ -112,12 +130,20 @@ const char *TerrainPlugin::consoleCallback(CMDConsole*,int id,int argc,const cha
 						"object not found or not a SimTerrain object");
 			}
 			else
+#if STARSIEGE_VERSION == 1000
+				console->printf("setTerrainVisibility: objectName visibleDist hazeDist");
+#else
 				console->printf("setTerrainVisibility: objectName visibleDist hazeDist hazeVerticalMin hazeVerticalMax");
+#endif
 			break;
 
 		case SetTerrainDetail:
 			if (argc == 4) {
+#if STARSIEGE_VERSION == 1000
+				SimObject* obj = manager->findObject(argv[1]);
+#else
 				SimObject* obj = manager->findObject(SimTerrainId);
+#endif
 				SimTerrain* terrain = obj? static_cast<SimTerrain*>(obj): 0;
 				if (terrain) {
 					SimTerrain::Detail tdet;
@@ -135,7 +161,11 @@ const char *TerrainPlugin::consoleCallback(CMDConsole*,int id,int argc,const cha
 
 		case SetTerrainContainer:
 			if (argc == 5) {
+#if STARSIEGE_VERSION == 1000
+				SimObject* obj = manager->findObject(argv[1]);
+#else
 				SimObject* obj = manager->findObject(SimTerrainId);
+#endif
 				SimTerrain* terrain = obj? static_cast<SimTerrain*>(obj): 0;
 				if (terrain) {
 					Point3F gravity;
@@ -156,7 +186,11 @@ const char *TerrainPlugin::consoleCallback(CMDConsole*,int id,int argc,const cha
 
 		case LightTerrain:
 			if (argc == 6 || argc==2) {
+#if STARSIEGE_VERSION == 1000
+				SimObject* obj = manager->findObject(argv[1]);
+#else
 				SimObject* obj = manager->findObject(SimTerrainId);
+#endif
 				SimTerrain* terrain = obj? static_cast<SimTerrain*>(obj): 0;
 				if (terrain && argc == 6)
 				{

@@ -422,7 +422,11 @@ void OptionsDelegate::populateKeyMapList()
    const char *t = Console->getVariable( "$Gui::ModifyInputConfig" );
    if( !t || !*t )
       t = Console->getVariable( "$client::InputConfig" );
+#if STARSIEGE_VERSION == 1000   // the default key map is a literal in 1.000
+   Int32 e = list->findEntry( ( t && *t ) ? t : "Keyboard_Mouse.cs" );
+#else
    Int32 e = list->findEntry( ( t && *t ) ? t : SimTagDictionary::getString( IDADN_DEFAULT_KEY_MAP ) );
+#endif
    if( e < 0 )
       e = 0;
    list->setSelectedIndex( e );
@@ -570,6 +574,11 @@ bool OptionsDelegate::applyOptionsSettings()
    return true;
 }
 
+#if STARSIEGE_VERSION == 1000
+// 1.000 has neither translation: the lists hold the device names themselves.
+#define rendererNameToDisplayText( name ) ( name )
+#define rendererNameToIndex( name ) ( name )
+#else
 // rendererNameToDisplayText: the device name "Software" / "Glide" /
 // "OpenGL" becomes the localized tag string; any other name is
 // returned as it came.  `this` is not used.
@@ -598,6 +607,7 @@ const char *OptionsDelegate::rendererNameToIndex( const char *name )
       return "OpenGL";
    return name;
 }
+#endif
 
 // populateDisplayModeLists.  Enumerates the GFX devices
 // (the device manager): a device with the runsFullscreen bit (1) adds its display text to the
@@ -629,8 +639,15 @@ void OptionsDelegate::populateDisplayModeLists()
       switch( devices[ i ].deviceId )
       {
          case GFX_OPENGL_DEVICE:
+#if STARSIEGE_VERSION == 1000   // 1.000 skips Microsoft's generic OpenGL and only a renderer named exactly "3dfx"
+            if( devices[ i ].pRendererName && !stricmp( devices[ i ].pRendererName, "GDI Generic" ) )
+               continue;
+            if( devices[ i ].pRendererName && !stricmp( devices[ i ].pRendererName, "3dfx" ) )
+               continue;
+#else
             if( devices[ i ].pRendererName && !strnicmp( devices[ i ].pRendererName, "3dfx", 4 ) )
                continue;
+#endif
          case GFX_SOFTWARE_DEVICE:
          case GFX_GLIDE_DEVICE:
             if( devices[ i ].flags & GFXDeviceDescriptor::runsFullscreen )
@@ -1049,6 +1066,8 @@ void splashSelect3DHardware( const char *name )     // extern: dlgOptions.cpp OK
    else
    {
       Console->setVariable( "$pref::3DCardType", SimTagDictionary::getString( IDSTR_3D_OTHER ) );
+#if STARSIEGE_VERSION != 1000   // 1.000 runs no generic OpenGL setup script
       Console->evaluate( "OptionsVideo::setupGenericOpenGL();", true );
+#endif
    }
 }

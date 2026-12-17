@@ -175,8 +175,10 @@ bool IRCDelegate::handleIrcDialogAction(const SimMessageEvent *event)
             else
             {
                strcpy(buf, channel->name);
+#if STARSIEGE_VERSION != 1000   // 1.000 draws the channel name as stored
                if (!strcmp(buf, "Status"))
                   strcpy(buf, SimTagDictionary::getString(IDSTR_ADN_STATUS));
+#endif
             }
          }
          else
@@ -305,8 +307,10 @@ void IRCDelegate::preRender()
       else
       {
          strcpy(buf, channel->name);
+#if STARSIEGE_VERSION != 1000   // 1.000 draws the channel name as stored
          if (!strcmp(buf, "Status"))
             strcpy(buf, SimTagDictionary::getString(IDSTR_ADN_STATUS));
+#endif
       }
 
       font = m_status->getFont();
@@ -344,7 +348,11 @@ void IRCDelegate::preRender()
          }
          m_cursor = channel->messages.getTail();
          channel->flags &= ~IRCClient::CHANNEL_NEWMESSAGE;
+#if STARSIEGE_VERSION == 1000   // 1.000's scrollTo takes the content position
+         m_scroll->scrollTo(0, -m_view->extent.y);
+#else
          m_scroll->scrollTo(0.0f, 1.0f);
+#endif
       }
       else if (channel->newMessages())
       {
@@ -356,7 +364,11 @@ void IRCDelegate::preRender()
          }
          m_cursor = channel->messages.getTail();
          channel->flags &= ~IRCClient::CHANNEL_NEWMESSAGE;
+#if STARSIEGE_VERSION == 1000   // 1.000's scrollTo takes the content position
+         m_scroll->scrollTo(0, -m_view->extent.y);
+#else
          m_scroll->scrollTo(0.0f, 1.0f);
+#endif
       }
    }
 }

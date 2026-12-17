@@ -258,10 +258,12 @@ void PacketStream::handlePacket(BYTE *data, int len)
          if(delegate)
             delegate->onConnectionError(this, error);
       }
+#if STARSIEGE_VERSION != 1000
       // The delegate's error handler may delete this stream; the original walk asks after every
       // client, not only after an error, and leaves the walk.
       if(isDeleted())
          break;
+#endif
    }
 }
 void PacketStream::checkMaxRate()

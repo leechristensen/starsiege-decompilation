@@ -37,6 +37,11 @@ public:
 	void setParentDisabled(bool disabled);
 	void setParentBoarder(bool on_off, BYTE color, BYTE selColor, BYTE disColor);
 	void setParentOpaque(bool on_off, BYTE color, BYTE selColor, BYTE disColor);
+#if STARSIEGE_VERSION == 1000
+   // 1.000 only: the content's last child as a Control (the first function of
+   // this unit; name a guess: the original's is not known).
+   Control *contentChild();
+#endif
 
    DECLARE_PERSISTENT(ScrollContentCtrl);
 };
@@ -102,10 +107,12 @@ protected:
    bool hasHScrollBar;
    bool hasVScrollBar;
 
+#if STARSIEGE_VERSION != 1000      // 1.000 keeps only the int thumb positions
    float hBarThumbPos;
    float hBarThumbWidth;
    float vBarThumbPos;
    float vBarThumbWidth;
+#endif
 
    Int32 hThumbSize;
    Int32 hThumbPos;
@@ -122,10 +129,12 @@ protected:
    RectI vTrackRect;
    RectI hTrackRect;
 
+#if STARSIEGE_VERSION != 1000      // 1.000 scrolls by the content's own line size
    float line_V;     // percentage to scroll line Vertically
    float line_H;
    float page_V;     // percentage to scroll page Vertically
    float page_H;
+#endif
 
 
    //--------------------------------------
@@ -164,7 +173,11 @@ protected:
 
    //--------------------------------------
    // for mouse dragging the thumb
+#if STARSIEGE_VERSION == 1000
+   Int32 thumbAnchorPos;      // 1.000: a copy of the int thumb position
+#else
    float thumbAnchorPos;
+#endif
    int thumbDelta;
    //--------------------------------------
 
@@ -174,7 +187,11 @@ public:
 	void setContentBoarder(bool on_off, BYTE color, BYTE selColor, BYTE disColor);
 	void setContentOpaque(bool on_off, BYTE color, BYTE selColor, BYTE disColor);
 
+#if STARSIEGE_VERSION == 1000
+   void scrollTo(Int32 x, Int32 y);   // 1.000: the content's position, not a fraction
+#else
    void scrollTo(float x, float y);
+#endif
    void computeSizes();
 
    enum {
@@ -189,7 +206,9 @@ public:
    Int32 forceVScrollBar;
    Int32 pbaTag;
 
+#if STARSIEGE_VERSION != 1000
    bool useConstantHeightThumb;
+#endif
    Bool willFirstRespond;     // for automatically handling arrow keys
 
    ScrollCtrl();

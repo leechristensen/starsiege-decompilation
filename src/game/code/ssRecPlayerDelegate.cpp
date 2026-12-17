@@ -1,8 +1,10 @@
 #include <grdFile.h>
+#if STARSIEGE_VERSION != 1000   // 1.000's module carries no copies of the header statics
 #include <ssSubsystemQueries.h>
 #include <ssControlAxisQueries.h>
 #include <ssSensorQueries.h>
 #include <ssRunTimer.h>
+#endif
 #include "recPlayerDelegate.h"
 #include "ssShellControls.h"
 #include "dustManager.h"
@@ -35,7 +37,9 @@
 #define RECPLAYER_NAME_SIZE 0x100
 
 #include <ssCpuPreferences.h>
+#if STARSIEGE_VERSION != 1000
 extern void buildCampaignDirList( char *dest, int limit );
+#endif
 extern void startShellMusic();
 extern DustManager *resolveEffectSubsystem( SimManager *manager );
 
@@ -56,9 +60,13 @@ void RecPlayerDelegate::onNewContentControl( Control *oldGui, Control *newGui )
    startShellMusic();
    if( newGui->getTag() == MsgScreen )
    {
+#if STARSIEGE_VERSION == 1000
+      loadModule( RECPLAYER_MODULE_NAME ";campaign\\human;campaign\\cybrid (Advanced)" );
+#else
       char modulePath[ RECPLAYER_MODULE_PATH_SIZE ] = RECPLAYER_MODULE_NAME;
       buildCampaignDirList( modulePath + RECPLAYER_MODULE_LENGTH, RECPLAYER_CAMPAIGN_DIRS_LIMIT );
       loadModule( modulePath );
+#endif
       Console->setIntVariable( RECPLAYER_MAIN_TAB_VARIABLE, DefaultMainMenuTab );
       Console->evaluate( RECPLAYER_CURSOR_ON_SCRIPT, true, 0, 0 );
       Control *leave = newGui->findControlWithTag( TagLeaveButton );
@@ -129,9 +137,15 @@ DWORD RecPlayerDelegate::onMessage( SimObject *sender, DWORD msg )
          GuiTextList *list = static_cast<GuiTextList *>( m_canvas->getContentControl()->findControlWithTag( TagRecordingList ) );
          if( list->getSelectedText() )
          {
+#if STARSIEGE_VERSION != 1000
             const char *prompt = SimTagDictionary::getString( StringDeletePrompt );
+#endif
             char text[ RECPLAYER_NAME_SIZE ];
+#if STARSIEGE_VERSION == 1000
+            sprintf( text, "Are you sure you want to delete %s?", list->getSelectedText() );
+#else
             sprintf( text, prompt, list->getSelectedText() );
+#endif
             Console->setVariable( RECPLAYER_CONFIRM_VARIABLE, text );
             sprintf( text, RECPLAYER_FILE_FORMAT, list->getSelectedText() );
             Console->setVariable( RECPLAYER_FILE_TO_DELETE_VARIABLE, text );

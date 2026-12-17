@@ -1,3 +1,6 @@
+// 1.000 has no FearMissionPlugin (no class name, no $ME:: variables in its image): main.cpp registers none.
+#if STARSIEGE_VERSION != 1000
+
 #include "sim.h"
 #include "simEvDcl.h"
 #include "simConsolePlugin.h"
@@ -620,3 +623,4 @@ static bool boolify(const char * str)
    return(false);
 }
 
+#endif // STARSIEGE_VERSION != 1000

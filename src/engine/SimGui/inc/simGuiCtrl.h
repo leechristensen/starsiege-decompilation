@@ -183,10 +183,17 @@ public:
    void mouseUnlock() { if(root->getMouseLockedControl() == this) root->mouseUnlock(); }
 
    // allows controls to be included in scroll views
+#if STARSIEGE_VERSION == 1000
+   // 1.000: two scroll virtuals, no argument, returning the line members (the vtable has 51 slots, not 53:
+   // every later virtual's slot is 8 bytes lower, e.g. onMessage 0xcc, not 0xd4)
+   virtual Int32 scroll_Line_H();
+   virtual Int32 scroll_Line_V();
+#else
    virtual Int32 scroll_Line_H(RectI &clientRect);
    virtual Int32 scroll_Line_V(RectI &clientRect);
    virtual Int32 scroll_Page_H(RectI &clientRect);
    virtual Int32 scroll_Page_V(RectI &clientRect);
+#endif
 
    // Called for bottommost content control, allows TSCtrl to lock in double
    //  mode, if necessary.  Most other controls should _not_ override these.

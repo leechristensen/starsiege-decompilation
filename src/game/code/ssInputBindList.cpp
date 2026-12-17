@@ -28,6 +28,10 @@ enum InputBindColumn { BindColAction = 0, BindColDevice, BindColBinding, BindCol
 static Int32 g_actionSortColumn = 0;
 static bool g_actionSortInc = true;
 
+#if STARSIEGE_VERSION == 1000
+// 1.000 has no key-name table of its own: the names are those of the engine's DIK table.
+#define g_inputKeyNames DIKCodeList
+#else
 static InputKeyName g_inputKeyNames[ 222 ] =
 {
    {0,0}, {0,IDADN_DIK_ESCAPE}, {0,0}, {0,0}, {0,0}, {0,0},
@@ -68,6 +72,7 @@ static InputKeyName g_inputKeyNames[ 222 ] =
    {0,IDADN_DIK_INSERT}, {0,IDADN_DIK_DELETE}, {0,0}, {0,0}, {0,0}, {0,0},
    {0,0}, {0,0}, {0,0}, {0,IDADN_DIK_LWIN}, {0,IDADN_DIK_RWIN}, {0,IDADN_DIK_APPS},
 };
+#endif
 
 // m_qsort's comparator for the binding rows: a row that is the break half of a make/break pair goes last; the
 // rest by the sort column's key, ties by the other keys in turn; the direction reverses the sense.
@@ -230,6 +235,7 @@ bool GuiActionList::onAdd()
 {
    if( !Parent::onAdd() )
       return false;
+#if STARSIEGE_VERSION != 1000   // 1.000's key names are literals: no tag lookup here
    if( !g_inputKeyNames[ 1 ].name )
    {
       for( int i = 0; i < 222; i++ )
@@ -238,6 +244,7 @@ bool GuiActionList::onAdd()
             g_inputKeyNames[ i ].name = SimTagDictionary::getString( g_inputKeyNames[ i ].tag );
       }
    }
+#endif
    strcpy( m_columns[ 0 ].name, SimTagDictionary::getString( IDSTR_AL_ACTION ) );
    setColumnRange( 0, 0x1e, 300 );
    setColumnWidth( 0, Console->getIntVariable( "$client::GFLAction0", 200 ) );
@@ -557,12 +564,21 @@ void GuiActionList::drawEntry( GFXSurface *sfc, Int32 column, Point2I offset, In
 void buildModifierDescription( const SimInputEvent *event )
 {
    g_inputModifierText[ 0 ] = 0;
+#if STARSIEGE_VERSION == 1000
+   if( event->modifier & SI_ALT )
+      strcat( g_inputModifierText, "alt-" );
+   if( event->modifier & SI_SHIFT )
+      strcat( g_inputModifierText, "shift-" );
+   if( event->modifier & SI_CTRL )
+      strcat( g_inputModifierText, "ctrl-" );
+#else
    if( event->modifier & SI_ALT )
       strcat( g_inputModifierText, SimTagDictionary::getString( IDADN_DIK_MODIFIER_ALT ) );
    if( event->modifier & SI_SHIFT )
       strcat( g_inputModifierText, SimTagDictionary::getString( IDADN_DIK_MODIFIER_SHIFT ) );
    if( event->modifier & SI_CTRL )
       strcat( g_inputModifierText, SimTagDictionary::getString( IDADN_DIK_MODIFIER_CTRL ) );
+#endif
    if( g_inputKeyNames[ event->objInst ].name )
       strcat( g_inputModifierText, g_inputKeyNames[ event->objInst ].name );
    else

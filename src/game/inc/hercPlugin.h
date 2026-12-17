@@ -116,7 +116,9 @@ class HercPlugin : public SimConsolePlugin
    // no destructor declared: the compiler-generated one is the original (see below)
    const char *consoleCallback( CMDConsole *con, int id, int argc, const char *argv[] );
    void init();
+#if STARSIEGE_VERSION != 1000
    void loadAllVehicleDefinitions();        // the "$CreateVehAccessKey" arm's loop
+#endif
    void endFrame();
 };
 

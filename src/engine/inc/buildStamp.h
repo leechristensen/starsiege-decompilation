@@ -12,6 +12,10 @@
 // 1.004's About box strings (0x0073aa58 in its image): tedwindow.cpp was compiled on Aug 13 1999
 #define BUILD_STAMP_DATE   "Aug 13 1999"
 #define BUILD_STAMP_TIME   "11:42:49"
+#elif STARSIEGE_VERSION == 1000
+// 1.000's About box strings (right after its format string): tedwindow.cpp was compiled on Feb 20 1999
+#define BUILD_STAMP_DATE   "Feb 20 1999"
+#define BUILD_STAMP_TIME   "17:09:39"
 #else
 #define BUILD_STAMP_DATE   "Jun  7 1999"
 #define BUILD_STAMP_TIME   "19:00:02"

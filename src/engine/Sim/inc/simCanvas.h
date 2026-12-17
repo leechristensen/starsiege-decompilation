@@ -52,7 +52,9 @@ public:
    // static init/exit: every constructed canvas is appended and
    // removed by its destructor; SimTerrain::applyVisibilityAndHazeDistances
    // reads element 0 (or NULL when empty) to reach the canvas surface.
+#if STARSIEGE_VERSION != 1000
    static Vector<SimCanvas*> canvasList;
+#endif
 
    SimCanvas();
    ~SimCanvas();

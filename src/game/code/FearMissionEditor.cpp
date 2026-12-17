@@ -1,3 +1,6 @@
+// 1.000 has no FearMissionEditor (no class name in its image): the mission editor of 1.003 and later.
+#if STARSIEGE_VERSION != 1000
+
 // Earlier getTOS inline (flag address in its own local), as in the original TU; see ts_camera.h
 #define SS_TS_CAMERA_GETTOS_REV1
 #include "FearMissionEditor.h"
@@ -1654,3 +1657,5 @@ void FearMissionEditor::rebuildCommandMap()
    // restore the flags
    mFlags = flags;
 }
+
+#endif // STARSIEGE_VERSION != 1000

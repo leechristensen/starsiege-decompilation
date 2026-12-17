@@ -1,11 +1,21 @@
 .486p
 .MODEL FLAT, SYSCALL
 
+; the build's STARSIEGE_VERSION (none: 0); 1.000 has no __ftol of its own, the runtime library's is linked
+IFDEF STARSIEGE_VERSION
+stdlibVersion = STARSIEGE_VERSION
+ELSE
+stdlibVersion = 0
+ENDIF
+
+IF stdlibVersion NE 1000
 .data
 m_stdval dd 00000000h
 roundnormalCtrlWord	   dw	0f7fh
+ENDIF
  
 .code
+IF stdlibVersion NE 1000
 __ftol PROC C
 	PUBLIC __ftol
 	fldcw WORD PTR roundnormalCtrlWord
@@ -14,6 +24,7 @@ __ftol PROC C
 	mov eax, m_stdval
 	RET
 __ftol ENDP
+ENDIF
 
 _stricmp	segment virtual
 	align	2

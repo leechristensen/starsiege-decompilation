@@ -23,6 +23,7 @@ class Config:
         # its address markers in the sources, `//@1004 0xVA` (match.mark_for).  With no build chosen nothing
         # changes: the default build's markers are `//@ 0xVA`.
         self.build = os.environ.get("SSM_BUILD") or None
+        self.build_defines = []
         if self.build:
             builds = c.get("builds", {})
             if self.build not in builds:
@@ -30,6 +31,7 @@ class Config:
                     self.build, os.path.basename(self.path), ", ".join(sorted(builds)) or "none"))
             b = dict(builds[self.build])
             more = b.pop("flags+", "")
+            self.build_defines = [f[2:] for f in more.split() if f.startswith("-D")]   # for the assembler too
             c.update(b)
             if more:
                 c["flags"] = c["flags"] + " " + more

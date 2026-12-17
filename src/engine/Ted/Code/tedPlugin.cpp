@@ -66,7 +66,9 @@ void TedPlugin::init()
 
    // add all the commands
    //    ex: addCommand( commandString, errorString, usageString, numArgs, &function );
+#if STARSIEGE_VERSION != 1000   // 1.000 has no setPlanet
    addCommand( "setPlanet", "could not add planet", "setPlanet( planetName );", 0, &TedPlugin::FsetPlanet );
+#endif
    addCommand( "initTed", "could not initialize TED.", "", 0, &TedPlugin::FinitTed );
    addCommand( "quitTed", "could not quit TED.", "", 0, &TedPlugin::FquitTed );
    addCommand( "attachToTerrain", "could not attach to terrain.", "<terrain name>", 0, &TedPlugin::FattachToTerrain );
@@ -86,8 +88,10 @@ void TedPlugin::init()
    addCommand( "setBrushPos", "could not set brush position.", "< x > < y >", 2, &TedPlugin::FsetBrushPos );
    addCommand( "setLButtonAction", "could not set left mouse button action.", "<action>", 1, &TedPlugin::FsetLButtonAction );
    addCommand( "setRButtonAction", "could not set right mouse button action.", "<action>", 1, &TedPlugin::FsetRButtonAction );
+#if STARSIEGE_VERSION != 1000   // 1.000 has no such command
    addCommand( "getLButtonActionIndex", "could not get left mouse button action.", "", 0, &TedPlugin::FgetLButtonActionIndex );
    addCommand( "getRButtonActionIndex", "could not get right mouse button action.", "", 0, &TedPlugin::FgetRButtonActionIndex );
+#endif
    addCommand( "relight", "could not relight the terrain.", "<hires - bool>", 1, &TedPlugin::Frelight );
    addCommand( "clearSelect", "could not clear the current selection.", "", 0, &TedPlugin::FclearSelect );
    addCommand( "undo", "could not undo last action.", "", 0, &TedPlugin::Fundo );
@@ -100,7 +104,9 @@ void TedPlugin::init()
    addCommand( "setFlagVal", "could not set flag values.", "[rotate] [flipx] [flipy] [empty{0-7}] [edit] [all]", 0, &TedPlugin::FsetFlagVal );
    addCommand( "setScaleVal", "could not set scale value", "", 0, &TedPlugin::FsetScaleVal );
    addCommand( "processAction", "failed to process action.", "<action>", 1, &TedPlugin::FprocessAction );
+#if STARSIEGE_VERSION != 1000   // 1.000 has no such command
    addCommand( "terrainAction", "failed to process action on terrain", "<action>", 1, &TedPlugin::FterrainAction );
+#endif
    addCommand( "setFlags", "could not set flag values.", "[rotate] [flipx] [flipy] [empty{0-7}] [edit] [all]", 0, &TedPlugin::FsetFlags );
    addCommand( "clearFlags", "could not clear flag values.", "[rotate] [flipx] [flipy] [empty{0-7}] [edit] [all]", 0, &TedPlugin::FclearFlags );
    addCommand( "toggleFlags", "could not toggle flag values.", "[rotate] [flipx] [flipy] [empty{0-7}] [edit] [all]", 0, &TedPlugin::FtoggleFlags );
@@ -130,9 +136,11 @@ void TedPlugin::init()
    addCommand( "loadPalette", "could not load palette file", "< palette file >", 0, &TedPlugin::FloadPalette );   
    addCommand( "assignMatList", "could not assign material list", "< material list file >", 1, &TedPlugin::FassignMatList );
    addCommand( "loadMatList", "could not load material list file", "< material list file >", 0, &TedPlugin::FloadMatList );   
+#if STARSIEGE_VERSION != 1000   // 1.000 has no such command
    addCommand( "getMaterialCount", "failed to get material count", "", 0, &TedPlugin::FgetMaterialCount );
    addCommand( "getMaterialName", "failed to retrieve material name", "<material index>", 1, &TedPlugin::FgetMaterialName );
    addCommand( "getMaterialIndex", "", "", 0, &TedPlugin::FgetMaterialIndex );
+#endif
    addCommand( "new", "failed to create new terrain file", "", 0, &TedPlugin::Fnew );
    addCommand( "open", "failed to open terrain file", "< filename >", 0, &TedPlugin::Fopen );
    addCommand( "close", "failed to close terrain file", "", 0, &TedPlugin::Fclose );
@@ -150,8 +158,10 @@ void TedPlugin::init()
    addCommand( "isActionMouseable", "Failed to get action", "<action index>", 1, &TedPlugin::FisActionMouseable );
    addCommand( "floatSelection", "Failed to float the selection", "", 0, &TedPlugin::FfloatSelection );
    addCommand( "floatPaste", "Could not float paste selection", "", 0, &TedPlugin::FfloatPaste );
+#if STARSIEGE_VERSION != 1000   // 1.000 has no such command
    addCommand( "mirrorGridBlock", "Could not mirror grid block", "<top|bottom|left|right> [x,y - block position]", 1, &TedPlugin::FmirrorGridBlock );
    addCommand( "getWorldName", "Failed to get world name", "", 0, &TedPlugin::FgetWorldName );
+#endif
 }
 
 // add a command into the list of commwands
@@ -288,6 +298,7 @@ bool TedPlugin::boolify( const char * val )
 // ----------------------------------------------------------------------
 //  All of the console functions are below
 // ----------------------------------------------------------------------
+#if STARSIEGE_VERSION != 1000
 //@WRITTEN 0x0066a8a4 TedPlugin::FsetPlanet
 const char * TedPlugin::FsetPlanet( int argc, const char *argv[] )
 {
@@ -297,6 +308,7 @@ const char * TedPlugin::FsetPlanet( int argc, const char *argv[] )
       simTed->initTerrainFromName( NULL );
    return( 0 );
 }
+#endif
 
 //@WRITTEN 0x0066a8c4 TedPlugin::FinitTed
 const char * TedPlugin::FinitTed( int argc, const char *argv[] )
@@ -521,7 +533,18 @@ const char * TedPlugin::FgetNumTerrainTypes( int argc, const char * argv[] )
       return( TED_ERROR );
    }
       
+#if STARSIEGE_VERSION == 1000   // 1.000 counts the type descriptions
+   // go through and add all the terrain types to the listbox
+   char *name = ls->getTypeDesc( true );
+   int count = 0;
+   while( name )
+   {
+      count++;
+      name = ls->getTypeDesc();
+   }
+#else
    int count = ls->getNumBaseTypes();
+#endif
    return( avar( "%d", count ) );
 }
 
@@ -582,7 +605,11 @@ const char * TedPlugin::Frelight( int argc, const char *argv[] )
 {
    argc;
 
+#if STARSIEGE_VERSION == 1000
+   simTed->relight(boolify(argv[1]));   // 1.000: not negated
+#else
    simTed->relight(!boolify(argv[1]));
+#endif
    
    return( 0 );
 }
@@ -1061,6 +1088,7 @@ const char * TedPlugin::FselectNamedSelection( int argc, const char *argv[] )
 
 //---------------------------------------------------------------------
 
+#if STARSIEGE_VERSION != 1000   // 1.000: no getMaterialCount/Name/Index (nor intToStr, which only they use)
 //@WRITTEN 0x0066bb68 intToStr
 const char * intToStr(int d)
 {
@@ -1104,6 +1132,7 @@ const char * TedPlugin::FgetMaterialIndex( int, const char ** )
 {
    return(intToStr(simTed->getMaterialIndex()));
 }
+#endif
 
 //---------------------------------------------------------------------
 
@@ -1870,6 +1899,7 @@ const char * TedPlugin::FfloatPaste( int argc, const char * argv[] )
    return( 0 );
 }
 
+#if STARSIEGE_VERSION != 1000   // 1.000: no mirrorGridBlock, terrainAction, get?ButtonActionIndex, getWorldName
 // this will mirror only the central block in a OneBlockMapsToAll grid pattern
 //@WRITTEN 0x0066d120 TedPlugin::FmirrorGridBlock
 const char * TedPlugin::FmirrorGridBlock( int argc, const char * argv[] )
@@ -1940,3 +1970,4 @@ const char * TedPlugin::FgetWorldName(int argc, const char * argv[])
    }
    return(TED_ERROR);
 }
+#endif

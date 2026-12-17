@@ -36,7 +36,9 @@ public:
    {
       foundMask = 0;
       promptLatched = false;
+#if STARSIEGE_VERSION != 1000
       oemInstall = false;
+#endif
    }
    void forgetDisc()
    {
