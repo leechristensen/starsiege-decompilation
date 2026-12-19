@@ -1,2 +1,3 @@
 *.cpp text eol=lf
 *.h text eol=lf
+reference/tools/remapart.cpp -text

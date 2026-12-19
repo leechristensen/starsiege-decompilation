@@ -1,5 +1,10 @@
 {
  "exe": "reference/exe/Starsiege_1003_ssp.exe",
+ "versions": "src",
+ "version": "1999-06_1.003",
+ "mounts": {
+  "tools": {"dir": "src/tools", "was": "engine/Tools"}
+ },
  "src": "src",
  "include": [
   "engine/console/inc",
@@ -27,6 +32,9 @@
  ],
  "flags": "-5 -O2 -a4 -f- -ff -k- -x- -pr -Jg -V -P -tWE -DBORLAND -DSTRICT -DEXPORT= -DWIN32 -w- -v -vi",
  "bc": "/path/to/BC5",
+ "bcb3": "/path/to/BCB3",
+ "vc6": "/path/to/VC6",
+ "masm": "/path/to/MASM611",
  "wine_template": "/path/to/wine-prefix",
  "kuna": "/path/to/kuna/decompiler/target/release/kuna",
  "libs": [
@@ -36,8 +44,8 @@
   ".tools/darkstar/rbterr.lib",
   ".tools/darkstar/rbts3.lib",
   ".tools/darkstar/rbCommon.lib",
-  "/path/to/BC5/LIB/cw32mt.lib",
-  "/path/to/BC5/LIB/c0w32.obj"
+  "${SSM_BC}/LIB/cw32mt.lib",
+  "${SSM_BC}/LIB/c0w32.obj"
  ],
  "resources": [
   "game/res/starsiege.rc",
@@ -50,43 +58,47 @@
   "game/code/ssActiveArray.cpp": "game/code/ssGuiChatController.cpp"
  },
  "exclude": [
-  "ssTest",
-  "Tools/MasterServer"
+  "ssTest"
  ],
  "state": "state",
  "functions": "ghidra_functions.txt",
  "builds": {
+  "1000": {
+   "exe": "reference/exe/Starsiege_1000_dynamix.exe",
+   "version": "1999-02_1.000",
+   "state": "builds/1000/state",
+   "functions": "",
+   "order": "builds/1000/link.order",
+   "file_flags": {"engine/Dgfx/code/glLoader.cpp": "-DSTARSIEGE_DYNAMIX"}
+  },
+  "1002": {
+   "exe": "reference/exe/Starsiege_1002_dynamix.exe",
+   "version": "1999-04_1.002",
+   "state": "builds/1002/state",
+   "functions": "",
+   "order": "builds/1002/link.order",
+   "file_flags": {"engine/Dgfx/code/glLoader.cpp": "-DSTARSIEGE_DYNAMIX"}
+  },
   "1004": {
    "exe": "reference/exe/Starsiege_1004_ssp.exe",
-   "flags+": "-DSTARSIEGE_VERSION=1004",
+   "version": "1999-08_1.004",
    "state": "builds/1004/state",
    "functions": "",
    "order": "builds/1004/link.order"
   },
-  "1000": {
-   "exe": "reference/exe/Starsiege_1000_dynamix.exe",
-   "flags+": "-DSTARSIEGE_VERSION=1000",
-   "file_flags": {
-    "engine/Dgfx/code/glLoader.cpp": "-DSTARSIEGE_DYNAMIX"
-   },
-   "state": "builds/1000/state",
-   "functions": "",
-   "order": "builds/1000/link.order"
-  },
   "mstrsvr": {
    "exe": "reference/mstrsvr/mstrsvr.exe",
-   "src": "src/engine/Tools",
+   "sources": "order",
    "include": [
-    "MasterServer/inc"
+    "tools/MasterServer/inc"
    ],
    "flags": "-5 -O2 -a4 -f- -ff -k- -x- -pr -Jg -v -V -P -tWE -DBORLAND -DSTRICT -DEXPORT= -DWIN32 -D_RTLDLL -Jg -x -vi",
    "libs": [
-    "/path/to/BC5/LIB/cw32mti.lib",
-    "/path/to/BC5/LIB/c0x32.obj"
+    "${SSM_BC}/LIB/cw32mti.lib",
+    "${SSM_BC}/LIB/c0x32.obj"
    ],
    "resources": [],
    "after": {},
-   "file_flags": {},
    "exclude": [],
    "state": "builds/mstrsvr/state",
    "functions": "",
@@ -96,6 +108,1040 @@
     "startup": "c0x32.obj",
     "output": "mstrsvr.exe",
     "libs": ["import32.lib", "cw32mti.lib"]
+   }
+  },
+  "extract": {
+   "exe": "reference/tools/extract.exe",
+   "compiler": "bcb3",
+   "sources": "order",
+   "include": [
+    "engine/console/inc",
+    "engine/Core/inc",
+    "engine/Dgfx/inc",
+    "engine/Ml/Inc",
+    "engine/Ts3/Inc",
+    "engine/inc"
+   ],
+   "flags": "-5 -O2 -a4 -f- -ff -k- -x- -pr -Jg -v -V -P -tWE -DBORLAND -DSTRICT -DEXPORT= -DWIN32 -O2 -vi",
+   "libs": [
+    ".tools/darkstar/rbgfxio.lib",
+    "${SSM_BC}/LIB/cw32mt.lib",
+    "${SSM_BC}/LIB/c0x32.obj"
+   ],
+   "resources": [],
+   "after": {},
+   "exclude": [],
+   "state": "builds/extract/state",
+   "functions": "",
+   "order": "builds/extract/link.order",
+   "link": {
+    "flags": "-c -w-dup -V4.0 -m -s -v -Tpe -ap",
+    "startup": "c0x32.obj",
+    "output": "Extract.exe",
+    "libs": ["import32.lib", "cw32mt.lib"]
+   }
+  },
+  "vtlist": {
+   "exe": "reference/tools/vtList.exe",
+   "compiler": "bcb3",
+   "sources": "order",
+   "include": [
+    "engine/console/inc",
+    "engine/Core/inc",
+    "engine/Dgfx/inc",
+    "engine/DNet/inc",
+    "engine/inc",
+    "engine/common/Sim/Inc",
+    "engine/Ml/Inc",
+    "engine/Sim/inc",
+    "engine/Ts3/Inc"
+   ],
+   "flags": "-5 -O2 -a4 -f- -ff -k- -x- -pr -Jg -v -V -P -tWE -DBORLAND -DSTRICT -DEXPORT= -DWIN32 -O2 -vi",
+   "libs": [
+    ".tools/darkstar/rbgfxio.lib",
+    "${SSM_BC}/LIB/cw32mt.lib",
+    "${SSM_BC}/LIB/c0x32.obj"
+   ],
+   "resources": [],
+   "after": {},
+   "exclude": [],
+   "state": "builds/vtlist/state",
+   "functions": "",
+   "order": "builds/vtlist/link.order",
+   "link": {
+    "flags": "-c -w-dup -V4.0 -m -s -v -Tpe -ap",
+    "startup": "c0x32.obj",
+    "output": "VTList.exe",
+    "libs": ["import32.lib", "cw32mt.lib"]
+   }
+  },
+  "vt": {
+   "exe": "reference/tools/vt.exe",
+   "compiler": "bcb3",
+   "sources": "order",
+   "include": [
+    "engine/console/inc",
+    "engine/Core/inc",
+    "engine/Dgfx/inc",
+    "engine/DNet/inc",
+    "engine/inc",
+    "engine/common/Sim/Inc",
+    "engine/Ml/Inc",
+    "engine/Sim/inc",
+    "engine/Ts3/Inc",
+    "engine/Window/Inc"
+   ],
+   "flags": "-5 -O2 -a4 -f- -ff -k- -x- -pr -Jg -v -V -P -tWE -DBORLAND -DSTRICT -DEXPORT= -DWIN32 -O2 -vi",
+   "libs": [
+    ".tools/darkstar/rbgfxio.lib",
+    ".tools/darkstar/rbml.lib",
+    "${SSM_BC}/LIB/cw32mt.lib",
+    "${SSM_BC}/LIB/c0x32.obj"
+   ],
+   "resources": [],
+   "after": {},
+   "exclude": [],
+   "state": "builds/vt/state",
+   "functions": "",
+   "order": "builds/vt/link.order",
+   "link": {
+    "flags": "-c -w-dup -V4.0 -m -s -v -Tpe -ap",
+    "startup": "c0x32.obj",
+    "output": "VT.exe",
+    "libs": ["import32.lib", "cw32mt.lib"]
+   }
+  },
+  "remapart": {
+   "exe": "reference/tools/RemapArt.exe",
+   "version": "1999-02_remapart",
+   "sources": "order",
+   "include": [
+    "engine/console/inc",
+    "engine/Core/inc",
+    "engine/Dgfx/inc",
+    "engine/DNet/inc",
+    "engine/inc",
+    "engine/common/Sim/Inc",
+    "engine/Ml/Inc",
+    "engine/Sim/inc",
+    "engine/Ts3/Inc"
+   ],
+   "flags": "-5 -O2 -a4 -f- -ff -k- -x- -pr -Jg -V -P -tWE -DBORLAND -DSTRICT -DEXPORT= -DWIN32 -w- -v -vi",
+   "libs": [
+    ".tools/darkstar/rbgfxio.lib",
+    "${SSM_BC}/LIB/cw32mt.lib",
+    "${SSM_BC}/LIB/c0w32.obj"
+   ],
+   "resources": ["game/res/starsiege.rc"],
+   "after": {},
+   "exclude": [],
+   "state": "builds/remapart/state",
+   "functions": "",
+   "order": "builds/remapart/link.order",
+   "link": {
+    "flags": "-c -Tpe -aa -V4.0 -m -s",
+    "startup": "c0w32.obj",
+    "output": "RemapArt.exe",
+    "libs": ["import32.lib", "cw32mt.lib"]
+   }
+  },
+  "remapskins": {
+   "exe": "reference/tools/RemapSkins.exe",
+   "version": "1998-07_remapskins",
+   "sources": "order",
+   "include": [
+    "Core/inc",
+    "Dgfx/inc",
+    "Ml/Inc",
+    "Ts3/Inc",
+    "console/inc"
+   ],
+   "flags": "-5 -O2 -a4 -f- -ff -k- -x- -pr -Jg -V -P -tWE -DBORLAND -DSTRICT -DEXPORT= -DWIN32 -w- -v -vi",
+   "libs": [
+    ".tools/darkstar/rbgfxio.lib",
+    "${SSM_BC}/LIB/cw32mt.lib",
+    "${SSM_BC}/LIB/c0w32.obj"
+   ],
+   "mounts": {"tools": {"dir": "src/tools", "was": "engine/Tools"}, "res": "src/1999-08_1.004/game/res"},
+   "resources": ["res/starsiege.rc"],
+   "after": {},
+   "exclude": [],
+   "state": "builds/remapskins/state",
+   "functions": "",
+   "order": "builds/remapskins/link.order",
+   "link": {
+    "flags": "-c -Tpe -aa -V4.0 -m -s",
+    "startup": "c0w32.obj",
+    "output": "RemapSkins.exe",
+    "libs": ["import32.lib", "cw32mt.lib"]
+   }
+  },
+  "infinitespawn": {
+   "exe": "reference/tools/InfiniteSpawn.exe",
+   "compiler": "bcb3",
+   "sources": "order",
+   "include": [],
+   "flags": "-5 -O2 -a4 -f- -ff -k- -x- -pr -Jg -v -V -P -tWE -DBORLAND -DSTRICT -DEXPORT= -DWIN32 -O2 -vi",
+   "libs": [
+    "${SSM_BC}/LIB/cw32mt.lib",
+    "${SSM_BC}/LIB/c0w32.obj"
+   ],
+   "resources": ["tools/InfiniteSpawn/code/spawnit.rc"],
+   "after": {},
+   "exclude": [],
+   "state": "builds/infinitespawn/state",
+   "functions": "",
+   "order": "builds/infinitespawn/link.order",
+   "link": {
+    "flags": "-c -w-dup -V4.0 -m -s -v -Tpe -aa",
+    "startup": "c0w32.obj",
+    "output": "InfiniteSpawn.exe",
+    "libs": ["import32.lib", "cw32mt.lib"]
+   }
+  },
+  "babuild": {
+   "exe": "reference/tools/BaBuild.exe",
+   "compiler": "bcb3",
+   "sources": "order",
+   "include": [
+    "engine/console/inc",
+    "engine/Core/inc",
+    "engine/Dgfx/inc",
+    "engine/Ml/Inc",
+    "engine/inc"
+   ],
+   "flags": "-5 -O2 -a4 -f- -ff -k- -x- -pr -Jg -v -V -P -tWE -DBORLAND -DSTRICT -DEXPORT= -DWIN32 -O2 -vi",
+   "libs": [
+    ".tools/darkstar/rbgfxio.lib",
+    ".tools/darkstar/rbml.lib",
+    "${SSM_BC}/LIB/cw32mt.lib",
+    "${SSM_BC}/LIB/c0x32.obj"
+   ],
+   "resources": [],
+   "after": {},
+   "exclude": [],
+   "state": "builds/babuild/state",
+   "functions": "",
+   "order": "builds/babuild/link.order",
+   "link": {
+    "flags": "-c -w-dup -V4.0 -m -s -v -Tpe -ap",
+    "startup": "c0x32.obj",
+    "output": "BaBuild.exe",
+    "libs": ["import32.lib", "cw32mt.lib"]
+   }
+  },
+  "zedshape": {
+   "exe": "reference/tools/zedShape.exe",
+   "compiler": "bcb3",
+   "version": "darkstar",
+   "sources": "order",
+   "include": [
+    "console/inc",
+    "Core/inc",
+    "Dgfx/inc",
+    "Interior/inc",
+    "Ml/Inc",
+    "Ts3/Inc"
+   ],
+   "flags": "-5 -O2 -a4 -f- -ff -k- -x- -pr -Jg -v -V -P -tWE -DBORLAND -DSTRICT -DEXPORT= -DWIN32 -O2 -vi",
+   "libs": [
+    ".tools/darkstar/rbgfxio.lib",
+    ".tools/darkstar/rbml.lib",
+    "${SSM_BC}/LIB/cw32mt.lib",
+    "${SSM_BC}/LIB/c0x32.obj"
+   ],
+   "resources": [],
+   "after": {},
+   "exclude": [],
+   "state": "builds/zedshape/state",
+   "functions": "",
+   "order": "builds/zedshape/link.order",
+   "link": {
+    "flags": "-c -w-dup -V4.0 -m -s -v -Tpe -ap",
+    "startup": "c0x32.obj",
+    "output": "zedShape.exe",
+    "libs": ["import32.lib", "cw32mt.lib"]
+   }
+  },
+  "zedbuild": {
+   "exe": "reference/tools/zedBuild.exe",
+   "compiler": "bcb3",
+   "version": "darkstar",
+   "sources": "order",
+   "include": [
+    "console/inc",
+    "Core/inc",
+    "Dgfx/inc",
+    "Interior/inc",
+    "Ml/Inc",
+    "Ts3/Inc"
+   ],
+   "flags": "-5 -O2 -a4 -f- -ff -k- -x- -pr -Jg -v -V -P -tWE -DBORLAND -DSTRICT -DEXPORT= -DWIN32 -O2 -vi",
+   "libs": [
+    ".tools/darkstar/rbgfxio.lib",
+    ".tools/darkstar/rbml.lib",
+    "${SSM_BC}/LIB/cw32mt.lib",
+    "${SSM_BC}/LIB/c0x32.obj"
+   ],
+   "resources": [],
+   "after": {},
+   "exclude": [],
+   "state": "builds/zedbuild/state",
+   "functions": "",
+   "order": "builds/zedbuild/link.order",
+   "link": {
+    "flags": "-c -w-dup -V4.0 -m -s -v -Tpe -ap",
+    "startup": "c0x32.obj",
+    "output": "zedBuild.exe",
+    "libs": ["import32.lib", "cw32mt.lib"]
+   }
+  },
+  "zedlight": {
+   "exe": "reference/tools/zedlight.exe",
+   "compiler": "bcb3",
+   "version": "darkstar",
+   "sources": "order",
+   "include": [
+    "console/inc",
+    "Core/inc",
+    "Dgfx/inc",
+    "Interior/inc",
+    "Ml/Inc",
+    "Ts3/Inc"
+   ],
+   "flags": "-5 -O2 -a4 -f- -ff -k- -x- -pr -Jg -v -V -P -tWE -DBORLAND -DSTRICT -DEXPORT= -DWIN32 -O2 -vi",
+   "libs": [
+    ".tools/darkstar/rbgfxio.lib",
+    ".tools/darkstar/rbml.lib",
+    "${SSM_BC}/LIB/cw32mt.lib",
+    "${SSM_BC}/LIB/c0x32.obj"
+   ],
+   "resources": [],
+   "after": {},
+   "exclude": [],
+   "state": "builds/zedlight/state",
+   "functions": "",
+   "order": "builds/zedlight/link.order",
+   "link": {
+    "flags": "-c -w-dup -V4.0 -m -s -v -Tpe -ap",
+    "startup": "c0x32.obj",
+    "output": "zedLight.exe",
+    "libs": ["import32.lib", "cw32mt.lib"]
+   }
+  },
+  "launch": {
+   "exe": "reference/tools/Launch.exe",
+   "compiler": "bcb3",
+   "sources": "order",
+   "include": [],
+   "flags": "-5 -O2 -a4 -f- -ff -k- -x- -pr -Jg -v -V -P -tWE -DBORLAND -DSTRICT -DEXPORT= -DWIN32 -O2 -vi",
+   "libs": [
+    "${SSM_BC}/LIB/cw32mt.lib",
+    "${SSM_BC}/LIB/c0w32.obj"
+   ],
+   "resources": [],
+   "after": {},
+   "exclude": [],
+   "state": "builds/launch/state",
+   "functions": "",
+   "order": "builds/launch/link.order",
+   "link": {
+    "flags": "-c -w-dup -V4.0 -m -s -v -Tpe -aa",
+    "startup": "c0w32.obj",
+    "output": "launch.exe",
+    "libs": ["import32.lib", "cw32mt.lib"]
+   }
+  },
+  "textable": {
+   "exe": "reference/tools/texTable.exe",
+   "compiler": "bcb3",
+   "version": "1999-05_textable",
+   "sources": "order",
+   "include": [
+    "engine/Core/inc",
+    "engine/Dgfx/inc",
+    "engine/Ml/Inc",
+    "engine/Ts3/Inc",
+    "engine/Terrain/Inc",
+    "engine/console/inc",
+    "engine/inc"
+   ],
+   "studio": {
+    "drive": {"letter": "D", "as": "Phoenix", "root": "engine",
+              "inc": ["engine/Core/inc", "engine/Dgfx/inc", "engine/Ml/Inc", "engine/Ts3/Inc", "engine/Terrain/Inc",
+                      "engine/console/inc", "engine/inc"]},
+    "include": ["inc", "D:\\Phoenix\\Inc"],
+    "srcdir": "code"
+   },
+   "flags": "-5 -O2 -a4 -f- -ff -k- -x- -pr -Jg -v -V -P -tWE -DBORLAND -DSTRICT -DEXPORT= -DWIN32 -v -vi- -pc -DDEBUG -x -Od -k -O2 -vi",
+   "libs": [
+    ".tools/darkstar/rbgfxio.lib",
+    ".tools/darkstar/rbml.lib",
+    "${SSM_BC}/LIB/cw32mt.lib",
+    "${SSM_BC}/LIB/c0x32.obj"
+   ],
+   "resources": [],
+   "after": {},
+   "exclude": [],
+   "state": "builds/textable/state",
+   "functions": "",
+   "order": "builds/textable/link.order",
+   "link": {
+    "flags": "-c -w-dup -V4.0 -m -s -v -Tpe -ap",
+    "startup": "c0x32.obj",
+    "output": "TexTable.exe",
+    "libs": ["import32.lib", "cw32mt.lib"]
+   }
+  },
+  "mpmerger": {
+   "exe": "reference/tools/mpMerger.exe",
+   "compiler": "bcb3",
+   "version": "darkstar",
+   "sources": "order",
+   "include": [
+    "Core/inc",
+    "Dgfx/inc",
+    "Ml/Inc",
+    "Ts3/Inc",
+    "console/inc"
+   ],
+   "studio": {
+    "drive": {"letter": "E", "as": "fear\\darkstar", "root": "",
+              "inc": ["Core/inc", "Dgfx/inc", "Ml/Inc", "Ts3/Inc", "console/inc"]},
+    "include": ["inc", "e:\\fear\\darkstar\\inc"],
+    "srcdir": "code"
+   },
+   "flags": "-5 -O2 -a4 -f- -ff -k- -x- -pr -Jg -v -V -P -tWE -DBORLAND -DSTRICT -DEXPORT= -DWIN32 -v -vi- -pc -DDEBUG -x -Od -k -Jg -x",
+   "libs": [
+    ".tools/darkstar/rbgfxio.lib",
+    ".tools/darkstar/rbml.lib",
+    "${SSM_BC}/LIB/cw32mt.lib",
+    "${SSM_BC}/LIB/c0x32.obj"
+   ],
+   "resources": [],
+   "after": {},
+   "exclude": [],
+   "state": "builds/mpmerger/state",
+   "functions": "",
+   "order": "builds/mpmerger/link.order",
+   "link": {
+    "flags": "-c -w-dup -V4.0 -m -s -v -Tpe -ap",
+    "startup": "c0x32.obj",
+    "output": "mpMerger.exe",
+    "libs": ["import32.lib", "cw32mt.lib"]
+   }
+  },
+  "vmerge": {
+   "exe": "reference/tools/VMerge.exe",
+   "compiler": "bcb3",
+   "version": "1998-05_vmerge",
+   "sources": "order",
+   "include": [
+    "Core/inc",
+    "Dgfx/inc",
+    "Ml/Inc",
+    "Ts3/Inc",
+    "console/inc"
+   ],
+   "studio": {
+    "drive": {"letter": "E", "as": "darkstar", "root": "",
+              "inc": ["Core/inc", "Dgfx/inc", "Ml/Inc", "Ts3/Inc", "console/inc"]},
+    "include": ["inc", "e:\\darkstar\\inc"],
+    "srcdir": "code"
+   },
+   "flags": "-5 -O2 -a4 -f- -ff -k- -x- -pr -Jg -v -V -P -tWE -DBORLAND -DSTRICT -DEXPORT= -DWIN32 -D_RTLDLL -v -vi- -pc -DDEBUG -x -Od -k",
+   "libs": [
+    ".tools/darkstar/rbgfxio.lib",
+    ".tools/darkstar/rbml.lib",
+    "${SSM_BC}/LIB/cw32mti.lib",
+    "${SSM_BC}/LIB/c0x32.obj"
+   ],
+   "resources": [],
+   "after": {},
+   "exclude": [],
+   "state": "builds/vmerge/state",
+   "functions": "",
+   "order": "builds/vmerge/link.order",
+   "link": {
+    "flags": "-c -w-dup -V4.0 -m -s -v -Tpe -ap",
+    "startup": "c0x32.obj",
+    "output": "VMerge.exe",
+    "libs": ["import32.lib", "cw32mti.lib"]
+   }
+  },
+  "picanew": {
+   "exe": "reference/tools/picaNew.exe",
+   "compiler": "bcb3",
+   "version": "1998-11_picanew",
+   "sources": "order",
+   "include": [
+    "Core/inc",
+    "Dgfx/inc",
+    "Ml/Inc",
+    "Ts3/Inc",
+    "console/inc",
+    "tools/picanew/lpng/inc",
+    "tools/picanew/zlib/inc"
+   ],
+   "studio": {
+    "drive": {"letter": "E", "as": "darkstar", "root": "",
+              "inc": ["Core/inc", "Dgfx/inc", "Ml/Inc", "Ts3/Inc", "console/inc", "tools/picanew/lpng/inc",
+                      "tools/picanew/zlib/inc"]},
+    "include": ["inc", "e:\\darkstar\\inc"],
+    "srcdir": "code",
+    "borland": "C:\\Apps\\Borland\\CBuilder3"
+   },
+   "flags": "-5 -O2 -a4 -f- -ff -k- -x- -pr -Jg -v -V -P -tWE -DBORLAND -DSTRICT -DEXPORT= -DWIN32 -D_RTLDLL -v -vi- -pc -DDEBUG -x -Od -k -Jg",
+   "cflags": "-a4 -f- -x- -pr -v- -tWE -DBORLAND -DSTRICT -DEXPORT= -DWIN32 -vi- -pc -x -H= -Hu",
+   "libs": [
+    ".tools/darkstar/rbgfxio.lib",
+    ".tools/darkstar/rbml.lib",
+    "${SSM_BC}/LIB/cw32mti.lib",
+    "${SSM_BC}/LIB/c0x32.obj"
+   ],
+   "resources": [],
+   "after": {},
+   "exclude": [],
+   "state": "builds/picanew/state",
+   "functions": "",
+   "order": "builds/picanew/link.order",
+   "link": {
+    "flags": "-c -w-dup -V4.0 -m -s -v -Tpe -ap",
+    "startup": "c0x32.obj",
+    "output": "picaNew.exe",
+    "libs": ["import32.lib", "cw32mti.lib"]
+   }
+  },
+  "matilda2": {
+   "exe": "reference/tools/matilda2.exe",
+   "toolchain": "msvc",
+   "compiler": "vc6",
+   "version": "1999-02_matilda2",
+   "sources": [
+    "Core/code/CORE.CPP",
+    "Core/code/PERSIST.CPP",
+    "Core/code/base.cpp",
+    "Core/code/blkstrm.cpp",
+    "Core/code/filrstrm.cpp",
+    "Core/code/filstrm.cpp",
+    "Core/code/filwstrm.cpp",
+    "Core/code/lzhrstrm.cpp",
+    "Core/code/lzhuff.cpp",
+    "Core/code/lzhwstrm.cpp",
+    "Core/code/m_qsort.cpp",
+    "Core/code/memstrm.cpp",
+    "Core/code/resDictionary.cpp",
+    "Core/code/resManager.cpp",
+    "Core/code/rlerstrm.cpp",
+    "Core/code/rlewstrm.cpp",
+    "Core/code/streamio.cpp",
+    "Core/code/stringTable.cpp",
+    "Core/code/volstrm.cpp",
+    "Core/code/types.asm",
+    "Dgfx/code/b_draw.cpp",
+    "Dgfx/code/fn_table.cpp",
+    "Dgfx/code/g_barray.cpp",
+    "Dgfx/code/g_bitmap.cpp",
+    "Dgfx/code/g_cds.cpp",
+    "Dgfx/code/g_clear.cpp",
+    "Dgfx/code/g_clip.cpp",
+    "Dgfx/code/g_font.cpp",
+    "Dgfx/code/g_fontrend.cpp",
+    "Dgfx/code/g_pal.cpp",
+    "Dgfx/code/g_point.cpp",
+    "Dgfx/code/g_surfac.cpp",
+    "Dgfx/code/gfxRes.cpp",
+    "Dgfx/code/l_draw.cpp",
+    "Dgfx/code/m_random.cpp",
+    "Dgfx/code/p_edge.cpp",
+    "Dgfx/code/p_funcs.cpp",
+    "Dgfx/code/p_txcach.cpp",
+    "Dgfx/code/r_draw.cpp",
+    "Dgfx/code/writfunc.cpp",
+    "Dgfx/code/b_blit.asm",
+    "Dgfx/code/g_bm.asm",
+    "Dgfx/code/g_cleara.asm",
+    "Dgfx/code/g_contxt.asm",
+    "Dgfx/code/g_timer.asm",
+    "Dgfx/code/l_raster.asm",
+    "Dgfx/code/p_rastdc.asm",
+    "Dgfx/code/p_scane.asm",
+    "Dgfx/code/p_txrc.asm",
+    "Dgfx/code/rn_fill.asm",
+    "Dgfx/code/rn_nontx.asm",
+    "Dgfx/code/rn_nptex.asm",
+    "Dgfx/code/rn_persp.asm",
+    "Ml/Code/m_base.asm",
+    "Ml/Code/m_dot.asm",
+    "Ml/Code/m_matf.asm",
+    "tools/Matilda/code/ChangeLighting.cpp",
+    "tools/Matilda/code/Mledit.cpp",
+    "tools/Matilda/code/NullEditDlg.cpp",
+    "tools/Matilda/code/RGBEditDlg.cpp",
+    "tools/Matilda/code/StdAfx.cpp",
+    "tools/Matilda/code/TEXEditDlg.cpp",
+    "tools/Matilda/code/colorPreviewFrame.cpp",
+    "tools/Matilda/code/commonProps.cpp",
+    "tools/Matilda/code/copyDetailDlg.cpp",
+    "tools/Matilda/code/detailLevelsDlg.cpp",
+    "tools/Matilda/code/gfxPreviewWind.cpp",
+    "tools/Matilda/code/matilda2.cpp",
+    "tools/Matilda/code/matilda2Dlg.cpp",
+    "tools/Matilda/code/palEditDlg.cpp",
+    "tools/Matilda/code/palHelp.cpp",
+    "tools/Matilda/code/palSelListBox.cpp",
+    "Ts3/code/ts_PointArray.cpp",
+    "Ts3/code/ts_camera.cpp",
+    "Ts3/code/ts_light.cpp",
+    "Ts3/code/ts_material.cpp",
+    "Ts3/code/ts_template.cpp",
+    "Ts3/code/ts_vertex.cpp",
+    "Ts3/code/ts_fast.asm",
+    "Ts3/code/ts_matRender.cpp"
+   ],
+   "include": [
+    "tools/Matilda/inc",
+    "tools/Matilda/res"
+   ],
+   "flags": "/nologo /GB /Zp4 /MDd /W3 /GR /GX /ZI /Od /DDEBUG /D_DEBUG /DWIN32 /D_WINDOWS /DMSVC /DM_BACK /DSTRICT /DEXPORT /D_MBCS /D_AFXDLL /D_USERENTRY=__cdecl",
+   "msvc": {
+    "drive": {
+     "letter": "D",
+     "root": "",
+     "as": "darkstar",
+     "mount": {"Tools": "tools"},
+     "inc": [
+      "Core/inc",
+      "Ml/Inc",
+      "Dgfx/inc",
+      "Ts3/Inc",
+      "Interior/inc",
+      "console/inc"
+     ]
+    },
+    "names": {
+     "tools/Matilda/code/ChangeLighting.cpp": "D:\\darkstar\\Tools\\Matilda\\Code\\ChangeLighting.cpp",
+     "tools/Matilda/code/colorPreviewFrame.cpp": "D:\\darkstar\\Tools\\Matilda\\Code\\colorPreviewFrame.cpp",
+     "tools/Matilda/code/commonProps.cpp": "D:\\darkstar\\Tools\\Matilda\\Code\\commonProps.cpp",
+     "tools/Matilda/code/copyDetailDlg.cpp": "D:\\darkstar\\Tools\\Matilda\\Code\\copyDetailDlg.cpp",
+     "tools/Matilda/code/detailLevelsDlg.cpp": "D:\\darkstar\\Tools\\Matilda\\Code\\detailLevelsDlg.cpp",
+     "tools/Matilda/code/gfxPreviewWind.cpp": "D:\\darkstar\\Tools\\Matilda\\Code\\gfxPreviewWind.cpp",
+     "tools/Matilda/code/matilda2.cpp": "D:\\darkstar\\Tools\\Matilda\\Code\\matilda2.cpp",
+     "tools/Matilda/code/matilda2Dlg.cpp": "D:\\darkstar\\Tools\\Matilda\\Code\\matilda2Dlg.cpp",
+     "tools/Matilda/code/Mledit.cpp": "D:\\darkstar\\Tools\\Matilda\\Code\\Mledit.cpp",
+     "tools/Matilda/code/NullEditDlg.cpp": "D:\\darkstar\\Tools\\Matilda\\Code\\NullEditDlg.cpp",
+     "tools/Matilda/code/palEditDlg.cpp": "D:\\darkstar\\Tools\\Matilda\\Code\\palEditDlg.cpp",
+     "tools/Matilda/code/palHelp.cpp": "D:\\darkstar\\Tools\\Matilda\\Code\\palHelp.cpp",
+     "tools/Matilda/code/palSelListBox.cpp": "D:\\darkstar\\Tools\\Matilda\\Code\\palSelListBox.cpp",
+     "tools/Matilda/code/RGBEditDlg.cpp": "D:\\darkstar\\Tools\\Matilda\\Code\\RGBEditDlg.cpp",
+     "tools/Matilda/code/StdAfx.cpp": "D:\\darkstar\\Tools\\Matilda\\Code\\StdAfx.cpp",
+     "tools/Matilda/code/TEXEditDlg.cpp": "D:\\darkstar\\Tools\\Matilda\\Code\\TEXEditDlg.cpp",
+     "Core/code/PERSIST.CPP": "code\\persist.cpp"
+    },
+    "project": {
+     "dir": "tools/Matilda",
+     "sources": "link",
+     "pch": {
+      "auto": "stdafx.h",
+      "name": "matilda2.pch"
+     },
+     "sessions": [
+      {
+       "texts": "tools/Matilda/earlier"
+      },
+      {
+       "sources": [
+        "tools/Matilda/code/gfxPreviewWind.cpp",
+        "tools/Matilda/code/matilda2Dlg.cpp",
+        "tools/Matilda/code/Mledit.cpp"
+       ]
+      }
+     ]
+    },
+    "groups": [
+     {
+      "dirs": [
+       "Dgfx"
+      ],
+      "flags": "/nologo /Zp4 /GR /W3 /DMSVC /DWIN32 /DEXPORT= /DSTRICT /D_USERENTRY=__cdecl /Od /Gd /Zi /DDEBUG /D_DEBUG /MDd /DNODLLAPI /DM_NOFILEIO",
+      "srcdir": "code",
+      "include": [
+       "inc",
+       "glide",
+       "d:\\darkstar\\inc",
+       "lib"
+      ]
+     },
+     {
+      "dirs": [
+       "Core",
+       "Ts3",
+       "Ml"
+      ],
+      "flags": "/nologo /Zp4 /GR /W3 /DMSVC /DWIN32 /DEXPORT= /DSTRICT /D_USERENTRY=__cdecl /Od /Gd /Zi /DDEBUG /D_DEBUG /MDd",
+      "srcdir": "code",
+      "include": [
+       "inc",
+       "d:\\darkstar\\inc",
+       "lib"
+      ]
+     }
+    ]
+   },
+   "libs": [
+    "${SSM_BC}/VC98/MFC/LIB/MFCS42D.LIB",
+    "${SSM_BC}/VC98/MFC/LIB/MFC42D.LIB",
+    "${SSM_BC}/VC98/LIB/MSVCRTD.LIB",
+    "${SSM_BC}/VC98/LIB/KERNEL32.LIB",
+    "${SSM_BC}/VC98/LIB/USER32.LIB",
+    "${SSM_BC}/VC98/LIB/GDI32.LIB",
+    "${SSM_BC}/VC98/LIB/OLDNAMES.LIB"
+   ],
+   "resources": [],
+   "after": {},
+   "exclude": [],
+   "state": "builds/matilda2/state",
+   "functions": "",
+   "order": "builds/matilda2/link.order",
+   "link": {
+    "project": "Tools/Matilda",
+    "output": "Exe\\matilda2.exe",
+    "flags": "/nologo /subsystem:windows /incremental:yes /pdb:Exe\\matilda2.pdb /debug /machine:I386",
+    "objects": [
+     "tools/Matilda/code/ChangeLighting.cpp", "tools/Matilda/code/colorPreviewFrame.cpp",
+     "tools/Matilda/code/commonProps.cpp", "tools/Matilda/code/copyDetailDlg.cpp",
+     "tools/Matilda/code/detailLevelsDlg.cpp", "tools/Matilda/code/gfxPreviewWind.cpp",
+     "tools/Matilda/code/matilda2.cpp", "tools/Matilda/code/matilda2Dlg.cpp",
+     "tools/Matilda/code/Mledit.cpp", "tools/Matilda/code/NullEditDlg.cpp", "tools/Matilda/code/palEditDlg.cpp",
+     "tools/Matilda/code/palHelp.cpp", "tools/Matilda/code/palSelListBox.cpp", "tools/Matilda/code/RGBEditDlg.cpp",
+     "tools/Matilda/code/StdAfx.cpp", "tools/Matilda/code/TEXEditDlg.cpp", "tools/Matilda/res/matilda2.rc"
+    ],
+    "rc": {"flags": "/l 0x409 /d _DEBUG /d _AFXDLL", "include": ["tools/Matilda/inc", "tools/Matilda/res"]},
+    "libs": [
+     {"name": "dmml", "dir": "Ml", "members": "m_atan m_atrig m_base m_bscan m_coll m_collision m_dot m_div m_euler m_fix m_fpuCW m_log m_map m_matf m_mdiv m_mul m_mulf m_plane m_quat m_quatf m_random m_reduce m_sqrt m_trig template"},
+     {"name": "dmcore", "dir": "Core", "members": "base bitset bitstream crc16 fileName m_qsort registry RVecAlloc stringTable threadBase timer types blkstrm filrstrm filstrm filwstrm lzhrstrm lzhuff lzhwstrm memstrm resDictionary resManager rlerstrm rlewstrm streamio volstrm PERSIST"},
+     {"name": "dmts3", "dir": "Ts3", "members": "ts_fast ts_BoundingBox ts_camera ts_CelAnimMesh ts_light ts_material ts_matRender ts_PointArray ts_RenderContext ts_shadow ts_shape ts_shapeInst ts_partInstance ts_template ts_transform ts_plane ts_color ts_vertex"},
+     {"name": "dmgfx", "dir": "Dgfx", "members": "g_surfac gdmanag gdevice fn_table gglidedev glidesfc glidetx glidein gOGLDev gOGLSfc gOGLTx gOGLFn gOGLTCache glLoader gsdevice g_sub g_mem g_cds g_ddraw ddrawguids p_scane p_txrc g_fontrend g_point g_clip g_clear g_cleara b_blit b_draw g_contxt r_draw rn_fill r_raster writfunc rn_filln rn_nontx rn_nptex rn_persp p_rastn p_rastdc p_edge p_funcs gbase p_txcach l_draw l_raster ddrawerr g_timer m_random"},
+     {"name": "dmgfxio", "dir": "Dgfx", "members": "g_bitmap g_barray g_font g_bm g_timer g_pal gfxRes g_clip palMap"}
+    ]
+   }
+  },
+  "zed": {
+   "exe": "reference/tools/Zed.exe",
+   "toolchain": "msvc",
+   "compiler": "vc6",
+   "version": "darkstar",
+   "sources": [
+    "tools/Zed/3DMWorld.cpp",
+    "tools/Zed/asgntext.cpp",
+    "tools/Zed/AsPalMat.cpp",
+    "tools/Zed/BOrdrDlg.cpp",
+    "tools/Zed/BrushAttributesDialog.cpp",
+    "tools/Zed/BrushGroup.cpp",
+    "tools/Zed/BrushGroupDialog.cpp",
+    "tools/Zed/BspManagerDialog.cpp",
+    "tools/Zed/bspnode.cpp",
+    "tools/Zed/ChildFrm.cpp",
+    "tools/Zed/ConstructiveBsp.cpp",
+    "tools/Zed/CreateBoxDialog.cpp",
+    "tools/Zed/CreateCylDialog.cpp",
+    "tools/Zed/CreateSpheroidDialog.cpp",
+    "tools/Zed/CreateStaircaseDialog.cpp",
+    "tools/Zed/CreateTriDialog.cpp",
+    "tools/Zed/DetailSettings.cpp",
+    "tools/Zed/EditSun.cpp",
+    "tools/Zed/EntitiesDialog.cpp",
+    "tools/Zed/Entity.cpp",
+    "tools/Zed/GlobalEnvironment.cpp",
+    "tools/Zed/GlobalSettingsDialog.cpp",
+    "tools/Zed/GridSizeDialog.cpp",
+    "tools/Zed/GroupView.cpp",
+    "tools/Zed/ITRBuildOpt.cpp",
+    "tools/Zed/ITRLightOpt.cpp",
+    "tools/Zed/itrmatrix.cpp",
+    "tools/Zed/ITRShapeOpt.cpp",
+    "tools/Zed/Light.cpp",
+    "tools/Zed/LightBlankProp.cpp",
+    "tools/Zed/LightDlg.cpp",
+    "tools/Zed/LightEmitterProp.cpp",
+    "tools/Zed/LightProp.cpp",
+    "tools/Zed/LightPropertySheet.cpp",
+    "tools/Zed/LightStateProp.cpp",
+    "tools/Zed/LightView.cpp",
+    "tools/Zed/MainFrm.cpp",
+    "tools/Zed/Matcanvs.cpp",
+    "tools/Zed/MaterialProperties.cpp",
+    "tools/Zed/MatVuDlg.cpp",
+    "tools/Zed/NewFDlg.cpp",
+    "tools/Zed/ObjectView.cpp",
+    "tools/Zed/ProgressBar.cpp",
+    "tools/Zed/RenderCamera.cpp",
+    "tools/Zed/SClrDlg.cpp",
+    "tools/Zed/SelectClassname.cpp",
+    "tools/Zed/Splitter.cpp",
+    "tools/Zed/StdAfx.cpp",
+    "tools/Zed/TextureView.cpp",
+    "tools/Zed/THRED.cpp",
+    "tools/Zed/ThredBrush.cpp",
+    "tools/Zed/THREDDoc.cpp",
+    "tools/Zed/ThredParser.cpp",
+    "tools/Zed/THREDView.cpp",
+    "tools/Zed/TransformMatrix.cpp",
+    "tools/Zed/TSDialog.cpp",
+    "tools/Zed/VDescDlg.cpp",
+    "Core/code/CORE.CPP",
+    "Core/code/PERSIST.CPP",
+    "Core/code/RVecAlloc.cpp",
+    "Core/code/base.cpp",
+    "Core/code/bitstream.cpp",
+    "Core/code/blkstrm.cpp",
+    "Core/code/crc16.cpp",
+    "Core/code/fileName.cpp",
+    "Core/code/filrstrm.cpp",
+    "Core/code/filstrm.cpp",
+    "Core/code/filwstrm.cpp",
+    "Core/code/lzhrstrm.cpp",
+    "Core/code/lzhuff.cpp",
+    "Core/code/lzhwstrm.cpp",
+    "Core/code/m_qsort.cpp",
+    "Core/code/memstrm.cpp",
+    "Core/code/resDictionary.cpp",
+    "Core/code/resManager.cpp",
+    "Core/code/rlerstrm.cpp",
+    "Core/code/rlewstrm.cpp",
+    "Core/code/streamio.cpp",
+    "Core/code/stringTable.cpp",
+    "Core/code/volstrm.cpp",
+    "Core/code/types.asm",
+    "Dgfx/code/b_draw.cpp",
+    "Dgfx/code/fn_table.cpp",
+    "Dgfx/code/g_barray.cpp",
+    "Dgfx/code/g_bitmap.cpp",
+    "Dgfx/code/g_cds.cpp",
+    "Dgfx/code/g_clear.cpp",
+    "Dgfx/code/g_clip.cpp",
+    "Dgfx/code/g_font.cpp",
+    "Dgfx/code/g_fontrend.cpp",
+    "Dgfx/code/g_pal.cpp",
+    "Dgfx/code/g_point.cpp",
+    "Dgfx/code/g_surfac.cpp",
+    "Dgfx/code/gfxRes.cpp",
+    "Dgfx/code/l_draw.cpp",
+    "Dgfx/code/m_random.cpp",
+    "Dgfx/code/p_edge.cpp",
+    "Dgfx/code/p_funcs.cpp",
+    "Dgfx/code/p_txcach.cpp",
+    "Dgfx/code/r_draw.cpp",
+    "Dgfx/code/writfunc.cpp",
+    "Dgfx/code/b_blit.asm",
+    "Dgfx/code/g_bm.asm",
+    "Dgfx/code/g_cleara.asm",
+    "Dgfx/code/g_contxt.asm",
+    "Dgfx/code/g_timer.asm",
+    "Dgfx/code/l_raster.asm",
+    "Dgfx/code/p_rastdc.asm",
+    "Dgfx/code/p_scane.asm",
+    "Dgfx/code/p_txrc.asm",
+    "Dgfx/code/rn_fill.asm",
+    "Dgfx/code/rn_nontx.asm",
+    "Dgfx/code/rn_nptex.asm",
+    "Dgfx/code/rn_persp.asm",
+    "Interior/code/itrShapeEdit.cpp",
+    "Interior/code/itrbasiclighting.cpp",
+    "Interior/code/itrbit.cpp",
+    "Interior/code/itrcollision.cpp",
+    "Interior/code/itrlighting.cpp",
+    "Interior/code/itrshape.cpp",
+    "Interior/code/polyBSPClip.cpp",
+    "Interior/code/tplane.cpp",
+    "Interior/code/zedPersLight.cpp",
+    "Ml/Code/m_euler.cpp",
+    "Ml/Code/m_base.asm",
+    "Ml/Code/m_dot.asm",
+    "Ml/Code/m_matf.asm",
+    "Ml/Code/m_trig.asm",
+    "Ts3/code/ts_PointArray.cpp",
+    "Ts3/code/ts_RenderContext.cpp",
+    "Ts3/code/ts_camera.cpp",
+    "Ts3/code/ts_light.cpp",
+    "Ts3/code/ts_matRender.cpp",
+    "Ts3/code/ts_material.cpp",
+    "Ts3/code/ts_template.cpp",
+    "Ts3/code/ts_vertex.cpp",
+    "Ts3/code/ts_fast.asm"
+   ],
+   "include": [
+    "tools/Zed",
+    "tools/Zed/res"
+   ],
+   "flags": "/nologo /GB /Zp4 /MDd /W3 /GR /GX /ZI /Od /D_DEBUG /DWIN32 /D_WINDOWS /DGRIDTOOL /DDEBUG /DWIN /DMSVC /D_AFXDLL /DCOREAPI=__cdecl /D_MBCS",
+   "msvc": {
+    "drive": {
+     "letter": "D",
+     "root": "",
+     "as": "darkstar",
+     "mount": {"Tools": "tools"},
+     "inc": [
+      "Core/inc",
+      "Ml/Inc",
+      "Dgfx/inc",
+      "Ts3/Inc",
+      "Interior/inc",
+      "console/inc"
+     ]
+    },
+    "pch": {"create": "tools/Zed/StdAfx.cpp", "header": "stdafx.h", "dirs": ["tools/Zed"]},
+    "file_flags": {
+     "tools/Zed/Matcanvs.cpp": "/nologo /GB /Zp4 /MDd /W3 /GR /GX /ZI /Od /D_DEBUG /DWIN32 /D_WINDOWS /DGRIDTOOL /DWIN /DMSVC /D_AFXDLL /DCOREAPI=__cdecl /D_MBCS",
+     "tools/Zed/MaterialProperties.cpp": "/nologo /GB /Zp4 /MDd /W3 /GR /GX /ZI /Od /D_DEBUG /DWIN32 /D_WINDOWS /DGRIDTOOL /DWIN /DMSVC /D_AFXDLL /DCOREAPI=__cdecl /D_MBCS"
+    },
+    "names": {
+     "tools/Zed/3DMWorld.cpp": "D:\\darkstar\\Tools\\zed\\3DMWorld.cpp",
+     "tools/Zed/AsPalMat.cpp": "D:\\darkstar\\Tools\\zed\\AsPalMat.cpp",
+     "tools/Zed/BOrdrDlg.cpp": "D:\\darkstar\\Tools\\zed\\BOrdrDlg.cpp",
+     "tools/Zed/BrushAttributesDialog.cpp": "D:\\darkstar\\Tools\\zed\\BrushAttributesDialog.cpp",
+     "tools/Zed/BrushGroup.cpp": "D:\\darkstar\\Tools\\zed\\BrushGroup.cpp",
+     "tools/Zed/BrushGroupDialog.cpp": "D:\\darkstar\\Tools\\zed\\BrushGroupDialog.cpp",
+     "tools/Zed/BspManagerDialog.cpp": "D:\\darkstar\\Tools\\zed\\BspManagerDialog.cpp",
+     "tools/Zed/ChildFrm.cpp": "D:\\darkstar\\Tools\\zed\\ChildFrm.cpp",
+     "tools/Zed/ConstructiveBsp.cpp": "D:\\darkstar\\Tools\\zed\\ConstructiveBsp.cpp",
+     "tools/Zed/CreateBoxDialog.cpp": "D:\\darkstar\\Tools\\zed\\CreateBoxDialog.cpp",
+     "tools/Zed/CreateCylDialog.cpp": "D:\\darkstar\\Tools\\zed\\CreateCylDialog.cpp",
+     "tools/Zed/CreateSpheroidDialog.cpp": "D:\\darkstar\\Tools\\zed\\CreateSpheroidDialog.cpp",
+     "tools/Zed/CreateStaircaseDialog.cpp": "D:\\darkstar\\Tools\\zed\\CreateStaircaseDialog.cpp",
+     "tools/Zed/CreateTriDialog.cpp": "D:\\darkstar\\Tools\\zed\\CreateTriDialog.cpp",
+     "tools/Zed/DetailSettings.cpp": "D:\\darkstar\\Tools\\zed\\DetailSettings.cpp",
+     "tools/Zed/EditSun.cpp": "D:\\darkstar\\Tools\\zed\\EditSun.cpp",
+     "tools/Zed/EntitiesDialog.cpp": "D:\\darkstar\\Tools\\zed\\EntitiesDialog.cpp",
+     "tools/Zed/Entity.cpp": "D:\\darkstar\\Tools\\zed\\Entity.cpp",
+     "tools/Zed/GlobalEnvironment.cpp": "D:\\darkstar\\Tools\\zed\\GlobalEnvironment.cpp",
+     "tools/Zed/GlobalSettingsDialog.cpp": "D:\\darkstar\\Tools\\zed\\GlobalSettingsDialog.cpp",
+     "tools/Zed/GridSizeDialog.cpp": "D:\\darkstar\\Tools\\zed\\GridSizeDialog.cpp",
+     "tools/Zed/GroupView.cpp": "D:\\darkstar\\Tools\\zed\\GroupView.cpp",
+     "tools/Zed/ITRBuildOpt.cpp": "D:\\darkstar\\Tools\\zed\\ITRBuildOpt.cpp",
+     "tools/Zed/ITRLightOpt.cpp": "D:\\darkstar\\Tools\\zed\\ITRLightOpt.cpp",
+     "tools/Zed/ITRShapeOpt.cpp": "D:\\darkstar\\Tools\\zed\\ITRShapeOpt.cpp",
+     "tools/Zed/Light.cpp": "D:\\darkstar\\Tools\\zed\\Light.cpp",
+     "tools/Zed/LightBlankProp.cpp": "D:\\darkstar\\Tools\\zed\\LightBlankProp.cpp",
+     "tools/Zed/LightDlg.cpp": "D:\\darkstar\\Tools\\zed\\LightDlg.cpp",
+     "tools/Zed/LightEmitterProp.cpp": "D:\\darkstar\\Tools\\zed\\LightEmitterProp.cpp",
+     "tools/Zed/LightProp.cpp": "D:\\darkstar\\Tools\\zed\\LightProp.cpp",
+     "tools/Zed/LightPropertySheet.cpp": "D:\\darkstar\\Tools\\zed\\LightPropertySheet.cpp",
+     "tools/Zed/LightStateProp.cpp": "D:\\darkstar\\Tools\\zed\\LightStateProp.cpp",
+     "tools/Zed/LightView.cpp": "D:\\darkstar\\Tools\\zed\\LightView.cpp",
+     "tools/Zed/MainFrm.cpp": "D:\\darkstar\\Tools\\zed\\MainFrm.cpp",
+     "tools/Zed/MatVuDlg.cpp": "D:\\darkstar\\Tools\\zed\\MatVuDlg.cpp",
+     "tools/Zed/Matcanvs.cpp": "D:\\darkstar\\Tools\\zed\\Matcanvs.cpp",
+     "tools/Zed/MaterialProperties.cpp": "D:\\darkstar\\Tools\\zed\\MaterialProperties.cpp",
+     "tools/Zed/NewFDlg.cpp": "D:\\darkstar\\Tools\\zed\\NewFDlg.cpp",
+     "tools/Zed/ObjectView.cpp": "D:\\darkstar\\Tools\\zed\\ObjectView.cpp",
+     "tools/Zed/ProgressBar.cpp": "D:\\darkstar\\Tools\\zed\\ProgressBar.cpp",
+     "tools/Zed/RenderCamera.cpp": "D:\\darkstar\\Tools\\zed\\RenderCamera.cpp",
+     "tools/Zed/SClrDlg.cpp": "D:\\darkstar\\Tools\\zed\\SClrDlg.cpp",
+     "tools/Zed/SelectClassname.cpp": "D:\\darkstar\\Tools\\zed\\SelectClassname.cpp",
+     "tools/Zed/Splitter.cpp": "D:\\darkstar\\Tools\\zed\\Splitter.cpp",
+     "tools/Zed/StdAfx.cpp": "D:\\darkstar\\Tools\\zed\\StdAfx.cpp",
+     "tools/Zed/THRED.cpp": "D:\\darkstar\\Tools\\zed\\THRED.cpp",
+     "tools/Zed/THREDDoc.cpp": "D:\\darkstar\\Tools\\zed\\THREDDoc.cpp",
+     "tools/Zed/THREDView.cpp": "D:\\darkstar\\Tools\\zed\\THREDView.cpp",
+     "tools/Zed/TSDialog.cpp": "D:\\darkstar\\Tools\\zed\\TSDialog.cpp",
+     "tools/Zed/TextureView.cpp": "D:\\darkstar\\Tools\\zed\\TextureView.cpp",
+     "tools/Zed/ThredBrush.cpp": "D:\\darkstar\\Tools\\zed\\ThredBrush.cpp",
+     "tools/Zed/ThredParser.cpp": "D:\\darkstar\\Tools\\zed\\ThredParser.cpp",
+     "tools/Zed/TransformMatrix.cpp": "D:\\darkstar\\Tools\\zed\\TransformMatrix.cpp",
+     "tools/Zed/VDescDlg.cpp": "D:\\darkstar\\Tools\\zed\\VDescDlg.cpp",
+     "tools/Zed/asgntext.cpp": "D:\\darkstar\\Tools\\zed\\AsgnText.cpp",
+     "tools/Zed/bspnode.cpp": "D:\\darkstar\\Tools\\zed\\bspnode.cpp",
+     "tools/Zed/itrmatrix.cpp": "D:\\darkstar\\Tools\\zed\\itrmatrix.cpp",
+     "Core/code/PERSIST.CPP": "code\\persist.cpp",
+     "Core/code/RVecAlloc.cpp": "code\\rvecAlloc.cpp",
+     "Interior/code/itrShapeEdit.cpp": "code\\itrshapeedit.cpp"
+    },
+    "groups": [
+     {
+      "dirs": [
+       "Dgfx"
+      ],
+      "flags": "/nologo /Zp4 /GR /W3 /DMSVC /DWIN32 /DEXPORT= /DSTRICT /D_USERENTRY=__cdecl /Od /Gd /Zi /DDEBUG /D_DEBUG /MDd /DNODLLAPI /DM_NOFILEIO",
+      "srcdir": "code",
+      "include": [
+       "inc",
+       "glide",
+       "d:\\darkstar\\inc",
+       "lib"
+      ]
+     },
+     {
+      "dirs": [
+       "Core",
+       "Ts3",
+       "Ml",
+       "Interior",
+       "console"
+      ],
+      "flags": "/nologo /Zp4 /GR /W3 /DMSVC /DWIN32 /DEXPORT= /DSTRICT /D_USERENTRY=__cdecl /Od /Gd /Zi /DDEBUG /D_DEBUG /MDd",
+      "srcdir": "code",
+      "include": [
+       "inc",
+       "d:\\darkstar\\inc",
+       "lib"
+      ]
+     }
+    ]
+   },
+   "libs": [
+    "${SSM_BC}/VC98/MFC/LIB/MFCS42D.LIB",
+    "${SSM_BC}/VC98/MFC/LIB/MFC42D.LIB",
+    "${SSM_BC}/VC98/LIB/MSVCRTD.LIB",
+    "${SSM_BC}/VC98/LIB/KERNEL32.LIB",
+    "${SSM_BC}/VC98/LIB/USER32.LIB",
+    "${SSM_BC}/VC98/LIB/GDI32.LIB",
+    "${SSM_BC}/VC98/LIB/COMCTL32.LIB",
+    "${SSM_BC}/VC98/LIB/ADVAPI32.LIB",
+    "${SSM_BC}/VC98/LIB/OLDNAMES.LIB"
+   ],
+   "resources": [],
+   "after": {},
+   "exclude": [],
+   "state": "builds/zed/state",
+   "functions": "",
+   "order": "builds/zed/link.order",
+   "link": {
+    "project": "Tools/zed",
+    "output": "Debug\\Zed.exe",
+    "objdir": "Debug",
+    "flags": "/nologo /subsystem:windows /incremental:yes /pdb:Debug\\Zed.pdb /debug /machine:I386",
+    "history": {"texts": "tools/Zed/earlier", "rebuilt": ["tools/Zed/THRED.cpp", "tools/Zed/THREDView.cpp"]},
+    "objects": [
+     "tools/Zed/3DMWorld.cpp", "tools/Zed/asgntext.cpp", "tools/Zed/AsPalMat.cpp", "tools/Zed/BOrdrDlg.cpp",
+     "tools/Zed/BrushAttributesDialog.cpp", "tools/Zed/BrushGroup.cpp", "tools/Zed/BrushGroupDialog.cpp",
+     "tools/Zed/BspManagerDialog.cpp", "tools/Zed/bspnode.cpp", "tools/Zed/ChildFrm.cpp",
+     "tools/Zed/ConstructiveBsp.cpp", "tools/Zed/CreateBoxDialog.cpp", "tools/Zed/CreateCylDialog.cpp",
+     "tools/Zed/CreateSpheroidDialog.cpp", "tools/Zed/CreateStaircaseDialog.cpp", "tools/Zed/CreateTriDialog.cpp",
+     "tools/Zed/DetailSettings.cpp", "tools/Zed/EditSun.cpp", "tools/Zed/EntitiesDialog.cpp",
+     "tools/Zed/Entity.cpp", "tools/Zed/GlobalEnvironment.cpp", "tools/Zed/GlobalSettingsDialog.cpp",
+     "tools/Zed/GridSizeDialog.cpp", "tools/Zed/GroupView.cpp", "tools/Zed/ITRBuildOpt.cpp",
+     "tools/Zed/ITRLightOpt.cpp", "tools/Zed/itrmatrix.cpp", "tools/Zed/ITRShapeOpt.cpp", "tools/Zed/Light.cpp",
+     "tools/Zed/LightBlankProp.cpp", "tools/Zed/LightDlg.cpp", "tools/Zed/LightEmitterProp.cpp",
+     "tools/Zed/LightProp.cpp", "tools/Zed/LightPropertySheet.cpp", "tools/Zed/LightStateProp.cpp",
+     "tools/Zed/LightView.cpp", "tools/Zed/MainFrm.cpp", "tools/Zed/Matcanvs.cpp",
+     "tools/Zed/MaterialProperties.cpp", "tools/Zed/MatVuDlg.cpp", "tools/Zed/NewFDlg.cpp",
+     "tools/Zed/ObjectView.cpp", "tools/Zed/ProgressBar.cpp", "tools/Zed/RenderCamera.cpp",
+     "tools/Zed/SClrDlg.cpp", "tools/Zed/SelectClassname.cpp", "tools/Zed/Splitter.cpp", "tools/Zed/StdAfx.cpp",
+     "tools/Zed/TextureView.cpp", "tools/Zed/THRED.cpp", "tools/Zed/ThredBrush.cpp",
+     "tools/Zed/THREDDoc.cpp", "tools/Zed/ThredParser.cpp", "tools/Zed/THREDView.cpp",
+     "tools/Zed/TransformMatrix.cpp", "tools/Zed/TSDialog.cpp", "tools/Zed/VDescDlg.cpp", "tools/Zed/THRED.rc"
+    ],
+    "rc": {"flags": "/l 0x409 /d _DEBUG /d _AFXDLL", "include": ["tools/Zed", "tools/Zed/res"]},
+    "libs": [
+     {"name": "dmcore", "dir": "Core", "members": "base bitset bitstream crc16 fileName m_qsort registry RVecAlloc stringTable threadBase timer types blkstrm filrstrm filstrm filwstrm lzhrstrm lzhuff lzhwstrm memstrm resDictionary resManager rlerstrm rlewstrm streamio volstrm PERSIST"},
+     {"name": "dmgfx", "dir": "Dgfx", "members": "g_surfac gdmanag gdevice fn_table gglidedev glidesfc glidetx glidein gOGLDev gOGLSfc gOGLTx gOGLFn gOGLTCache glLoader gsdevice g_sub g_mem g_cds g_ddraw ddrawguids p_scane p_txrc g_fontrend g_point g_clip g_clear g_cleara b_blit b_draw g_contxt r_draw rn_fill r_raster writfunc rn_filln rn_nontx rn_nptex rn_persp p_rastn p_rastdc p_edge p_funcs gbase p_txcach l_draw l_raster ddrawerr g_timer m_random"},
+     {"name": "dmgfxio", "dir": "Dgfx", "members": "g_bitmap g_barray g_font g_bm g_timer g_pal gfxRes g_clip palMap"},
+     {"name": "dmml", "dir": "Ml", "members": "m_atan m_atrig m_base m_bscan m_coll m_collision m_dot m_div m_euler m_fix m_fpuCW m_log m_map m_matf m_mdiv m_mul m_mulf m_plane m_quat m_quatf m_random m_reduce m_sqrt m_trig template"},
+     {"name": "dmts3", "dir": "Ts3", "members": "ts_fast ts_BoundingBox ts_camera ts_CelAnimMesh ts_light ts_material ts_matRender ts_PointArray ts_RenderContext ts_shadow ts_shape ts_shapeInst ts_partInstance ts_template ts_transform ts_plane ts_color ts_vertex"},
+     {"name": "dmitr", "dir": "Interior", "members": "itrgeometry itrinstance itrlighting itrrender itrcollision itrmetrics itrbit itrshape polyBSPClip tplane"},
+     {"name": "dmzeditr", "dir": "Interior", "members": "itrshapeedit itrbasiclighting zedperslight itrmatrix"}
+    ]
    }
   }
  }

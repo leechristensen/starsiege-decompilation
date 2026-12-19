@@ -2,14 +2,19 @@
 """Write an ssm config for one build variant beside ./ssm.json, from the machine's tool paths.
 
     python3 scripts/ssm_config.py VARIANT --bc DIR --wine-template DIR [--tasm DIR] [--work DIR] [--out FILE]
+                                  [--bcb3 DIR] [--vc6 DIR] [--masm DIR]
 
 VARIANT is one of VARIANTS: the originals to compare with and the flags that build them.  The variants
 differ in one file's flags (`file_flags`), so every other object is the same and the object cache
 serves both.  One config serves every release the tree builds: `exe` is the variant's 1.003, and each
 entry of ssm.json's `builds` (`bin/ssm --build 1004`, or SSM_BUILD=1004) gets the variant's original of
-that release; a build that is another program (`mstrsvr`, the master server) keeps its own original,
-its libraries' /path/to/BC5 is replaced as the default build's, and its empty `file_flags` keeps the
-variant's flags out of it, so it is the same build whichever variant's config is used.  The config is written in the repository's root (ssm takes the root from the config's
+that release.  A release that has one variant only (1.000 and 1.002, Dynamix's) keeps its own original
+and its own `file_flags`, and a build that is another program (`mstrsvr`, the studio's tools) keeps its
+own original and gets an empty `file_flags`, which keeps the variant's flags out of it: those are the
+same builds whichever variant's config is used.  `${SSM_BC}` in a build's `libs` is its compiler tree,
+resolved by ssm itself.  The tools built by other compilers need their trees: `--bcb3` (C++Builder 3's
+Borland C++ 5.3), `--vc6` (Visual C++ 6.0) and `--masm` (MASM 6.11d); a build whose tree is not given
+says so when it is used, and the others work without it.  The config is written in the repository's root (ssm takes the root from the config's
 directory; ssm.*.json is ignored by git), ssm.<VARIANT>.json unless --out says otherwise; point
 SSM_CONFIG at it.  It also downloads the prebuilt engine libraries the link needs
 (scripts/fetch_libs.py).  Used by the CI workflow and the Dockerfile's ssm-config.
@@ -44,6 +49,9 @@ def main():
     ap.add_argument("--wine-template", required=True, help="the wine prefix ssm copies from")
     ap.add_argument("--tasm", help="Turbo Assembler's directory (default: TASM beside --bc)")
     ap.add_argument("--work", help="ssm's scratch (default: /dev/shm/ssm-<uid>/<checkout>)")
+    ap.add_argument("--bcb3", help="C++Builder 3's Borland C++ 5.3 (BIN, LIB, INCLUDE): the 5.3 tool builds")
+    ap.add_argument("--vc6", help="Visual C++ 6.0 (VC98/, MSDEV98/): matilda2 and zed")
+    ap.add_argument("--masm", help="MASM 6.11d (BIN/ML.EXE): matilda2's and zed's assembly sources")
     ap.add_argument("--out", help="the config to write (default: ssm.VARIANT.json in the root)")
     a = ap.parse_args()
 
@@ -53,12 +61,14 @@ def main():
         c = json.load(f)
     c["exe"] = exe
     for release, b in c.get("builds", {}).items():
-        if b.get("exe") == original(release, "ssp"):      # a release of the game; another target keeps its exe
+        if b.get("exe") == original(release, "ssp"):      # a release of the game in both variants
             b["exe"] = original(release, a.variant)
-        if "libs" in b:
-            b["libs"] = [p.replace("/path/to/BC5", bc) for p in b["libs"]]
+        elif not b.get("exe", "").startswith("reference/exe/"):
+            b.setdefault("file_flags", {})                # another program: the variant's flags stay out
     c["bc"] = bc
-    c["libs"] = [p.replace("/path/to/BC5", bc) for p in c["libs"]]
+    for k in ("bcb3", "vc6", "masm"):
+        if getattr(a, k):
+            c[k] = os.path.abspath(getattr(a, k))
     fetch_libs.fetch()
     c["wine_template"] = os.path.abspath(a.wine_template)
     if a.tasm:
