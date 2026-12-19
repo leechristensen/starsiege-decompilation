@@ -1,7 +1,7 @@
 # Task note: the 1.000 build
 
 The tree builds 1.000 as well (Feb 20 1999, the retail release; Dynamix's own
-`reference/exe/Starsiege_1000_dynamix.exe`, 3,442,688 bytes, sha256 `42569d34...a8a298`), byte for byte: 16117
+`reference/exe/Starsiege_1000_dynamix.exe`, 3,442,688 bytes, sha256 `42569d34...a8a298`), byte for byte: 14747
 MATCH, 0 open, `file: identical`. Read `AGENTS.md` first: everything there holds, with what follows on top.
 
 ## The version

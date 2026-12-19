@@ -1,6 +1,6 @@
 # Task note: the 1.004 build
 
-The tree builds `Starsiege.exe` 1.003 byte for byte (`bin/ssm scan` reads 16531 MATCH, 0 open).
+The tree builds `Starsiege.exe` 1.003 byte for byte (`bin/ssm scan` reads 15099 MATCH, 0 open).
 The same tree is now to build 1.004 as well (Aug 13 1999, two months later; `reference/exe/README.md`). You work
 on that. Read `AGENTS.md` first: everything there holds, with what follows on top.
 

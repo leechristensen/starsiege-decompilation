@@ -19,18 +19,18 @@ each of them is built byte for byte (`file: identical`) from `src/`:
 
 | program | original | build | functions | compiler | CI |
 |---|---|---|---|---|---|
-| Starsiege 1.003, Starsiege Players' edit (the target) | `reference/exe/Starsiege_1003_ssp.exe` | (default) | 16,531 | Borland C++ 5.02 | yes |
-| Starsiege 1.003, Dynamix | `reference/exe/Starsiege_1003_dynamix.exe` | (default), `dynamix` config | 16,531 | Borland C++ 5.02 | yes |
-| Starsiege 1.004, Starsiege Players' edit | `reference/exe/Starsiege_1004_ssp.exe` | `--build 1004` | 16,694 | Borland C++ 5.02 | yes |
-| Starsiege 1.004, Dynamix | `reference/exe/Starsiege_1004_dynamix.exe` | `--build 1004`, `dynamix` config | 16,694 | Borland C++ 5.02 | yes |
-| Starsiege 1.002, Dynamix | `reference/exe/Starsiege_1002_dynamix.exe` | `--build 1002` | 16,205 | Borland C++ 5.02 | yes |
-| Starsiege 1.000, Dynamix (retail) | `reference/exe/Starsiege_1000_dynamix.exe` | `--build 1000` | 16,078 | Borland C++ 5.02 | yes |
+| Starsiege 1.003, Starsiege Players' edit (the target) | `reference/exe/Starsiege_1003_ssp.exe` | (default) | 15,099 | Borland C++ 5.02 | yes |
+| Starsiege 1.003, Dynamix | `reference/exe/Starsiege_1003_dynamix.exe` | (default), `dynamix` config | 15,099 | Borland C++ 5.02 | yes |
+| Starsiege 1.004, Starsiege Players' edit | `reference/exe/Starsiege_1004_ssp.exe` | `--build 1004` | 15,296 | Borland C++ 5.02 | yes |
+| Starsiege 1.004, Dynamix | `reference/exe/Starsiege_1004_dynamix.exe` | `--build 1004`, `dynamix` config | 15,296 | Borland C++ 5.02 | yes |
+| Starsiege 1.002, Dynamix | `reference/exe/Starsiege_1002_dynamix.exe` | `--build 1002` | 14,775 | Borland C++ 5.02 | yes |
+| Starsiege 1.000, Dynamix (retail) | `reference/exe/Starsiege_1000_dynamix.exe` | `--build 1000` | 14,747 | Borland C++ 5.02 | yes |
 | the master server | `reference/mstrsvr/mstrsvr.exe` | `--build mstrsvr` | 53 | Borland C++ 5.02 | yes |
-| RemapArt | `reference/tools/RemapArt.exe` | `--build remapart` | 921 | Borland C++ 5.02 | yes |
-| RemapSkins | `reference/tools/RemapSkins.exe` | `--build remapskins` | 491 | Borland C++ 5.02 | yes |
-| extract, vtList, vt (the volume tools) | `reference/tools/extract.exe`, `vtList.exe`, `vt.exe` | `--build extract`, `vtlist`, `vt` | 656, 671, 840 | Borland C++ 5.3 | no |
-| InfiniteSpawn, BaBuild, Launch | `reference/tools/InfiniteSpawn.exe`, `BaBuild.exe`, `Launch.exe` | `--build infinitespawn`, `babuild`, `launch` | 299, 558, 285 | Borland C++ 5.3 | no |
-| zedShape, zedBuild, zedLight | `reference/tools/zedShape.exe`, `zedBuild.exe`, `zedlight.exe` | `--build zedshape`, `zedbuild`, `zedlight` | 848, 997, 1,158 | Borland C++ 5.3 | no |
+| RemapArt | `reference/tools/RemapArt.exe` | `--build remapart` | 837 | Borland C++ 5.02 | yes |
+| RemapSkins | `reference/tools/RemapSkins.exe` | `--build remapskins` | 473 | Borland C++ 5.02 | yes |
+| extract, vtList, vt (the volume tools) | `reference/tools/extract.exe`, `vtList.exe`, `vt.exe` | `--build extract`, `vtlist`, `vt` | 603, 618, 786 | Borland C++ 5.3 | no |
+| InfiniteSpawn, BaBuild, Launch | `reference/tools/InfiniteSpawn.exe`, `BaBuild.exe`, `Launch.exe` | `--build infinitespawn`, `babuild`, `launch` | 299, 504, 285 | Borland C++ 5.3 | no |
+| zedShape, zedBuild, zedLight | `reference/tools/zedShape.exe`, `zedBuild.exe`, `zedlight.exe` | `--build zedshape`, `zedbuild`, `zedlight` | 795, 944, 1,100 | Borland C++ 5.3 | no |
 | texTable, mpMerger, VMerge, picaNew (debug builds) | `reference/tools/texTable.exe`, `mpMerger.exe`, `VMerge.exe`, `picaNew.exe` | `--build textable`, `mpmerger`, `vmerge`, `picanew` | 562, 1,091, 534, 563 | Borland C++ 5.3 | no |
 | matilda2 | `reference/tools/matilda2.exe` | `--build matilda2` | 1,829 | Visual C++ 6.0, MASM 6.11d | no |
 | Zed | `reference/tools/Zed.exe` | `--build zed` | 4,878 | Visual C++ 6.0, MASM 6.11d | no |
@@ -122,8 +122,7 @@ Two ways: a container that has everything, or the same steps by hand on Linux.
    them the same). `tasm` defaults to `TASM` beside `bc`, which is where tribes-build-image has it. Or
    edit `ssm.json` itself: `bc` and `wine_template` (`exe` already names the target in `reference/exe/`;
    relative paths are taken from the config's directory; `${SSM_BC}` in a build's `libs` stands for
-   its compiler tree), then run `python3 scripts/fetch_libs.py` for the engine libraries
-   (`ssm_config.py` does that itself). `kuna` is optional (`--flow` only; "kuna" below): add it to
+   its compiler tree). `kuna` is optional (`--flow` only; "kuna" below): add it to
    either. The builds of other compilers need their trees ("Other compilers").
 
 5. Check: `python3 reference/exe/verify.py` (the original executables' hashes), then the three
@@ -167,7 +166,7 @@ time ("The scratch directory" below).
 that changed since the last run), compares every function with the original's bytes and writes the
 result to `state/`. About a minute the first time, 30 to 40 seconds after that. It should end:
 
-    functions: 16531 MATCH  0 REF  0 DIFF  0 LOST  0 EXTRA  (0 open)
+    functions: 15099 MATCH  0 REF  0 DIFF  0 LOST  0 EXTRA  (0 open)
     ...
     .text: 2908160 of 2908160 bytes are ours (100.00%): ...
 
@@ -224,7 +223,7 @@ version `1999-08_1.004`, the complete base, and the 1.003 build the version `199
 holds the files whose 1.003 text differs ("Versions" below; `rounds/build-1004.md`). Its state is
 `builds/1004/state/`, its link order `builds/1004/link.order`, its scratch its own:
 
-    bin/ssm --build 1004 scan --check      # functions: 16694 MATCH  0 REF  0 DIFF  0 LOST  0 EXTRA  (0 open)
+    bin/ssm --build 1004 scan --check      # functions: 15296 MATCH  0 REF  0 DIFF  0 LOST  0 EXTRA  (0 open)
     bin/ssm --build 1004 link
     bin/ssm --build 1004 image             # file: identical (3615232 bytes, sha256 59f6d94e38d3e8a98598bea2714aec06127aa253635613d1001dcd18a69b2e37)
 
@@ -244,7 +243,7 @@ the Landscape mapper before their console scripting, the older terrain, sky, inp
 `rounds/build-1002.md`), and ten files 1.003 has that 1.002 does not (`removed`). Its state is
 `builds/1002/state/`, its link order `builds/1002/link.order`:
 
-    bin/ssm --build 1002 scan --check      # functions: 16205 MATCH  0 REF  0 DIFF  0 LOST  0 EXTRA  (0 open)
+    bin/ssm --build 1002 scan --check      # functions: 14775 MATCH  0 REF  0 DIFF  0 LOST  0 EXTRA  (0 open)
     bin/ssm --build 1002 link
     bin/ssm --build 1002 image             # file: identical (3453952 bytes, sha256 00177f0dc361ceb83b1cd5300bf6cf9bdf8de8b6890ff6d9a905e0a1a7f352bc)
 
@@ -267,7 +266,7 @@ textures, no `formatVersionString` and no `regEqual`, the server list pinging ev
 `rounds/build-1000.md`), and no `removed`: 1.000 has the files 1.002 has. Its state is `builds/1000/state/`, its
 link order `builds/1000/link.order`:
 
-    bin/ssm --build 1000 scan --check      # functions: 16078 MATCH  0 REF  0 DIFF  0 LOST  0 EXTRA  (0 open)
+    bin/ssm --build 1000 scan --check      # functions: 14747 MATCH  0 REF  0 DIFF  0 LOST  0 EXTRA  (0 open)
     bin/ssm --build 1000 link
     bin/ssm --build 1000 image             # file: identical (3442688 bytes, sha256 42569d3408848481f994cf7684135d18a286a33554845d574e326711b8a8a298)
 
@@ -316,9 +315,7 @@ every `ssm` command. The compiler sees one tree, under the same relative names a
 (`scripts/test_versions.py` compiles one both ways). A module's name is its path under the version directory
 (`game/code/turret`), so `state/`, `link.order` and `ghidra_functions.txt` do not name versions; every path
 `ssm.json` gives under `src/` (`src`, `include`, `after`, `resources`, `libs`, `exclude`) is read in the view,
-except one that names a version directory itself, which is that file as it is. The engine's prebuilt
-libraries are not under `src/` in this repository: every build's `libs` names them in `.tools/darkstar/`
-(`scripts/fetch_libs.py`).
+except one that names a version directory itself, which is that file as it is.
 The object cache is keyed by the content of the file and of the headers it read, wherever they came from.
 
 The studio's tools' own files are not a version's: they live in `src/tools/<tool>/` (the studio's directory names,
@@ -329,6 +326,22 @@ from `engine/Tools/Vt`, and its module is `tools/Vt/code/vt`. A build that walks
 (the game's) compiles nothing of a mount; a tool build names its sources (`"sources": "order"`: its link order's;
 or a list, matilda2's). Each tool build names the engine version it compiles (`version`). `src/tools/...` names a
 tool's file; the old `src/engine/Tools/...` is read as its new place, with a note.
+
+**The engine's assembler sources.** Every Borland build assembles the engine's `.asm` modules it links from
+source, with Turbo Assembler 5.2 and BORLAND.MAK's flags (`/t /m /ml /z /zi /w-MCP /DBORLAND`, in a response file
+as its rule gave them; `ssm/link.py`); no prebuilt engine library or object is linked, and nothing is downloaded.
+Those sources are Tribes' (`<tribes>/darkstar`; the game's versions hold none of them but the unlinked
+`c_raster.asm`), so they are the `darkstar` version's files (`src/darkstar/Dgfx/code/p_rastdc.asm`,
+`Ml/Code/m_matf.asm`, .., `Terrain/Code/mipBlit.asm`), not copied into a game version. A second mount,
+`{"darkstar": {"dir": "src/darkstar"}}`, puts that tree in every build's view as `darkstar/`, beside `engine/`; a
+build whose own version chain holds `darkstar` (the zed tools, mpMerger, the 1998 tools, matilda2, Zed) has it at
+its top already and is not given the mount. A game build's link order names `darkstar/Ml/Code/m_matf.asm` where
+it named the library member `rbml.lib:m_matf.asm` (a darkstar build's names `Ml/Code/m_matf.asm`), and nothing
+compiles the mount's C++ sources. A module of the mount assembles in its library's directory with its library's
+`inc` and the mount's other `inc` directories as its include path, as the studio's `inc;C:\Phoenix\Inc` did. Each
+object is the library member it replaces byte for byte in its code, data, fixups and unwritten bytes (the members
+of TribesRebirth's `darkstar-libs-v1` release and the copies the project was measured with alike; `types.asm`,
+`m_trig.asm` and `mipBlit.asm`, which the game links as objects, included).
 
 Name a file by its real path (`src/1999-06_1.003/game/code/PlayerManager.cpp`), by its path under the version
 (`game/code/PlayerManager.cpp`: the build's own copy), or by the old `src/game/code/PlayerManager.cpp`; a real
@@ -398,13 +411,13 @@ compiler), each from one file of `src/tools/Vt/code` and the engine's
 Core, gfxio, Ts3 and Ml code their make file linked from the libraries. Each is a build of its own, with its own
 state and link order (`builds/<name>/`):
 
-    bin/ssm --build extract scan --check   # functions: 656 MATCH  0 REF  0 DIFF  0 LOST  0 EXTRA  (0 open)
+    bin/ssm --build extract scan --check   # functions: 603 MATCH  0 REF  0 DIFF  0 LOST  0 EXTRA  (0 open)
     bin/ssm --build extract link
     bin/ssm --build extract image          # file: identical (92160 bytes, sha256 eb92982cd518768135e41ad57b11c404787e44fa7fb0e9075336e66ebc7bef76)
-    bin/ssm --build vtlist scan --check    # functions: 671 MATCH  0 REF  0 DIFF  0 LOST  0 EXTRA  (0 open)
+    bin/ssm --build vtlist scan --check    # functions: 618 MATCH  0 REF  0 DIFF  0 LOST  0 EXTRA  (0 open)
     bin/ssm --build vtlist link
     bin/ssm --build vtlist image           # file: identical (94720 bytes, sha256 fdfe7b81fc40660ec09bf0949df19ee3a067eedbca0b474aaca338f4406ff7e8)
-    bin/ssm --build vt scan --check        # functions: 840 MATCH  0 REF  0 DIFF  0 LOST  0 EXTRA  (0 open)
+    bin/ssm --build vt scan --check        # functions: 786 MATCH  0 REF  0 DIFF  0 LOST  0 EXTRA  (0 open)
     bin/ssm --build vt link
     bin/ssm --build vt image               # file: identical (120320 bytes, sha256 5c4b525ff16ef792ccde86c25125072587a61855ac99bc29f9dd20f7f4bf5b55)
 
@@ -437,8 +450,8 @@ and linked as `ilink32 -c -w-dup -V4.0 -m -s -v -Tpe -ap c0x32.obj + .., X.exe, 
 (the build's `link`): without `-v` the COFF header says "debug stripped" (0x0200) where the original does not,
 and the studio's `-s -m` order writes a map of the publics alone, which `ssm` cannot read, so `-m -s`. A build
 of `"sources": "order"` compiles only the modules its link order names. The gfxio library's `g_bm.asm` and
-the Ml library's `m_matf.asm` are the prebuilt libraries' members, byte for byte (`rbgfxio.lib`, `rbml.lib`
-from `.tools/darkstar/`), so no assembler runs. The engine's sources come out under 5.3 as they are; the tools' own files differ from
+the Ml library's `m_matf.asm` are assembled from `src/darkstar` ("The engine's assembler sources"; their link
+orders name `darkstar/Dgfx/code/g_bm.asm` and `darkstar/Ml/Code/m_matf.asm`). The engine's sources come out under 5.3 as they are; the tools' own files differ from
 `<tribes>`'s later text in what the bytes show: `extract`'s single usage line, `VTList`'s `FindMatch` of
 16384 entries, `vt.cpp`'s `printf` for `cout` (no `iostream.h`, which 5.3 compiles only with exceptions on) and
 `pVol->open( tempBuf, compressType )` with the size left at its default.
@@ -448,13 +461,13 @@ from `.tools/darkstar/`), so no assembler runs. The engine's sources come out un
 Two GUI programs from the same CD and a console one from the studio's tools pack (`reference/tools/README.md`),
 each a build of its own (`builds/<name>/`):
 
-    bin/ssm --build remapart scan --check      # functions: 921 MATCH  0 REF  0 DIFF  0 LOST  0 EXTRA  (0 open)
+    bin/ssm --build remapart scan --check      # functions: 837 MATCH  0 REF  0 DIFF  0 LOST  0 EXTRA  (0 open)
     bin/ssm --build remapart link
     bin/ssm --build remapart image             # file: identical (125952 bytes, sha256 6f84bc418a611f3943143cebe3c2ad8a0bf6ed00ccfefb280dd363487b4d626c)
     bin/ssm --build infinitespawn scan --check # functions: 299 MATCH  0 REF  0 DIFF  0 LOST  0 EXTRA  (0 open)
     bin/ssm --build infinitespawn link
     bin/ssm --build infinitespawn image        # file: identical (64512 bytes, sha256 0512672ffa1927bc19c043fc6046d83ff7aef1bfeefd6c2d50a55fd90c6b3b92)
-    bin/ssm --build babuild scan --check       # functions: 558 MATCH  0 REF  0 DIFF  0 LOST  0 EXTRA  (0 open)
+    bin/ssm --build babuild scan --check       # functions: 504 MATCH  0 REF  0 DIFF  0 LOST  0 EXTRA  (0 open)
     bin/ssm --build babuild link
     bin/ssm --build babuild image              # file: identical (82944 bytes, sha256 25450738e21e689d49c114a08bc42b75e7f825d9a9ddeca327955c0367f389a9)
 
@@ -493,13 +506,13 @@ destructors (Tribes' heap check in a local), `StreamIO::writeString` (Tribes' `m
 The studio's interior tools, three console programs built by Borland C++ 5.3 (`"compiler": "bcb3"`, the static
 runtime, `c0x32.obj`, linked as the volume tools are), each a build of its own (`builds/<name>/`):
 
-    bin/ssm --build zedshape scan --check      # functions: 848 MATCH  0 REF  0 DIFF  0 LOST  0 EXTRA  (0 open)
+    bin/ssm --build zedshape scan --check      # functions: 795 MATCH  0 REF  0 DIFF  0 LOST  0 EXTRA  (0 open)
     bin/ssm --build zedshape link
     bin/ssm --build zedshape image             # file: identical (118784 bytes, sha256 bb88a737322f62398db691f947724878c76c075cd0ffa2ef7cdf5c7779d176e5)
-    bin/ssm --build zedbuild scan --check      # functions: 997 MATCH  0 REF  0 DIFF  0 LOST  0 EXTRA  (0 open)
+    bin/ssm --build zedbuild scan --check      # functions: 944 MATCH  0 REF  0 DIFF  0 LOST  0 EXTRA  (0 open)
     bin/ssm --build zedbuild link
     bin/ssm --build zedbuild image             # file: identical (161792 bytes, sha256 ebbaaedf742eeb9072b8aae51688ee6835920295a3f71568b79850bdf9c37cbc)
-    bin/ssm --build zedlight scan --check      # functions: 1158 MATCH  0 REF  0 DIFF  0 LOST  0 EXTRA  (0 open)
+    bin/ssm --build zedlight scan --check      # functions: 1100 MATCH  0 REF  0 DIFF  0 LOST  0 EXTRA  (0 open)
     bin/ssm --build zedlight link
     bin/ssm --build zedlight image             # file: identical (180224 bytes, sha256 92b222d2c3ad701c9b0f2f1b2e25517a37bc12e232eba889add9a114913a3d6b)
 
@@ -521,7 +534,9 @@ segment, `TPolyVertex`'s constructor, an inline other units define too but this 
 The tools' own files are `<tribes>`'s `darkstar/Interior/code` `zedSParse.cpp`, `itrbuild.cpp` and `itrlight.cpp`,
 unchanged (`src/tools/Zed*/code`). The engine they link is Tribes' branch, not Starsiege's: the builds compile the
 version `darkstar` ("Versions"), `<tribes>/darkstar`'s Core, Dgfx, Interior, Ml, Ts3 and console sources, and
-nothing of the game's tree but the prebuilt `rbgfxio.lib` and `rbml.lib` members. Of the files they compile, five
+nothing of the game's tree; the assembler modules they link (`g_bm.asm`, and in zedBuild and zedLight
+`m_dot.asm` and `m_matf.asm`, in zedBuild `m_base.asm`) are that version's own, assembled by TASM 5.2 (zedLight's
+link order named the library's `m_base.asm` too, which its link discarded: nothing refers to it). Of the files they compile, five
 differ from `<tribes>`'s (`src/darkstar/README.md`): no `__cdecl` on `convertClassName` and `m_qsort` (the tools are
 `-pr`), no `hitSolidNode` in `ITRCollision`, and `TS::Material::write` and `MaterialList::version` as they were
 before `<tribes>`'s "old show tool" change. The rest is `<tribes>`'s text: `PVOL` volumes, the heap check in a local,
@@ -624,7 +639,7 @@ string gives.
 `RemapSkins.exe` (82,432 bytes, July 1998, the second Alpha Tech Release's `Skins` directory) is Borland C++ 5.02,
 built and linked as RemapArt is (`c0w32.obj`, `-aa`, the game's flags, `cw32mt.lib`), `--build remapskins`:
 
-    bin/ssm --build remapskins scan --check    # functions: 491 MATCH  0 REF  0 DIFF  0 LOST  0 EXTRA  (0 open)
+    bin/ssm --build remapskins scan --check    # functions: 473 MATCH  0 REF  0 DIFF  0 LOST  0 EXTRA  (0 open)
     bin/ssm --build remapskins link
     bin/ssm --build remapskins image           # file: identical (82432 bytes, sha256 faa8230787495db9cc906606959ed8bd59feecb5b82968d06be9a200c253a02b)
 
@@ -864,7 +879,6 @@ the Borland code generator's source, and `<borlandunmangler>` a checkout of
 | C++Builder 3's Borland C++ 5.3 (`BIN/BCC32.EXE`, `LIB/CW32MT.LIB`, `INCLUDE/`), for the 5.3 tool builds only (a build's `"compiler": "bcb3"`) | `bcb3` | `<bcb3>`: your own copy ("Other compilers") |
 | Microsoft Visual C++ 6.0 (`VC98/BIN/CL.EXE`, `VC98/LIB`, `VC98/MFC`, `VC98/INCLUDE`, `MSDEV98/BIN`), for `--build matilda2` and `zed` only (`"compiler": "vc6"`) | `vc6` | `<vc6>`: your own copy |
 | MASM 6.11d (`BIN/ML.EXE`, `BIN/ML.ERR`), for `--build matilda2` and `zed`'s assembly sources | `masm` | `<masm>`: your own copy |
-| six prebuilt Darkstar engine libraries (`rbgfx.lib`, `rbgfxio.lib`, `rbml.lib`, `rbterr.lib`, `rbts3.lib`, `rbCommon.lib`), compiled from [TribesRebirth](https://github.com/leechristensen/TribesRebirth)'s `darkstar/` and published there ([darkstar-libs-v1](https://github.com/leechristensen/TribesRebirth/releases/tag/darkstar-libs-v1)) | `libs` | `.tools/darkstar/`: `scripts/fetch_libs.py` downloads them and checks their hashes |
 | [kuna](https://github.com/leechristensen/kuna) (`kuna signatures`, branch `borland-const-pools`), for `--flow` only | `kuna` | `<kuna>/decompiler/target/release/kuna` |
 
 **kuna.** Only `--flow` (`ssm diff --flow`, `ssm next --flow`, `ssm similar --by flow`) needs it; ssm
@@ -1028,7 +1042,8 @@ the next (`reference/BCC32-ALLOCATOR.md`, "The `after` key"). Workers do not add
                    1.002 differs in from 1.003), 1999-02_1.000/ (the files
                    1.000 differs in from 1.002), 1999-02_remapart/ (RemapArt's
                    older engine), darkstar/ (the engine's Tribes branch, a base of its own: the zed tools',
-                   mpMerger's and matilda2's; its README.md lists what differs from <tribes>'s), each with its
+                   mpMerger's and matilda2's, and every build's assembler sources, mounted as darkstar/
+                   in the others' views; its README.md lists what differs from <tribes>'s), each with its
                    version.json; tools/ (the tools' own files, in no version)
     state/         written by `ssm scan`; never edited by hand
       functions.tsv  address, status, size, module, symbol[, why EXTRA or what is known of a LOST one] -- one row per function, keyed by address
@@ -1039,8 +1054,7 @@ the next (`reference/BCC32-ALLOCATOR.md`, "The `after` key"). Workers do not add
     lessons/       what workers found, by topic, keyed by what the diff shows (see AGENTS.md);
                    rules.tsv: the mechanical ones, as rewrites `ssm sweep` can try everywhere
     rounds/        the task note for a worker and the merge script (see HANDOFF.md, "How to run a round")
-    scripts/       ssm_config.py, which writes a config per variant with this machine's paths, and
-                   fetch_libs.py, which fetches the engine's prebuilt libraries into .tools/darkstar/;
+    scripts/       ssm_config.py, which writes a config per variant with this machine's paths;
                    checks (cross-validation against the old project, the mutation test, test_units.py
                    for outline/map/move, test_link.py for link/image, test_shapes.py for --shapes, test_sweep.py for the
                    search, the classifiers, the precompiled header and the scores),
@@ -1090,7 +1104,7 @@ template instance sits inside a module, and what `ssm image` reports.
   callers. `ssm tu` sees one file, so it reports only the first kind; `scan` and `next` report all.
   `EXTRA` is evidence, not proof: check before deleting.
 - `COPY` (in `state/` only): a `DIFF` or `REF` function at an address a different module
-  `MATCH`es: a prebuilt library's member that our `src/` reimplements, or a stand-in file. Not
+  `MATCH`es: a runtime library's member that our `src/` reimplements, or a stand-in file. Not
   open work and not counted in the totals; the scan prints how many there are. For one under
   `src/`, `ssm tu`, `diff` and `next` say "address already matched by <module>": delete it or fold it.
 - `UNUSED` (a whole scan only): a virtual code segment (a template instance, an out-of-line copy of
@@ -1110,9 +1124,9 @@ template instance sits inside a module, and what `ssm image` reports.
   in link order, `Resolver.kept`), not the best of them: a library member's copy of an inline that
   our source replaces can MATCH where the linked one does not (`HazeTriCache::emitFan`, 1.004).
 
-A whole scan judges what the link links: the sources' objects, the assembled and prebuilt objects
-`link.order` names (`stdlib.asm`, assembled when stale; `mipBlit.obj`, `m_trig.obj`, `types.obj`)
-and the libraries. A module of one code segment none of whose functions has an address is placed
+A whole scan judges what the link links: the sources' objects, the assembled objects `link.order` names
+(`stdlib.asm`, `ts_fast.asm`, `mipBlit.asm`, `m_trig.asm`, `types.asm`, .., assembled when stale) and the
+runtime library. A module of one code segment none of whose functions has an address is placed
 where `link.order` puts it, after the module before it or before the one after it, where all its
 functions' bytes are the original's (`Resolver._order_neighbours`: the runtime's CVTFAK.C, CVTFAKW.C,
 TZDATA.C, _tzset.ASM, too short for the content search). A virtual code segment judged REF that

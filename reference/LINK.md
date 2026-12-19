@@ -5,9 +5,8 @@ relocation table's order, where each function and template instance sits inside 
 from `README.md`.
 
 100% means the built and linked PE, so `ssm link` links what the scan judges: the cached objects
-(stale ones compiled first), the `.asm` sources assembled with TASM32 into the same cache, the
-prebuilt objects under `src/`, and the members of the prebuilt libraries that `link.order` names
-(the engine's six from `.tools/darkstar/`, `scripts/fetch_libs.py`),
+(stale ones compiled first) and the `.asm` sources assembled with TASM32 into the same cache (the game's
+`stdlib.asm`, the engine's modules from `src/darkstar`: README.md, "Versions", "The engine's assembler sources"),
 with `ilink32 -c -Tpe -aa -V4.0` (no `.def`), `c0w32.obj` first, then `cw32mt.lib import32.lib` (another
 program's build says its own in `ssm.json`'s `link`: "Another program's link" below).
 Objects are staged under fixed-width names (ilink32's object order depends on the length of the
@@ -120,7 +119,7 @@ original's directory order beside ours. The last line is the whole file, byte fo
 offsets: both sizes, the differing bytes in the headers and in each section, both SHA-256s; at the
 end it reads `file: identical (3545600 bytes, sha256 7dde1c9c...)`. What it does not yet do: gate anything (the numbers are
 reported, `scan` and `state/` are unchanged); place modules that have no code (data-only runtime
-members, `types.obj`) or no derivable address (`link.order` lists them last); supply the DirectX
+members, `types.asm`) or no derivable address (`link.order` lists them last); supply the DirectX
 GUID data the repository lacks.
 
 **The relocation table's order.** ilink32 does not sort a page's base-relocation entries by address. Read

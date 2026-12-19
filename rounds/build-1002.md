@@ -2,7 +2,7 @@
 
 The tree builds 1.003 and 1.004 byte for byte. It now builds 1.002 as well (Apr 10 1999, two months before 1.003;
 Dynamix's own `reference/exe/Starsiege_1002_dynamix.exe`, 3,453,952 bytes, sha256 `00177f0d...52bc`), byte for
-byte: 16198 MATCH, 0 open, `file: identical`. Read `AGENTS.md` first: everything there holds, with what follows on
+byte: 14775 MATCH, 0 open, `file: identical`. Read `AGENTS.md` first: everything there holds, with what follows on
 top.
 
 ## The version
@@ -47,7 +47,7 @@ and, for any file another build reads, every other build as README.md lists them
   earlier in the unit (and other under `-S`, so `alloc --frame` shows another value). No source form gives it; one
   stand-in member in 1.002's `bitstream.h` (`hasError`; 1.003's copy has two) does, as for 1.003.
 - **Link order:** `ts_template.cpp` after `ts_shadow.cpp`, `stdlib.asm` after `netPacketStream.cpp`,
-  `rbgfx.lib:g_contxt.asm` after `b_blit.asm` (its `_DATA`, `_gfxPDC`, follows b_blit's; its one byte of code takes
+  `darkstar/Dgfx/code/g_contxt.asm` after `b_blit.asm` (its `_DATA`, `_gfxPDC`, follows b_blit's; its one byte of code takes
   no room).
 
 ## The last two

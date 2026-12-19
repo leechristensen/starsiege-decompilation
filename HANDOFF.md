@@ -31,7 +31,7 @@ with `state/` committed so each commit shows what it gained or lost.
 
 ## State
 
-    functions: 16531 MATCH  0 REF  0 DIFF  0 LOST  0 EXTRA  (0 open)   (180 COPY, 669 UNUSED)
+    functions: 15099 MATCH  0 REF  0 DIFF  0 LOST  0 EXTRA  (0 open)   (35 COPY, 645 UNUSED)
     .text: 2908160 of 2908160 bytes are ours (100.00%): functions 2881734, padding 21378, import thunks 1900, section fill 3148
     image (the last link, current): .text 0 and .data 0 bytes differ; as linked .text 0, .data 0; the file is identical
     ssm image: file: identical (3545600 bytes, sha256 7dde1c9cfbdd71839d2b2fdd689b93c01fd8b1ce988c11a837f71ed33a6c185b)
@@ -43,11 +43,17 @@ Where the tree gives the original's bytes by text or a setting that is not known
 1.004 closed" below has what the last steps were. Both releases also come out as Dynamix's own with the
 `dynamix` config (`scripts/ssm_config.py`; README.md, "Status").
 
-The counts in the dated sections below are those the work was measured with, against other copies of the six
-engine libraries: 16522 for 1.003, 16844 for 1.004, 16198 for 1.002, 16117 for 1.000 and 922 for RemapArt there
-are 16531, 16694, 16205, 16078 and 921 with the libraries this repository links (`scripts/fetch_libs.py`); a
-library member whose bytes differ between the two copies is COPY beside our source's MATCH, or the reverse, and
-no build has an open function either way. The other tools' counts are the same with either copy.
+The counts in the dated sections below are those the work was measured with, while the links took six prebuilt
+engine libraries: 16522 for 1.003, 16844 for 1.004, 16198 for 1.002, 16117 for 1.000 and 922 for RemapArt with the
+copies the work was measured with, 16531, 16694, 16205, 16078 and 921 with the `darkstar-libs-v1` copies this
+repository fetched. Since 2026-12-19 no build links a prebuilt engine library or object and both trees count the
+same: 15099, 15296, 14775, 14747 and 837 ("2026-12-19: the engine's assembler modules from source").
+
+**2026-12-19: no prebuilt engine library or object is linked.** Every Borland build assembles the engine's `.asm`
+modules from `src/darkstar` with TASM 5.2 and BORLAND.MAK's flags, each object the library member it replaces byte
+for byte; the fetched `rb*.lib` (`scripts/fetch_libs.py`, gone) and the three `rbobj` objects are gone. The counts
+fell where a library member's row stood beside our source's at one address; no address was lost and every image
+is still its original.
 
 **2026-12-15: the master server, `mstrsvr.exe`, is its original too** (`bin/ssm --build mstrsvr scan`: 53 MATCH, 0
 open; `link`, `image`: `file: identical (17920 bytes, sha256 d356d75c...8a6f)`; README.md, "The master server"). Its
@@ -3733,6 +3739,57 @@ versions of one month the child is now the older (`reference/versions/1999-02_re
 Proven: 1.000 byte for byte from these sources; every other build unchanged. Likely: the 1.000 copies say what
 the studio's 1.000 had wherever the bytes see it. Unknown: the names the contribution marked as guesses (the
 paletted-texture members, the single texture cache's sentries), and what stood in simVolumetric.cpp's place.
+
+### 2026-12-19: the engine's assembler modules from source
+
+    bin/ssm scan --check                   # functions: 15099 MATCH  0 REF  0 DIFF  0 LOST  0 EXTRA  (0 open)
+    bin/ssm link; bin/ssm image            # link: 562 objects (536 C++, 25 assembly, 1 startup); file: identical
+
+No build links a prebuilt engine library or object any more: the six libraries `scripts/fetch_libs.py` downloaded
+(`rbgfx.lib`, `rbgfxio.lib`, `rbml.lib`, `rbterr.lib`, `rbts3.lib`, `rbCommon.lib`) and `types.obj`, `m_trig.obj`,
+`mipBlit.obj` are out of the build; the script and its call in `scripts/ssm_config.py` are removed, so neither CI
+nor the Docker image downloads anything for the link. What the links took from them was assembler modules alone
+(21 library members in the game builds, `g_bm`, `m_matf`, `m_base`, `m_dot` in the tools, and the three objects);
+the 13 to 15 "library members pulled that link.order does not name" are all the runtime's (`FILES.C`,
+`GLOBALS.C`, `stdexcpt.cpp`, ..), none an engine library's. Each module is now assembled from `src/darkstar`
+(Tribes' text, byte for byte `<tribes>`'s; `Terrain/Code/mipBlit.asm` brought in for the game's `_MipBlt`) by
+TASM 5.2 with BORLAND.MAK's `ASMFLAGS`, `/t /m /ml /z /zi /w-MCP /DBORLAND` (`/DBORLAND` matters: `types.inc`'s
+fastcall macros), with the library's `inc` and the tree's other `inc` directories as include path, in a response
+file (the path is longer than TASM32's command line). Compared section by section with the members it replaces
+(`omf.parse`: code, data, the fixups in record order, the bytes no record writes, alignment, publics, externals):
+all 34 of the libraries' `.asm` members and the three objects are equal, and so are `stdlib.asm` and the two
+`vector.asm` under the new flags (they were `/ml /m9`). The game's view gets the tree as the mount `darkstar/`
+(`ssm.json`'s `mounts`; a build whose own chain holds `darkstar` is not given it, `config.py`), its link orders
+name `darkstar/Ml/Code/m_matf.asm`, and `link.asm_sources` assembles what a link order names in a mount
+(README.md, "Versions", "The engine's assembler sources").
+
+zedLight's link order named `rbml.lib:m_base.asm`, which its 5.3 link discarded (nothing refers to it; no row of
+its map); as a source its eight functions were LOST, so the line is gone. Counts, before (the fetched libraries)
+and after, every scan `+0 addresses matched, -0 regressed` and every image `file: identical`, in both variants:
+
+| build | MATCH before | after | COPY before | after |
+|---|---|---|---|---|
+| 1.003 | 16531 | 15099 | 180 | 35 |
+| 1.004 | 16694 | 15296 | 275 | 35 |
+| 1.002 | 16205 | 14775 | 177 | 30 |
+| 1.000 | 16078 | 14747 | 255 | 30 |
+| extract, vtlist, vt | 656, 671, 840 | 603, 618, 786 | 35, 40, 29 | 29, 34, 21 |
+| remapart, babuild | 921, 558 | 837, 504 | 29, 37 | 29, 29 |
+| zedshape, zedbuild, zedlight | 848, 997, 1158 | 795, 944, 1100 | 39, 26, 30 | 33, 20, 23 |
+| remapskins | 491 | 473 | 49 | 30 |
+| textable, mpmerger, vmerge, picanew | 562, 1091, 534, 563 | the same | 53, 36, 28, 4 | 29, 12, 0, 0 |
+| mstrsvr, infinitespawn, launch | 53, 299, 285 | the same | 0, 27, 27 | the same |
+| matilda2, zed (Microsoft, untouched) | 1829, 4878 | the same | 0, 0 | the same |
+
+What went: the libraries' C++ members were judged beside our sources and MATCHed or were COPY at the same
+addresses; two `rn_filln.asm` rows sat on `rn_nontx.asm`'s identical functions. A row of the address's own source
+stays. `scripts/test_link.py` reads `g_timer.asm`'s assembled object and the new module names; its one-`ret` twins
+are each their source's row now.
+
+Proven: every module the links take is assembled from source to the member's bytes, and every Borland build's
+image is its original byte for byte without the libraries. Likely: the studio assembled these same texts with
+these flags (the members' THEADR and dependency records name `code\x.asm` and `inc\..`, `C:\Phoenix\Inc\..`, as
+BORLAND.MAK's rule would). Unknown: whether its debug builds passed `-DDEBUG` (no source tests it).
 
 ## What MATCH did not cover, found by the above
 

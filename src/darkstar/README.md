@@ -4,20 +4,26 @@ The studio's tools of early 1999 that link the engine were built from the branch
 Starsiege's: zedShape, zedBuild and zedLight (Borland C++ 5.3, March 2 1999), matilda2 (Visual C++ 6.0, Feb 23
 1999) and Zed (Visual C++ 6.0). This directory is that engine, taken from `<tribes>/darkstar/` (the later text of the same branch) and
 kept as its own tree: a version with no parent (`version.json`), so `diff -r` against `<tribes>/darkstar` shows
-exactly what the bytes made different. No Starsiege file is read by a build of it.
+exactly what the bytes made different. No Starsiege file is read by a build of it. Every other Borland build
+reads its assembler sources: the game's versions have none of the engine's `.asm` modules, so every build that
+is not of this tree sees it, mounted, as `darkstar/` in its view and assembles the modules it links from here
+(README.md, "Versions", "The engine's assembler sources").
 
 What it holds, under `<tribes>`'s own directory names and spellings: the source directories of each engine
 library those builds compile from or include, `Core/{code,inc}`, `Dgfx/{code,inc,glide}`, `Interior/{code,inc}`,
-`Ml/{Code,Inc}`, `Ts3/{code,Inc}`, `console/{code,inc}` (text only: `.cpp`, `.h`, `.asm`, `.inc`, the console's
+`Ml/{Code,Inc}`, `Ts3/{code,Inc}`, `console/{code,inc}`, and of `Terrain` the one file the game links from
+it, `Terrain/Code/mipBlit.asm` (text only: `.cpp`, `.h`, `.asm`, `.inc`, the console's
 `.l` and `.y`; no libraries, objects or binaries), each library's make file and `makes/BORLAND.MAK` and
 `makes/MSVC.MAK`, where the builds' flags come from. Left out: `Interior/code/itrbuild.cpp`, `itrlight.cpp` and
 `zedSParse.cpp`, the zed tools' own files, which are `src/tools/Zed*/code` (byte for byte `<tribes>`'s).
 
 A build names it with `"version": "darkstar"` (matilda2 names its child, below); its view is this tree with `tools/` mounted beside it, so a module
 is `Core/code/base`, `Ts3/code/ts_material`, and a file still compiles from its library directory as
-`code\x.cpp`. matilda2's `msvc.drive` maps `D:\darkstar` to the view itself (`"root": ""`). The prebuilt
-library members the zed tools link (`g_bm.asm`, `m_base.asm`, `m_dot.asm`, `m_matf.asm`) are read from the
-game's `rbgfxio.lib` and `rbml.lib` where they are, `src/1999-08_1.004/engine/{Dgfx,Ml}/lib`. matilda2 and Zed
+`code\x.cpp`. matilda2's `msvc.drive` maps `D:\darkstar` to the view itself (`"root": ""`). The assembler
+modules the zed tools link (`g_bm.asm`, `m_base.asm`, `m_dot.asm`, `m_matf.asm`) are this tree's, assembled by
+Turbo Assembler 5.2 with BORLAND.MAK's flags (their link orders name `Dgfx/code/g_bm.asm`, ..); each object is
+the studio's library member byte for byte in code, data and fixups, and so is every other module a build links
+from here (`ts_fast.asm`, the Dgfx rasterisers, `types.asm`, `m_trig.asm`, `mipBlit.asm`). matilda2 and Zed
 assemble this tree's `.asm` sources, unchanged, with MASM 6.11d, the studio's assembler: its objects are linked
 as written (16-byte sections under `.486`, no external for an unused `EXTERNDEF`, neither of which 6.11 does).
 
