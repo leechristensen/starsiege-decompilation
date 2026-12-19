@@ -1,0 +1,286 @@
+1999-05_textable -> 1999-06_1.003 (blank lines, address-marker lines left out; --all shows them)
+  M  engine/Core/code/PERSIST.CPP      +25
+  M  engine/Core/code/resManager.cpp   +8 -4
+  M  engine/Core/code/stringTable.cpp  +4
+  M  engine/Core/inc/PERSIST.H         +2
+  M  engine/Dgfx/code/g_font.cpp       +26
+  M  engine/Ts3/Code/ts_material.cpp   +12
+  M  engine/Ts3/Inc/ts_material.h      +11
+7 files differ: 7 changed, 0 added, 0 removed; lines +88 -4; 5 more differ only in what is left out
+
+--- 1999-05_textable/engine/Core/code/PERSIST.CPP	src/1999-05_textable/engine/Core/code/PERSIST.CPP
++++ 1999-06_1.003/engine/Core/code/PERSIST.CPP	src/1999-08_1.004/engine/Core/code/PERSIST.CPP
+@@ -79,6 +79,8 @@
+ 	next = head;
+ 	head = this;
+ }
++// Shipped 0x00573344: the requested name goes through convertClassName into a 128-byte local first
++// and THAT is what is compared, case-insensitively, against each registered name.
+ void * AbstractTaggedClass::create( const char *className )
+ {
+    // search for registered class with this name and, if found
+@@ -92,6 +100,9 @@
+          return cur->create();
+    return 0;
+ }
++// The DIAG create/read sinks that used to be called from create(int) and Base::load are gone: the
++// shipped bodies make no such calls.  The sinks themselves still live in
++// fear/code/ssGameClasses.cpp.
+ void * AbstractTaggedClass::create( int classTag )
+ {
+    // search for registered class with this tag and, if found
+@@ -129,6 +143,10 @@
+    return NULL;
+ }
+ //------------------------------------------------------------------------------
++// The shipped 0x0057341c (the only by-name tagged lookup in the image; Base::store 0x00573b62 calls
++// it): the raw typeid name goes through convertClassName into a 128-byte local, the list
++// from head is walked by next (+0x8c), and a match hands back the REGISTERED name
++// (&cur->name, +0x04) and the tag (+0x90).
+ Bool AbstractTaggedClass::lookupClass( char const *rawClassName, int *tag,
+                                        char const **className )
+ {
+@@ -209,6 +243,10 @@
+    return 0;
+ }
+ //------------------------------------------------------------------------------
++// The shipped 0x005735b0 (Base::store 0x00573ca7 calls it): convertClassName into a 128-byte local,
++// the list from head walked by next (+0x84), user (+0x8c) compared before the name, a
++// match hands back the registered name (&cur->name, +0x04).  The two-argument form above has no
++// shipped body; it is kept only because its public is in the presence pin.
+ Bool AbstractUntaggedClass::lookupClass( char const *rawClassName,
+                                          char const **className, int user )
+ {
+@@ -427,6 +486,7 @@
+ {
+    return NULL;
+ }
++// 1.003 added it: 1.002 and before have none (src/1999-02_remapart's copy lacks it)
+ //--------------------------------------------------------------------
+ // get the class name for this object
+ const char * Base::getClassName() const
+@@ -454,6 +514,17 @@
+ //  some point, version and write should probably be declared const as
+ //  well.  DMM 1/20/97
+ //
++// The shipped 0x00573a24 (Ghidra "writePersistentObject").  It does not call getClassName: each
++// lookup takes typeid(*this).name() at its own site (0x00573b4b, 0x00573c8f; typeid records
++// 0x00701294 / 0x0070129c) and the three-argument lookupClass forms, which
++// hand back the REGISTERED name; the PERS header writes that name's length and bytes.
++//   0x00573a39  dictionary: an object already in it -> DICT block holding its index
++//               (OpenBlockError 1 / WriteError 4 / Ok); else push_back (resize 0x00402830)
++//   0x00573b2f  user 0 and a tagged class: block open (1 on failure), PERS -> name length (short)
++//               and the even-padded name (4 on failure), writeVersion (slot +0x10), then
++//               write(bs, version(), USER_DEFAULT) (slots +0x08, +0x04)
++//   0x00573cae  an untagged class for user -> write(stream, version(), user); else
++//               UnregisteredClassError (2)
+ Base::Error Base::store( StreamIO& stream, int user ) const
+    {
+    // make sure the class was registered and
+
+--- 1999-05_textable/engine/Core/code/resManager.cpp	src/1999-05_textable/engine/Core/code/resManager.cpp
++++ 1999-06_1.003/engine/Core/code/resManager.cpp	src/1999-08_1.004/engine/Core/code/resManager.cpp
+@@ -55,9 +55,7 @@
+    // If the resource was not loaded because of an error, the resource
+    // pointer will be NULL
+    if (resource) {
+-      AssertFatal(heapcheck() != _HEAPCORRUPT, "Heap corrupt");
+       type->destruct( resource );
+-      AssertFatal(heapcheck() != _HEAPCORRUPT, "Heap corrupt");
+       resource = NULL;   
+    }
+ }
+@@ -101,14 +99,12 @@
+ //------------------------------------------------------------------------------
+ ResourceManager::~ResourceManager()
+ {
+-   AssertFatal(heapcheck() != _HEAPCORRUPT, "Heap corrupt");
+    purge(true);
+    // volume list should be gone.
+    for(ResourceObject *walk = resourceList.nextResource; walk; walk = walk->nextResource)
+       walk->destruct();
+    while(resourceList.nextResource)
+       freeResource(resourceList.nextResource);
+-   AssertFatal(heapcheck() != _HEAPCORRUPT, "Heap corrupt");
+ }
+ //------------------------------------------------------------------------------
+ void ResourceManager::setOutsideSearch(bool enable)
+@@ -215,6 +208,12 @@
+    }
+ }
+ //------------------------------------------------------------------------------
++// The (name, path) refcount walk,
++// the exact dictionary lookup, the two refusals (not found; typed or not a plain File), the
++// VolumeEntry fill and the per-item registration loop over VolumeRStream::openVolume's directory.
++// Nothing else: the original routine has no diagnostics, does not test openVolume's result or the
++// item count, and has no second volume-format path.  The " VOL" archives (every *.ted.vol and
++// Terrain/*.Sim.vol) are indexed by VolumeRStream::openVolume itself, which accepts both " VOL" and "PVOL".
+ bool ResourceManager::addVolume(const char *volumeName)
+ {
+    StringTableEntry path, fileName;
+@@ -647,6 +647,8 @@
+    return true;
+ }
+ //------------------------------------------------------------------------------
++// Walks the timeout list ONCE: there is no outer do/while(found) re-scan, so
++// an object relinked behind the cursor while freeing is not revisited in this call.
+ void ResourceManager::purge( bool force )
+ {
+    int time = GetTickCount();
+
+--- 1999-05_textable/engine/Core/code/stringTable.cpp	src/1999-05_textable/engine/Core/code/stringTable.cpp
++++ 1999-06_1.003/engine/Core/code/stringTable.cpp	src/1999-08_1.004/engine/Core/code/stringTable.cpp
+@@ -2,7 +2,11 @@
+ #include "base.h"
+ #include "stringTable.h"
+ #include "stdlib.h"
++#ifdef _MSC_VER
++#include <malloc.h>
++#else
+ #include <alloc.h>
++#endif
+ #define ST_INIT_SIZE 29
+ StringTable stringTable;
+ //---------------------------------------------------------------
+
+--- 1999-05_textable/engine/Core/inc/PERSIST.H	src/1999-05_textable/engine/Core/inc/PERSIST.H
++++ 1999-06_1.003/engine/Core/inc/PERSIST.H	src/1999-08_1.004/engine/Core/inc/PERSIST.H
+@@ -76,6 +76,7 @@
+    //---------------------------------------------------------------
+    // find a registered class by tag, and return its stuff:
+ 	static AbstractTaggedClass* lookupClass(int tag);
++   // the shipped 0x0057341c, the form Base::store calls: also hands back the registered name
+    static Bool lookupClass( char const *rawClassName, int *tag, char const **className );
+    static const char *lookupClassName(int tag);
+    struct Field
+@@ -148,6 +152,7 @@
+    //---------------------------------------------------------------
+    // find a registered class, and return its stuff:
+    static Bool    lookupClass( char const *className, int user );
++   // the shipped 0x005735b0, the form Base::store calls: also hands back the registered name
+    static Bool    lookupClass( char const *rawClassName, char const **className, int user );
+   protected:
+    ~AbstractUntaggedClass();
+
+--- 1999-05_textable/engine/Dgfx/code/g_font.cpp	src/1999-05_textable/engine/Dgfx/code/g_font.cpp
++++ 1999-06_1.003/engine/Dgfx/code/g_font.cpp	src/1999-08_1.004/engine/Dgfx/code/g_font.cpp
+@@ -951,6 +955,32 @@
+       }           
+    }
+ }
++// 1.003 added it: 1.002 and before have none (src/1999-02_remapart's copy lacks it)
++//========================================================================
++//
++// NAME  GFXFont::isValidChar
++//
++// Emitted after wrapStr; no symbol survives.  Named for
++// what it answers (Torque's GuiTextEditCtrl, a descendant of this engine,
++// asks GFont::isValidChar(event.ascii) at the same point).  Callers: the
++// text edit control's key handler and console tabComplete.
++// The upper bound is `index > charTableLookupSize`, one past the table,
++// exactly as in the original.
++//
++//========================================================================
++bool GFXFont::isValidChar(UInt8 c)
++{
++   Int32 ch = c;
++   Int32 index;
++   if (fi.flags & FONT_LOWERCAPS)
++      index = toupper(char(ch)) - charTableLookupOffset;
++   else
++      index = ch - charTableLookupOffset;
++   Int32 entry;
++   if (index < 0 || index > charTableLookupSize || (entry = charTableLookup[index]) == -1)
++      return false;
++   return true;
++}
+ //========================================================================
+ //========================================================================
+ //
+
+--- 1999-05_textable/engine/Ts3/Code/ts_material.cpp	src/1999-05_textable/engine/Ts3/Code/ts_material.cpp
++++ 1999-06_1.003/engine/Ts3/Code/ts_material.cpp	src/1999-08_1.004/engine/Ts3/Code/ts_material.cpp
+@@ -60,6 +60,8 @@
+ extern void matrenderNTU(const Material * mat, const char * pFace);
+ // transparent
+ extern void matrenderNTA(const Material * mat, const char * pFace);
++// draw-only twins (Material::fnRenderSame, original +8): no surface state setup, for a face
++// whose material equals the previous face's (CelAnimMesh::render)
+ extern void matrenderSTSame(const Material * mat, const char * pFace);
+ extern void matrenderFTSame(const Material * mat, const char * pFace);
+ extern void matrenderNRSame(const Material * mat, const char * pFace);
+@@ -167,6 +171,8 @@
+       return FALSE;
+    return TRUE;
+ }
++// A renderer PAIR per material type -- +4 the full renderer, +8 the
++// draw-only twin.  An unlisted type (0xf000, the sky placeholder) stores nothing.
+ void Material::resolveRender()
+ {
+    switch (fParams.fFlags)
+@@ -232,6 +294,9 @@
+             "TSMaterial::resolveRender: unrecognized material type");
+    }
+ }
++// The renderer statics, then the surface's haze state on entry (function
++// table), whether every face takes the full renderer (getCaps() bit 0 clear),
++// and no haze change yet.
+ void Material::prepareRender(const PackedVertex* _verts, int _first,
+                              const Point3F & _scale,const Point3F & _origin,
+                              GFXSurface * _srf, PointArray * _pa,
+@@ -251,6 +320,8 @@
+    fullRenderEveryFace = (srf->getCaps() & 1) == 0;
+    hazeChanged         = false;
+ }
++// Called once at the end of CelAnimMesh::render: put back the
++// haze a translucent renderer turned off.  The flag is not cleared here; prepareRender clears it.
+ void Material::restoreRenderState()
+ {
+    if (hazeChanged)
+@@ -290,6 +365,8 @@
+ {
+    return sio.write( sizeof( fParams ), (char *)&fParams );
+ }
++// The type indexes the default table through its low byte
++// (a byte mask).
+ RealF
+ Material::getElasticity() const
+ {
+@@ -301,6 +379,7 @@
+       return fParams.fElasticity;
+    }
+ }
++// Same low-byte index as getElasticity.
+ RealF
+ Material::getFriction() const
+ {
+
+--- 1999-05_textable/engine/Ts3/Inc/ts_material.h	src/1999-05_textable/engine/Ts3/Inc/ts_material.h
++++ 1999-06_1.003/engine/Ts3/Inc/ts_material.h	src/1999-08_1.004/engine/Ts3/Inc/ts_material.h
+@@ -113,6 +113,10 @@
+   static GFXSurface * srf;
+   static PointArray * pa;
+   static const ShapeInstance * si;
++  // Original render-state statics (BSS after scale/origin), written by
++  // prepareRender: the surface's haze source and constant haze on entry, whether
++  // every face must take the full renderer (surface caps bit 0 clear), and whether a renderer
++  // has changed the haze (set by matrenderNTU, undone by restoreRenderState).
+   static int   savedHazeSource;
+   static float savedConstantHaze;
+   static bool  fullRenderEveryFace;
+@@ -193,8 +201,15 @@
+                                        // require this to be the same under all
+                                        // compilers...
+    };
++   // Layout recovered from Starsiege.exe: the original TS::Material is 76 bytes; the word at
++   // +8, before fParams, is a second renderer.  resolveRender stores a pair per
++   // material type (+4 the full renderer, +8 a draw-only one) and CelAnimMesh::render
++   // the mesh renderer calls +8 for a face whose material equals the previous face's (unless
++   // fullRenderEveryFace).  Not serialised: read/write cover fParams only.
+    MatRenderer     fnRenderSame;
+    Params          fParams;
++   // Replace the renderer pair after load() (resolveRender stores the per-type pair there); the
++   // shadow code installs its own draw routines on the blur-buffer material.
+    void            setRenderers( MatRenderer full, MatRenderer same ) { fnRender = full; fnRenderSame = same; }
+    Material &      operator=( const Material & mat );
+    int             operator==( const Material & mat );

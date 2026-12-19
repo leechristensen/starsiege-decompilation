@@ -1,0 +1,3865 @@
+1998-05_vmerge -> 1998-07_remapskins (blank lines, address-marker lines left out; --all shows them)
+  M  Core/code/PERSIST.CPP           +58 -2
+  M  Core/code/bitstream.cpp         +589 -37
+  M  Core/code/filstrm.cpp           +14 -3
+  M  Core/code/filwstrm.cpp          +1
+  M  Core/code/lzhwstrm.cpp          +5
+  M  Core/code/resManager.cpp        +607 -445
+  M  Core/code/streamio.cpp          +58
+  D  Core/code/tagDictionary.cpp     -442
+  M  Core/code/volstrm.cpp           +20 -11
+  M  Core/inc/PERSIST.H              +63
+  M  Core/inc/bitstream.h            +53 -6
+  M  Core/inc/filstrm.h              +4 -3
+  M  Core/inc/lzhstrm.h              +1
+  M  Core/inc/resManager.h           +148 -117
+  M  Core/inc/streamio.h             +6
+  M  Core/inc/tVector.h              +6 -6
+  D  Core/inc/tagDictionary.h        -79
+  M  Core/inc/volstrm.h              +3 -3
+  M  Dgfx/code/g_bitmap.cpp          +2
+  M  Dgfx/code/g_font.cpp            +4 -1
+  M  Dgfx/code/g_pal.cpp             +19 -5
+  M  Dgfx/code/gfxRes.cpp            +2 -2
+  A  console/code/tagDictionary.cpp  +256
+  A  console/inc/tagDictionary.h     +53
+24 files differ: 20 changed, 2 added, 2 removed; lines +1972 -1162; 1 more differ only in what is left out
+
+--- 1998-05_vmerge/Core/code/PERSIST.CPP	src/1998-05_vmerge/Core/code/PERSIST.CPP
++++ 1998-07_remapskins/Core/code/PERSIST.CPP	src/1998-11_picanew/Core/code/PERSIST.CPP
+@@ -32,6 +32,34 @@
+ //--------------------------------------------------------------------
+ AbstractTaggedClass * AbstractTaggedClass::head = 0;
+ AbstractTaggedClass * AbstractTaggedClass::fastTable[AbstractClass::FastTableSize];
++Vector<AbstractTaggedClass::Field> fieldList;
++void Base::addField(const char *fieldName, int type, int offset, int count)
++{
++   AbstractTaggedClass::Field f;
++   f.fieldName = stringTable.insert(fieldName);
++   f.type = type;
++   f.offset = offset;
++   f.elementCount = count;
++   fieldList.push_back(f);
++}
++void AbstractTaggedClass::initPersistFields()
++{
++   AbstractTaggedClass *walk = head;
++   while(walk)
++   {
++      fieldList.setSize(0);
++      walk->initFields();
++      if(fieldList.size())
++      {
++         walk->fields = new Field[fieldList.size()];
++         walk->numFields = fieldList.size();
++         int i;
++         for(i = 0; i < walk->numFields;i++)
++            walk->fields[i] = fieldList[i];
++      }
++      walk = walk->next;
++   }
++}
+ void AbstractTaggedClass::linkTag()
+ {
+    if(!head)
+@@ -64,9 +85,8 @@
+    // search for registered class with this name and, if found
+    // use it to create the object:
+    char mangledName[AbstractClass::MaxNameSize];
+-   convertClassName( className, mangledName );
+    for( const AbstractTaggedClass *cur = head; cur; cur = cur->next )
+-      if( !strcmp( mangledName, cur->name ) )
++      if( !stricmp( className, cur->name ) )
+          return cur->create();
+    return 0;
+ }
+@@ -77,7 +97,11 @@
+    // search for registered class with this tag and, if found
+    // use it to create the object:
+    if(classTag > 0 && classTag < AbstractClass::FastTableSize)
++   {
++      if(!fastTable[classTag])
++         return NULL;
+       return fastTable[classTag]->create();
++   }
+    for( const AbstractTaggedClass *cur = head; cur; cur = cur->next )
+       if( classTag == cur->tag )
+          return cur->create();
+@@ -123,8 +147,13 @@
+    for( const AbstractTaggedClass *cur = head; cur; cur = cur->next )
+       cur->dump();
+ }
++AbstractTaggedClass::AbstractTaggedClass()
++{
++   fields = NULL;
++}
+ AbstractTaggedClass::~AbstractTaggedClass()
+    {
++   delete[] fields;
+    // unlink from the list of registered classes:
+    if(tag < AbstractClass::FastTableSize && tag > 0)
+       fastTable[tag] = NULL;
+@@ -247,6 +278,9 @@
+    version;
+    user;
+    return Ok;
++}
++void Base::initPersistFields()
++{
+ }
+ Base::Error Base::fileStore( const char *name, int user ) const
+ {
+@@ -506,3 +541,20 @@
+    return Ok;
+ }
+ }; // namespace Persistent
++DataFieldManager dataFieldManager;
++void DataFieldManager::registerType(int type, int size, GetDataFunction gdf, SetDataFunction sdf)
++{
++   fnGetData[type] = gdf;
++   fnSetData[type] = sdf;
++   typeSizes[type] = size;
++}
++void DataFieldManager::setData(int type, void *dptr, int index, int argc, const char **argv)
++{
++   SetDataFunction fn = fnSetData[type];
++   fn((void *) (DWORD(dptr) + index * typeSizes[type]),argc, argv);
++}
++const char *DataFieldManager::getData(int type, void *dptr, int index)
++{
++   GetDataFunction fn = fnGetData[type];
++   return fn((void *) (DWORD(dptr) + index * typeSizes[type]));
++}
+
+--- 1998-05_vmerge/Core/code/bitstream.cpp	src/1998-05_vmerge/Core/code/bitstream.cpp
++++ 1998-07_remapskins/Core/code/bitstream.cpp	src/darkstar/Core/code/bitstream.cpp
+@@ -1,20 +1,76 @@
+-// The bit stream as the Core library had it in early 1998, written from the
+-// first Alpha Tech Release's executable (linked Feb 21 1998, Borland C++ 5.02):
+-// every function below is that binary's byte for byte, in its order, 0x00467824
+-// to 0x00467b63.  The text starts from the later file's; what the release build
+-// does not show (asserts, comments) is not here.  VMerge.exe (May 1998) links
+-// nothing of this file but the first out-of-line copies of StreamIO::write(UInt8)
+-// and StreamIO::read(UInt8*), which writeString and readString make, in that
+-// order, right after base.cpp's code (reference/tools/README.md, "VMerge").  By
+-// July 1998 (the second Alpha Tech Release) the two string functions were
+-// StreamIO's and this file had the float and vector functions in their place.
+ #include "types.h"
+ #include "bitstream.h"
+-void BitStream::setBuffer(void *bufPtr, int size)
++#include "m_trig.h"
++#include "tVector.h"
++#include <ctype.h>
++// dummy class for writing vectors
++class Point3F
++{
++public:
++   float x, y, z;
++};
++extern "C"
++{
++	float    __cdecl m_sqrt_RealF( const float a);
++}
++class HuffmanProcessor
++{
++   static const UInt32 csm_charFreqs[256];
++   bool   m_tablesBuilt;
++   void buildTables();
++   struct HuffNode {
++      UInt32 pop;
++      Int16  index0;
++      Int16  index1;
++   };
++   struct HuffLeaf {
++      UInt32 pop;
++      UInt8   numBits;
++      UInt8   symbol;
++      UInt32  code;   // no code should be longer than 32 bits.
++   };
++   // We have to be a bit careful with these, since they are pointers...
++   struct HuffWrap {
++      HuffNode* pNode;
++      HuffLeaf* pLeaf;
++     public:
++      HuffWrap() : pNode(NULL), pLeaf(NULL) { }
++      void set(HuffLeaf* in_leaf) { pNode = NULL; pLeaf = in_leaf; }
++      void set(HuffNode* in_node) { pLeaf = NULL; pNode = in_node; }
++      UInt32 getPop() { if (pNode) return pNode->pop; else return pLeaf->pop; }
++   };
++   Vector<HuffNode> m_huffNodes;
++   Vector<HuffLeaf> m_huffLeaves;
++   Int16 determineIndex(HuffWrap&);
++   void generateCodes(BitStream&, Int32, Int32);
++  public:
++   HuffmanProcessor() : m_tablesBuilt(false) { }
++   ~HuffmanProcessor();
++   static HuffmanProcessor g_huffProcessor;
++   bool readHuffBuffer(BitStream* pStream, char* out_pBuffer);
++   bool writeHuffBuffer(BitStream* pStream, const char* out_pBuffer, int maxLen);
++};
++HuffmanProcessor HuffmanProcessor::g_huffProcessor;
++HuffmanProcessor::~HuffmanProcessor()
++{
++#ifdef _MSC_VER
++   int hc = _heapchk();
++   AssertFatal((hc == _HEAPOK) || (hc == _HEAPEMPTY), "Heap error.");
++#else
++   int hc = heapcheck();
++   AssertFatal(hc != _HEAPCORRUPT, "Heap error.");
++#endif
++}
++void BitStream::setBuffer(void *bufPtr, int size, int maxSize)
+ {
+    dataPtr = (BYTE *) bufPtr;
+    bitNum = 0;
+    bufSize = size;
++   maxReadBitNum = size << 3;
++   if(maxSize == 0)
++      maxSize = size;
++   maxWriteBitNum = maxSize << 3;
++   error = false;
+ }
+ BYTE *BitStream::getBytePtr()
+ {
+@@ -28,29 +102,16 @@
+ {
+    memset(dataPtr, 0, bufSize);
+ }
+-int BitStream::getCurPos()
+-{
+-   return bitNum;
+-}
+-void BitStream::writeString(const char *string)
+-{
+-   int len = strlen(string);
+-   if(len > 255)
+-      len = 255;
+-   write(BYTE(len));
+-   write(len, string);
+-}
+-void BitStream::readString(char buf[256])
+-{
+-   BYTE len;
+-   read(&len);
+-   read(int(len), buf);
+-   buf[len] = 0;
+-}
+ void BitStream::writeBits(int bitCount, const void *bitPtr)
+ {
+    if(!bitCount)
+       return;
++   if(bitCount + bitNum > maxWriteBitNum)
++   {
++      error = true;
++      AssertFatal(false, "Out of range write");
++      return;
++   }
+    const BYTE *ptr = (BYTE *) bitPtr;
+    BYTE *stPtr = dataPtr + (bitNum >> 3);
+    BYTE *endPtr = dataPtr + ((bitCount + bitNum - 1) >> 3);
+@@ -95,6 +152,12 @@
+ }
+ bool BitStream::writeFlag(bool val)
+ {
++   if(bitNum + 1 > maxWriteBitNum)
++   {
++      error = true;
++      AssertFatal(false, "Out of range write");
++      return false;
++   }
+    if(val)
+       *(dataPtr + (bitNum >> 3)) |= (1 << (bitNum & 0x7));
+    else
+@@ -108,6 +171,12 @@
+ {
+    if(!bitCount)
+       return;
++   if(bitCount + bitNum > maxReadBitNum)
++   {
++      error = true;
++      AssertFatal(false, "Out of range read");
++      return;
++   }
+    BYTE *stPtr = dataPtr + (bitNum >> 3);
+    int byteCount = (bitCount + 7) >> 3;
+    BYTE *ptr = (BYTE *) bitPtr;
+@@ -124,13 +193,6 @@
+       curB = nextB;
+    }
+    bitNum += bitCount;
+-}
+-bool BitStream::readFlag()
+-{
+-   int mask = 1 << (bitNum & 0x7);
+-   bool ret = (*(dataPtr + (bitNum >> 3)) & mask) != 0;
+-   bitNum++;
+-   return ret;
+ }
+ bool BitStream::read(int size, void *dataPtr)
+ {
+@@ -162,3 +223,507 @@
+ {
+    writeBits(bitCount, &val);
+ }
++void BitStream::writeFloat(float f, int bitCount)
++{
++   writeInt(f * ((1 << bitCount) - 1), bitCount);
++}
++float BitStream::readFloat(int bitCount)
++{
++   return readInt(bitCount) / float((1 << bitCount) - 1);
++}
++void BitStream::writeSignedFloat(float f, int bitCount)
++{
++   writeInt( ((f + 1) * .5) * ((1 << bitCount) - 1), bitCount);
++}
++float BitStream::readSignedFloat(int bitCount)
++{
++   return readInt(bitCount) * 2 / float((1 << bitCount) - 1) - 1.0f;
++}
++void BitStream::writeSignedInt(int value, int bitCount)
++{
++   if(writeFlag(value < 0))
++      writeInt(-value, bitCount - 1);
++   else
++      writeInt(value, bitCount - 1);
++}
++int BitStream::readSignedInt(int bitCount)
++{
++   if(readFlag())
++      return -readInt(bitCount - 1);
++   else
++      return readInt(bitCount - 1);
++}
++void BitStream::writeNormalVector(Point3F *vec, int bitCount)
++{
++   writeSignedFloat(vec->x, bitCount);
++   writeSignedFloat(vec->y, bitCount);
++   writeFlag(vec->z < 0);
++}
++void BitStream::readNormalVector(Point3F *vec, int bitCount)
++{
++   vec->x = readSignedFloat(bitCount);
++   vec->y = readSignedFloat(bitCount);
++   float zsquared = 1 - (vec->x * vec->x) - (vec->y * vec->y);
++   if(zsquared < 0)
++   {
++      vec->z = 0;
++      readFlag();
++      return;
++   }
++   vec->z = m_sqrt_RealF(zsquared);
++   if(readFlag())
++      vec->z = -vec->z;
++}
++#define M_2PI       (2*3.14159265358979323846)
++void BitStream::writeNormalVector(Point3F *vec, int angleBitCount, int zBitCount)
++{
++   writeSignedFloat( vec->z, zBitCount );
++   // don't need to write x and y if they are both zero, which we can assess
++   // by checking for |z| == 1
++   if(!IsEqual(abs(vec->z), 1.0f))
++   {
++      writeSignedFloat( m_atan(vec->x,vec->y) / M_2PI, angleBitCount );
++   }
++}
++void BitStream::readNormalVector(Point3F * vec, int angleBitCount, int zBitCount)
++{
++   vec->z = readSignedFloat(zBitCount);
++   // check to see if |z| == 1.  If so, then we don't read x and y (they're zero)
++   if(!IsEqual(abs(vec->z), 1.0f))
++   {
++      float angle = M_2PI * readSignedFloat(angleBitCount);
++      float mult = m_sqrt_RealF(1.0f - vec->z * vec->z);
++      vec->x = mult * cos(angle);
++      vec->y = mult * sin(angle);
++   }
++   else
++   {
++      // no need to read, we know
++      vec->x = 0.0f;
++      vec->y = 0.0f;
++   }
++}
++void
++BitStream::readString(char buf[256])
++{
++   HuffmanProcessor::g_huffProcessor.readHuffBuffer(this, buf);
++}
++void
++BitStream::writeString(const char *string, int maxLen)
++{
++   HuffmanProcessor::g_huffProcessor.writeHuffBuffer(this, string, maxLen);
++}
++const static UInt32 csg_probBoost = 1;
++void
++HuffmanProcessor::buildTables()
++{
++   AssertFatal(m_tablesBuilt == false, "Cannot build tables twice!");
++   m_tablesBuilt = true;
++   Int32 i;
++   // First, construct the array of wraps...
++   //
++   m_huffLeaves.setSize(256);
++   m_huffNodes.reserve(256);
++   m_huffNodes.increment();
++   for (i = 0; i < 256; i++) {
++      HuffLeaf& rLeaf = m_huffLeaves[i];
++      rLeaf.pop    = csm_charFreqs[i] + (isalnum(i) ? csg_probBoost : 0) + csg_probBoost;
++      rLeaf.symbol = UInt8(i);
++      memset(&rLeaf.code, 0, sizeof(rLeaf.code));
++      rLeaf.numBits = 0;
++   }
++   Int32 currWraps = 256;
++   HuffWrap* pWrap = new HuffWrap[256];
++   for (i = 0; i < 256; i++) {
++      pWrap[i].set(&m_huffLeaves[i]);
++   }
++   while (currWraps != 1) {
++      UInt32 min1 = 0xfffffffe, min2 = 0xffffffff;
++      Int32 index1 = -1, index2 = -1;
++      for (i = 0; i < currWraps; i++) {
++         if (pWrap[i].getPop() < min1) {
++            min2   = min1;
++            index2 = index1;
++            min1   = pWrap[i].getPop();
++            index1 = i;
++         } else if (pWrap[i].getPop() < min2) {
++            min2   = pWrap[i].getPop();
++            index2 = i;
++         }
++      }
++      AssertFatal(index1 != -1 && index2 != -1 && index1 != index2, "hrph");
++      // Create a node for this...
++      m_huffNodes.increment();
++      HuffNode& rNode = m_huffNodes.last();
++      rNode.pop    = pWrap[index1].getPop() + pWrap[index2].getPop();
++      rNode.index0 = determineIndex(pWrap[index1]);
++      rNode.index1 = determineIndex(pWrap[index2]);
++      Int32 mergeIndex = index1 > index2 ? index2 : index1;
++      Int32 nukeIndex  = index1 > index2 ? index1 : index2;
++      pWrap[mergeIndex].set(&rNode);
++      if (index2 != (currWraps - 1)) {
++         pWrap[nukeIndex] = pWrap[currWraps - 1];
++      }
++      currWraps--;
++   }
++   AssertFatal(currWraps == 1, "wrong wraps?");
++   AssertFatal(pWrap[0].pNode != NULL && pWrap[0].pLeaf == NULL, "Wrong wrap type!");
++   // Ok, now we have one wrap, which is a node.  we need to make sure that this
++   //  is the first node in the node list.
++   m_huffNodes[0] = *(pWrap[0].pNode);
++   delete [] pWrap;
++   UInt32 code = 0;
++   BitStream bs(&code, 4);
++   generateCodes(bs, 0, 0);
++}
++void
++HuffmanProcessor::generateCodes(BitStream& rBS,
++                                Int32      index,
++                                Int32      depth)
++{
++   if (index < 0) {
++      // leaf node, copy the code in, and back out...
++      HuffLeaf& rLeaf = m_huffLeaves[-(index + 1)];
++      memcpy(&rLeaf.code, rBS.dataPtr, sizeof(rLeaf.code));
++      rLeaf.numBits = depth;
++   } else {
++      HuffNode& rNode = m_huffNodes[index];
++      int pos = rBS.getCurPos();
++      rBS.writeFlag(false);
++      generateCodes(rBS, rNode.index0, depth + 1);
++      rBS.setCurPos(pos);
++      rBS.writeFlag(true);
++      generateCodes(rBS, rNode.index1, depth + 1);
++      rBS.setCurPos(pos);      
++   }
++}
++Int16
++HuffmanProcessor::determineIndex(HuffWrap& rWrap)
++{
++   if (rWrap.pLeaf != NULL) {
++      AssertFatal(rWrap.pNode == NULL, "um, never.");
++      return -((rWrap.pLeaf - m_huffLeaves.address()) + 1);
++   } else {
++      AssertFatal(rWrap.pNode != NULL, "um, never.");
++      return rWrap.pNode - m_huffNodes.address();
++   }
++}
++bool
++HuffmanProcessor::readHuffBuffer(BitStream* pStream,
++                                 char*      out_pBuffer)
++{
++   if (m_tablesBuilt == false)
++      buildTables();
++   if (pStream->readFlag()) {
++      Int32 len = pStream->readInt(8);
++      for (int i = 0; i < len; i++) {
++         Int32 index = 0;
++         while (true) {
++            if (index >= 0) {
++               if (pStream->readFlag() == true) {
++                  index = m_huffNodes[index].index1;
++               } else {
++                  index = m_huffNodes[index].index0;
++               }
++            } else {
++               out_pBuffer[i] = m_huffLeaves[-(index+1)].symbol;
++               break;
++            }
++         }
++      }
++      out_pBuffer[len] = '\0';
++      return true;
++   } else {
++      // Uncompressed string...
++      UInt32 len = pStream->readInt(8);
++      pStream->read(len, out_pBuffer);
++      out_pBuffer[len] = '\0';
++      return true;
++   }
++}
++bool
++HuffmanProcessor::writeHuffBuffer(BitStream* pStream, const char* out_pBuffer, int maxLen)
++{
++   if (m_tablesBuilt == false)
++      buildTables();
++   Int32 len = out_pBuffer ? strlen(out_pBuffer) : 0;
++   AssertWarn(len <= 255, "String TOO long for writeString");
++   AssertWarn(len <= 255, out_pBuffer);
++   if (len > maxLen)
++      len = maxLen;
++   Int32 numBits = 0;
++   Int32 i;
++   for (i = 0; i < len; i++)
++      numBits += m_huffLeaves[(unsigned char)out_pBuffer[i]].numBits;
++   if (numBits >= (len * 8)) {
++      pStream->writeFlag(false);
++      pStream->writeInt(len, 8);
++      pStream->write(len, out_pBuffer);
++   } else {
++      pStream->writeFlag(true);
++      pStream->writeInt(len, 8);
++      for (i = 0; i < len; i++) {
++         HuffLeaf& rLeaf = m_huffLeaves[((unsigned char)out_pBuffer[i])];
++         pStream->writeBits(rLeaf.numBits, &rLeaf.code);
++      }
++   }
++   return true;
++}
++const UInt32 HuffmanProcessor::csm_charFreqs[256] = {
++0     ,
++0     ,
++0     ,
++0     ,
++0     ,
++0     ,
++0     ,
++0     ,
++0     ,
++329   ,
++21    ,
++0     ,
++0     ,
++0     ,
++0     ,
++0     ,
++0     ,
++0     ,
++0     ,
++0     ,
++0     ,
++0     ,
++0     ,
++0     ,
++0     ,
++0     ,
++0     ,
++0     ,
++0     ,
++0     ,
++0     ,
++0     ,
++2809  ,
++68    ,
++0     ,
++27    ,
++0     ,
++58    ,
++3     ,
++62    ,
++4     ,
++7     ,
++0     ,
++0     ,
++15    ,
++65    ,
++554   ,
++3     ,
++394   ,
++404   ,
++189   ,
++117   ,
++30    ,
++51    ,
++27    ,
++15    ,
++34    ,
++32    ,
++80    ,
++1     ,
++142   ,
++3     ,
++142   ,
++39    ,
++0     ,
++144   ,
++125   ,
++44    ,
++122   ,
++275   ,
++70    ,
++135   ,
++61    ,
++127   ,
++8     ,
++12    ,
++113   ,
++246   ,
++122   ,
++36    ,
++185   ,
++1     ,
++149   ,
++309   ,
++335   ,
++12    ,
++11    ,
++14    ,
++54    ,
++151   ,
++0     ,
++0     ,
++2     ,
++0     ,
++0     ,
++211   ,
++0     ,
++2090  ,
++344   ,
++736   ,
++993   ,
++2872  ,
++701   ,
++605   ,
++646   ,
++1552  ,
++328   ,
++305   ,
++1240  ,
++735   ,
++1533  ,
++1713  ,
++562   ,
++3     ,
++1775  ,
++1149  ,
++1469  ,
++979   ,
++407   ,
++553   ,
++59    ,
++279   ,
++31    ,
++0     ,
++0     ,
++0     ,
++68    ,
++0     ,
++0     ,
++0     ,
++0     ,
++0     ,
++0     ,
++0     ,
++0     ,
++0     ,
++0     ,
++0     ,
++0     ,
++0     ,
++0     ,
++0     ,
++0     ,
++0     ,
++0     ,
++0     ,
++0     ,
++0     ,
++0     ,
++0     ,
++0     ,
++0     ,
++0     ,
++0     ,
++0     ,
++0     ,
++0     ,
++0     ,
++0     ,
++0     ,
++0     ,
++0     ,
++0     ,
++0     ,
++0     ,
++0     ,
++0     ,
++0     ,
++0     ,
++0     ,
++0     ,
++0     ,
++0     ,
++0     ,
++0     ,
++0     ,
++0     ,
++0     ,
++0     ,
++0     ,
++0     ,
++0     ,
++0     ,
++0     ,
++0     ,
++0     ,
++0     ,
++0     ,
++0     ,
++0     ,
++0     ,
++0     ,
++0     ,
++0     ,
++0     ,
++0     ,
++0     ,
++0     ,
++0     ,
++0     ,
++0     ,
++0     ,
++0     ,
++0     ,
++0     ,
++0     ,
++0     ,
++0     ,
++0     ,
++0     ,
++0     ,
++0     ,
++0     ,
++0     ,
++0     ,
++0     ,
++0     ,
++0     ,
++0     ,
++0     ,
++0     ,
++0     ,
++0     ,
++0     ,
++0     ,
++0     ,
++0     ,
++0     ,
++0     ,
++0     ,
++0     ,
++0     ,
++0     ,
++0     ,
++0     ,
++0     ,
++0     ,
++0     ,
++0     ,
++0     ,
++0     ,
++0     ,
++0     ,
++0     ,
++0     ,
++0     ,
++0     ,
++0     ,
++0     ,
++0     ,
++0     ,
++0     ,
++0     ,
++0     ,
++0     ,
++0     
++};
+
+--- 1998-05_vmerge/Core/code/filstrm.cpp	src/1998-05_vmerge/Core/code/filstrm.cpp
++++ 1998-07_remapskins/Core/code/filstrm.cpp	src/darkstar/Core/code/filstrm.cpp
+@@ -9,15 +9,17 @@
+ // (c) Copyright Dynamix Inc.   All rights reserved.
+ //================================================================
+ #include "FilStrm.h"
++#include "resManager.h"
+ //----------------------------------------------------------------------------
+ // Class "FileRWStream" constructors
+-FileRWStream::FileRWStream()
++FileRWStream::FileRWStream(bool assertIfInvalid)
+ {
+    hFile       = INVALID_HANDLE_VALUE;;
+ 	strm_status = STRM_CLOSED;
+ 	isMine      = NO;
++   assertIsv = assertIfInvalid;
+ }
+-FileRWStream::FileRWStream(HANDLE in_hFile)
++FileRWStream::FileRWStream(HANDLE in_hFile, bool assertIfInvalid)
+ {
+    hFile = in_hFile;
+ 	isMine= NO;
+@@ -35,11 +36,13 @@
+    }
+    else
+ 	   clrStatus();
++   assertIsv = assertIfInvalid;
+ }
+-FileRWStream::FileRWStream(const char* file)
++FileRWStream::FileRWStream(const char* file, bool assertIfInvalid)
+ {
+ 	hFile = INVALID_HANDLE_VALUE;
+ 	isMine= NO;
++   assertIsv = assertIfInvalid;
+ 	open(file);
+ }
+ FileRWStream::~FileRWStream()
+@@ -107,6 +110,13 @@
+ //----------------------------------------------------------------------------
+ Bool FileRWStream::open(const char* in_filename, bool readOnly)
+ {
++   if(!readOnly && assertIsv)
++   {
++      AssertISV(ResourceManager::sm_pManager == NULL ||
++               ResourceManager::sm_pManager->isValidWriteFileName(in_filename) == true,
++               avar("Attempted write to file: %s.\n"
++                     "File is not in a writable directory.", in_filename));
++   }
+ 	close();
+ 	// Try to open the file for binary writing.
+ 	// if the file exists truncate it.
+
+--- 1998-05_vmerge/Core/code/filwstrm.cpp	src/1998-05_vmerge/Core/code/filwstrm.cpp
++++ 1998-07_remapskins/Core/code/filwstrm.cpp	src/1998-11_picanew/Core/code/filwstrm.cpp
+@@ -9,6 +9,7 @@
+ // (c) Copyright Dynamix Inc.   All rights reserved.
+ //================================================================
+ #include "FilStrm.h"
++#include "resManager.h"
+ //----------------------------------------------------------------------------
+ // Class "FileWStream" constructors
+ FileWStream::FileWStream()
+
+--- 1998-05_vmerge/Core/code/lzhwstrm.cpp	src/1998-05_vmerge/Core/code/lzhwstrm.cpp
++++ 1998-07_remapskins/Core/code/lzhwstrm.cpp	src/darkstar/Core/code/lzhwstrm.cpp
+@@ -96,6 +96,7 @@
+ 	ELEN = 0;
+ 	ELM = ELF = 0;
+ 	curPos = 0;
++   iFileSize = 0;
+ }
+ //----------------------------------------------------------------------------
+ void LZHWStream::detach()
+@@ -236,6 +237,7 @@
+ {
+ 	unsigned char cc;
+    const unsigned char *pdata = (const unsigned char*)data;
++   iFileSize += length;
+    if (strm_status == STRM_FLTR_DETACHED)
+       return 0;
+ 	// Check for zero length first.
+@@ -395,10 +398,13 @@
+ //---------------------------------------------------------------------------
+ Int32 LZHWStream::getPosition() const
+ {
++   return iFileSize;
++   /*
+ 	if (strm_status != STRM_FLTR_DETACHED)
+       return curPos;
+    else
+       return 0;
++   */
+ }
+ //----------------------------------------------------------------------------
+ Bool LZHWStream::setPosition(Int32 pos)
+
+--- 1998-05_vmerge/Core/code/resManager.cpp	src/1998-05_vmerge/Core/code/resManager.cpp
++++ 1998-07_remapskins/Core/code/resManager.cpp	src/darkstar/Core/code/resManager.cpp
+@@ -1,100 +1,36 @@
+ //------------------------------------------------------------------------------
+-// Description
+-//
++// Description 
++//    
+ // $Workfile$
+ // $Revision$
+ // $Author  $
+ // $Modtime $
+ //
+ //------------------------------------------------------------------------------
+-// The resource manager of the first half of 1998, written from binaries (no
+-// source of this revision is known): a thread that loads resources queued for
+-// it and purges the ones whose time is up, the volumes in a vector of at most
+-// MaxVolumeListEntries, the resource types registered in a sorted vector.
+-//
+-// What each part rests on (reference/tools/README.md, "The debug builds"):
+-// - the code, its asserts compiled out, is the first Alpha Tech Release's
+-//   (linked Feb 21 1998, Borland C++ 5.02): every function of this file is that
+-//   executable's byte for byte, in this order, 0x0046ca0c to 0x0046dbf0; 40 of
+-//   the 45 are also the second's (Jul 1998), which has a longer destructor, a
+-//   volume list of 100, and its own openStream by name, add and findMatches;
+-// - VMerge.exe (May 1998, a debug build) keeps the static constructor and
+-//   destructor, the lower bound, ResourceType::typeof, ResourceManager::add and
+-//   ::remove of the types: those are VMerge's own byte for byte, asserts and
+-//   their lines (138; 340, 341, 347; 369) included, and so is the unit's _DATA,
+-//   where the strings of every assert below stand in this order and, after them,
+-//   tVector.h's for the Vector members these functions call, in the order they
+-//   first call them;
+-// - ours: the asserts' conditions in the functions VMerge's link discards, the
+-//   blank lines that keep the kept functions' asserts on their lines, the
+-//   names no string gives (VolumeList, ResourceLink, findVolume, openStream,
+-//   lockResource, queue, setPurgeTime, the members), the comments, and that
+-//   "pending", of the two functions it can be, is the one for a resource with no lock.
+ #include <base.h>
+ #include <streams.h>
+ #include <stdlib.h>
+ #include <stdio.h>
+-#include <ctype.h>
+-#include <new.h>
+-#include <tVector.h>
+-#include "resManager.h"
+-class ResourceTypeVector: public VectorPtr<ResourceType*>
+-{
+-public:
+-   iterator lowerBound(DWORD type);
+-   ResourceType* find(DWORD type);
+-};
+-static ResourceTypeVector *typeList = NULL;
++#include "ResManager.h"
++#include "coreRes.h"
+ extern int gfxResTypes;
+ int forcelink = gfxResTypes;
+-static ResourceTypeRawData       _resDat(".dat");
+-static ResourceTypeStaticRawData _resSDt(".sdt");
+-//------------------------------------------------------------------------------
+-ResourceTypeVector::iterator ResourceTypeVector::lowerBound(DWORD type)
++ResourceManager* ResourceManager::sm_pManager = NULL;
++static char sgCurExeDir[1024];
++static int sgCurExeDirStrLen;
++ResourceType *ResourceType::typeList = NULL;
++ResourceType *ResourceType::find(DWORD type)
+ {
+-   int len = end() - begin();
+-   int half;
+-   iterator first = begin();
+-   iterator middle;
+-   while (len > 0)
+-   {
+-      half = len / 2;
+-      middle = first + half;
+-      if ((*middle)->getType() >= type)
+-         len = half;
+-      else
+-      {
+-         first = middle + 1;
+-         len = len - half - 1;
+-      }
+-   }
+-   return first;
+-}
+-ResourceType* ResourceTypeVector::find(DWORD type)
+-{
+-   iterator itr = lowerBound(type);
+-   if (itr != end() && (*itr)->getType() == type)
+-      return *itr;
++   for(ResourceType *walk = typeList; walk; walk = walk->nextType)
++      if(type == walk->type)
++         return walk;
+    return NULL;
+ }
+ //------------------------------------------------------------------------------
+-ResourceObject::ResourceObject()
++ResourceObject::ResourceObject() 
+ {
+-   id        = INVALID_ID;
+-   name      = "";
+-   timeout   = 0;
+-   type      = NULL;
+-   rm        = NULL;
+-   lockCount = 0;
+-   resource  = NULL;
+-}
+-ResourceObject::ResourceObject(ResourceManager *_rm, ResourceType *_type, const char *_name, DWORD _id)
+-{
+-   id        = _id;
+-   name      = _name;
++   next = prev = 0;
+    timeout   = GetTickCount();
+-   type      = _type;
+-   rm        = _rm;
+    lockCount = 0;
+    resource  = NULL;
+ }
+@@ -118,12 +48,13 @@
+ }
+ void ResourceObject::destruct()
+ {
+-   AssertFatal(type, "ResourceObject::construct: NULL resource object type.");
++   if(!type)
++      return;
+    // If the resource was not loaded because of an error, the resource
+    // pointer will be NULL
+    if (resource) {
+       type->destruct( resource );
+-      resource = NULL;
++      resource = NULL;   
+    }
+ }
+ //------------------------------------------------------------------------------
+@@ -135,431 +66,656 @@
+    DWORD type = INVALID_ID;
+    char *d = (char*)&type;
+    const char *s = strrchr( name, '.' );
+-   AssertFatal(s && strlen(s + 1) <= 4, avar("ResourceType::typeof: name has no extension or extension > 4 characters.  (%s)", name));
+-   s++;
+-   while(*s)
+-      *d++ = tolower(*s++);
++   if(s++) 
++   {
++      int l = 0;
++      while(*s && l < 4)
++      {
++         *d++ = (char)tolower(*s++);
++         l++;
++      }
++   }
+    return (type);
+ }
+ //------------------------------------------------------------------------------
++//------------------------------------------------------------------------------
+ ResourceManager::ResourceManager()
+ {
+-   purgeTime = INFINITE;
+-   hEvents[1] = CreateEvent(NULL, FALSE, FALSE, NULL);
+-   startThread();
++   writeablePath[0] = 0;
++   outsideSearchEnable = true;
++   volumeList = NULL;
++   resourceList.nextResource = NULL;
++   resourceList.next = resourceList.prev = NULL;
++   timeoutList.nextResource = NULL;
++   timeoutList.next = timeoutList.prev = NULL;
++   sgCurExeDir[0] = '\0';
++   GetCurrentDirectory(1024, sgCurExeDir);
++   sgCurExeDirStrLen = strlen(sgCurExeDir);
+ }
++//------------------------------------------------------------------------------
+ ResourceManager::~ResourceManager()
+ {
+    purge(true);
+-   if (hEvents[1])
+-      CloseHandle(hEvents[1]);
++   // volume list should be gone.
++   for(ResourceObject *walk = resourceList.nextResource; walk; walk = walk->nextResource)
++      walk->destruct();
++   while(resourceList.nextResource)
++      freeResource(resourceList.nextResource);
+ }
+ //------------------------------------------------------------------------------
+-bool VolumeListEntry::open(const char *_searchPath)
++void ResourceManager::setOutsideSearch(bool enable)
+ {
+-   if (!_searchPath)
+-      return false;
+-   strcpy(fileName, "");
+-   strcpy(searchPath, _searchPath);
+-   stream.setSearchPath(searchPath);
+-   return true;
++   outsideSearchEnable = enable;
+ }
+-bool VolumeListEntry::open(const char *_fileName, const char *_searchPath)
++bool ResourceManager::isValidWriteFileName(const char *fn)
+ {
+-   AssertFatal(strlen(_fileName) < MaxFileNameLength, "VolumeListEntry::open: File name too long");
+-   strcpy(fileName, _fileName);
+-   if (stream.openVolume(fileName))
++   if(!writeablePath[0])
++      return true;
++   // first find the path to this file
++   static char buf[1024];
++   strncpy(buf, fn, 1023);
++   for(int i = 0; buf[i]; ++i)
++      if(buf[i] == '/')
++         buf[i] = '\\';
++   buf[1023] = 0;
++   char *divider = strrchr(buf, '\\');
++   char *path;
++   if(!divider)
+    {
+-      if (_searchPath)
++      path = ".";
++   }
++   else
++   {
++      path = buf;
++      *divider = 0;
++      // if the path isn't relative, make it so
++      if (!strnicmp(path, sgCurExeDir, sgCurExeDirStrLen))
+       {
+-         AssertFatal(strlen(_searchPath) < MaxSearchPathLength, "VolumeListEntry::open: Search path too long");
+-         strcpy(searchPath, _searchPath);
+-         stream.setSearchPath(searchPath);
++         path = &path[sgCurExeDirStrLen];
++         if (*path == '\\')
++            path++;
++         if (*path == '\0')
++            path = ".";   
+       }
+-      else
+-         searchPath[0] = 0;
+-      return true;
++   }
++   // now loop through the writeable path.
++   char *start = writeablePath;
++   int pathLen = strlen(path);
++   while(start && *start)
++   {
++      if (!strnicmp(start, path, pathLen))
++      {
++         if (start[pathLen] == ';' || start[pathLen] == '\0')
++         {
++            // because path must match one of the 
++            // specified paths exactly
++            return true;
++         }
++      }
++      start = strchr(start, ';');
++      if (start)
++         start++;
+    }
+    return false;
+ }
+-VolumeListEntry::VolumeListEntry()
++void ResourceManager::setWriteablePath(const char *path)
+ {
+-   refCount = 0;
+-}
+-VolumeListEntry::~VolumeListEntry()
+-{
+-}
+-void VolumeListEntry::close()
+-{
+-   refCount = 0;
+-   stream.closeVolume();
++   strcpy(writeablePath, path);
+ }
+ //------------------------------------------------------------------------------
+-VolumeList::VolumeList()
++static const char *buildPath(StringTableEntry path, StringTableEntry file)
+ {
+-   reserve(MaxVolumeListEntries);
+-}
+-VolumeList::~VolumeList()
+-{
+-   for (iterator itr = begin(); itr != end(); itr++)
+-      itr->~VolumeListEntry();
+-}
+-VolumeListEntry* VolumeList::find(const char *fileName)
+-{
+-   for (iterator itr = begin(); itr != end(); itr++)
+-      if (itr->refCount && !stricmp(itr->fileName, fileName))
+-         return itr;
+-   return NULL;
+-}
+-VolumeListEntry* VolumeList::alloc()
+-{
+-   for (iterator itr = begin(); itr != end(); itr++)
+-      if (!itr->refCount)
+-         return itr;
+-   AssertFatal(size() < MaxVolumeListEntries, "MaxVolumeListEntries exhausted, please increase (in resManager.h)");
+-   increment();
+-   return new(&last()) VolumeListEntry;
++   static char buf[1024];
++   if(path)
++      sprintf(buf, "%s\\%s", path, file);
++   else
++      strcpy(buf, file);
++   return buf;
+ }
+ //------------------------------------------------------------------------------
+-VolumeListEntry* ResourceManager::addVolume(const char *volumeName, const char *searchPath)
++static void getPaths(const char *fullPath, StringTableEntry &path, StringTableEntry &fileName)
+ {
+-   VolumeListEntry *volume;
+-   volumeLock.acquire();
+-   if (volumeName)
++   static char buf[1024];
++   char *ptr = (char *) strrchr(fullPath, '\\');
++   if(!ptr)
+    {
+-      volume = volumeList.find(volumeName);
+-      if (!volume)
+-      {
+-         volume = volumeList.alloc();
+-         if (!volume || !volume->open(volumeName, searchPath))
+-         {
+-            volumeLock.release();
+-            return NULL;
+-         }
+-      }
++      path = NULL;
++      fileName = stringTable.insert(fullPath);
+    }
+    else
+    {
+-      volume = volumeList.alloc();
+-      if (!volume || !volume->open(searchPath))
++      int len = ptr - fullPath;
++      strncpy(buf, fullPath, len);
++      buf[len] = 0;
++      fileName = stringTable.insert(ptr + 1);
++      path = stringTable.insert(buf);
++   }
++}
++//------------------------------------------------------------------------------
++bool ResourceManager::addVolume(const char *volumeName)
++{
++   StringTableEntry path, fileName;
++   getPaths(volumeName, path, fileName);
++   for(VolumeEntry *walk = volumeList; walk;walk = walk->nextVolume)
++   {
++      if(walk->name == fileName && walk->path == path)
+       {
+-         volumeLock.release();
++         walk->volRefCount++;
++         return true;
++      }
++   }
++   ResourceObject *volObject = dictionary.find(path, fileName);
++   if(!volObject)
++      return false; // not in current search path
++   if(volObject->type || volObject->flags != ResourceObject::File)
++      return false; // a typed resource is not a volume
++   VolumeEntry *newVol = new VolumeEntry;
++   newVol->nextVolume = volumeList;
++   volumeList = newVol;
++   newVol->volRefCount = 1;
++   newVol->fileSize = volObject->fileSize;
++   newVol->name = fileName;
++   newVol->path = path;
++   newVol->filePath = volObject->filePath;
++   newVol->hFile = INVALID_HANDLE_VALUE;
++   newVol->baseAddr = NULL;
++   // now open the volume and add all its resources to the dictionary
++   VolumeRStream vrs;
++   vrs.openVolume(buildPath(newVol->filePath, newVol->name));
++   VolumeStream::VolumeItemVector::iterator i;
++   for(i = vrs.volumeItems.begin(); i != vrs.volumeItems.end(); i++)
++   {
++      if(!i->string)
++         continue;
++      StringTableEntry rpath, rfile;
++      getPaths(i->string, rpath, rfile);
++      ResourceObject *ro = createResource(rpath, rfile, newVol->filePath, newVol->name);
++      // just force in these flags: any existing resource object
++      // will be mapped newly into this volume
++      // which is ok.
++      if(i->compressType == STRM_COMPRESS_RLE)
++         ro->flags = ResourceObject::VolumeBlock | ResourceObject::RLECompressed;
++      else if(i->compressType == STRM_COMPRESS_LZH)
++         ro->flags = ResourceObject::VolumeBlock | ResourceObject::LZHCompressed;
++      else
++         ro->flags = ResourceObject::VolumeBlock;
++      ro->volume = newVol;
++      ro->fileSize = i->size;
++      ro->fileOffset = sizeof(BlockStream::Header) + i->blockOffset;
++      dictionary.pushBehind(ro, ResourceObject::File);
++   }
++   vrs.closeVolume();
++   return true;
++}
++//------------------------------------------------------------------------------
++void ResourceManager::removeVolume(const char *volumeName)
++{
++   StringTableEntry vpath, vfile;
++   getPaths(volumeName, vpath, vfile);
++   VolumeEntry **walk;
++   for(walk = &volumeList; *walk;walk = &((*walk)->nextVolume))
++   {
++      if((*walk)->name == vfile && (*walk)->path == vpath)
++         break;
++   }
++   VolumeEntry *temp = *walk;
++   if(!temp)
++      return;
++   if(!--temp->volRefCount) {
++      if(temp->baseAddr)
++      {
++         UnmapViewOfFile(temp->baseAddr);
++         CloseHandle(temp->hFileMap);
++         CloseHandle(temp->hFile);
++      }
++      *walk = temp->nextVolume;
++      // loop through all the resources, removing ones that
++      // were owned by this volume and detaching ones that are loaded
++      ResourceObject *rwalk = resourceList.nextResource;
++      ResourceObject *rtemp;
++      while(rwalk != NULL) {
++         if(rwalk->volume == temp) {
++            if(rwalk->resource) {
++               rwalk->volume = NULL;
++               rwalk->flags = ResourceObject::Added;
++               rwalk = rwalk->nextResource;
++               dictionary.pushBehind(rwalk, ResourceObject::File | ResourceObject::VolumeBlock);
++            }
++            else {
++               rtemp = rwalk;
++               rwalk = rwalk->nextResource;
++               rtemp->unlink();
++               dictionary.remove(rtemp);
++               freeResource(rtemp);
++            }
++         }
++         else {
++            rwalk = rwalk->nextResource;
++         }
++      }
++      delete temp;
++   }
++}
++//------------------------------------------------------------------------------
++void ResourceManager::searchPath(const char* basePath, char curPath[])
++{
++   char buf[1024];
++   if(curPath[0])
++      sprintf(buf, "%s\\%s\\*", basePath, curPath);
++   else
++      sprintf(buf, "%s\\*", basePath);
++   int curPathLen = strlen(curPath);
++   WIN32_FIND_DATA findData;
++   HANDLE hFind = FindFirstFile( buf, &findData );
++   while(hFind != INVALID_HANDLE_VALUE)
++   {
++      if(findData.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY)
++      {
++         // recursively search directories.
++         if(findData.cFileName[0] != '.')
++         {
++            if(curPath[0])
++               strcat(curPath, "\\");
++            strcat(curPath, findData.cFileName);
++            searchPath(basePath, curPath);
++            curPath[curPathLen] = 0;
++         }
++      }
++      else
++      {
++         // it's a file!
++         StringTableEntry filePath, virtPath, fileName;
++         if(curPath[0])
++         {
++            sprintf(buf, "%s\\%s", basePath, curPath);
++            filePath = stringTable.insert(buf);
++            virtPath = stringTable.insert(curPath);
++         }
++         else
++         {
++            filePath = stringTable.insert(basePath);
++            virtPath = NULL;
++         }
++         fileName = stringTable.insert(findData.cFileName);
++         ResourceObject *ro = createResource(virtPath, fileName, filePath, fileName);
++         dictionary.pushBehind(ro, ResourceObject::File);
++         ro->flags = ResourceObject::File;
++         ro->fileOffset = 0;
++         ro->fileSize = findData.nFileSizeLow;
++         ro->volume = NULL;
++      }
++      if(!FindNextFile(hFind, &findData))
++      {
++         FindClose(hFind);
++         hFind = INVALID_HANDLE_VALUE;
++      }
++   }
++}
++//------------------------------------------------------------------------------
++void ResourceManager::setSearchPath(const char *path)
++{
++   char buf[2048];
++   char buf2[2048];
++   strcpy(buf, path);
++   char *walk = buf;
++   char *temp;
++   for(ResourceObject *pwalk = resourceList.nextResource; pwalk; pwalk = pwalk->nextResource)
++   {
++      // detach all the files.
++      if(pwalk->flags & ResourceObject::File)
++      {
++         pwalk->flags = ResourceObject::Added;
++         dictionary.pushBehind(pwalk, ResourceObject::File | ResourceObject::VolumeBlock);
++      }
++   }
++   do {
++      temp = strchr(walk, ';');
++      if(temp)
++         *temp++ = 0;
++      buf2[0] = 0;
++      // scan for: backslash at start, '.' and ':'
++      // '.' is valid as the first character only.
++      // walk must also have at least one character.
++      if(*walk && (outsideSearchEnable || (walk[0] != '\\' && !strchr(walk+1, '.') && !strchr(walk, ':'))))
++         searchPath(walk, buf2);
++      walk = temp;
++   } while(temp);
++   ResourceObject *rwalk = resourceList.nextResource, *rtemp;
++   // unlink all the added baddies that aren't loaded.
++   while(rwalk != NULL)
++   {
++      if((rwalk->flags & ResourceObject::Added) && !rwalk->resource)
++      {
++         rwalk->unlink();
++         dictionary.remove(rwalk);
++         rtemp = rwalk->nextResource;
++         freeResource(rwalk);
++         rwalk = rtemp;
++      }
++      else
++         rwalk = rwalk->nextResource;
++   }
++}
++//------------------------------------------------------------------------------
++int ResourceManager::getSize(const char *fileName)
++{
++   ResourceObject *ro = find(fileName);
++   if(!ro)
++      return 0;
++   else
++      return ro->fileSize;
++}
++//------------------------------------------------------------------------------
++const char* ResourceManager::getFullPath(const char* fileName, char *path)
++{
++   AssertFatal(fileName, "ResourceManager::getFullPath: fileName is NULL");
++   AssertFatal(path, "ResourceManager::getFullPath: path is NULL");
++   ResourceObject *obj = find(fileName);
++   if(!obj)
++      strcpy(path, fileName);
++   else
++      sprintf(path, "%s\\%s", obj->filePath, fileName);
++   return path;
++}   
++//------------------------------------------------------------------------------
++const char* ResourceManager::getPathOf(const char* fileName)
++{
++   AssertFatal(fileName, "ResourceManager::getFullPath: fileName is NULL");
++   ResourceObject *obj = find(fileName);
++   if(!obj)
++      return NULL;
++   else
++      return obj->filePath;
++}   
++//------------------------------------------------------------------------------
++void* ResourceManager::lock(const char *fileName)
++{
++   ResourceObject *obj = find(fileName);
++   if(!obj)
++      return NULL;
++   if(!obj->lockedData)
++   {
++      if(obj->flags & ResourceObject::VolumeBlock)
++      {
++         VolumeEntry *v = obj->volume;
++         if(!v->baseAddr)
++         {
++            v->hFile = CreateFile(buildPath(v->filePath, v->name),  GENERIC_READ, FILE_SHARE_READ, NULL, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL);
++            if(v->hFile == INVALID_HANDLE_VALUE)
++               return NULL;
++            v->hFileMap = CreateFileMapping(v->hFile, NULL, PAGE_READONLY, 0, GetFileSize(v->hFile, NULL), NULL);
++            if(v->hFileMap == INVALID_HANDLE_VALUE)
++            {
++               CloseHandle(v->hFile);
++               v->hFile = INVALID_HANDLE_VALUE;
++            }
++            v->baseAddr = (BYTE *) MapViewOfFile(v->hFileMap, FILE_MAP_READ, 0,0,0);
++         }
++         obj->lockedData = (void *) (v->baseAddr + obj->fileOffset);
++      }
++      else if(obj->flags & ResourceObject::File)
++      {
++         FileRStream sio(buildPath(obj->filePath, obj->fileName));
++         obj->fileSize = sio.getSize();
++         BYTE *ret = new BYTE[obj->fileSize];
++         sio.read(sio.getSize(), ret);
++         obj->lockedData = (void *) ret;
++      }
++   }
++   return obj->lockedData;
++}
++//------------------------------------------------------------------------------
++void ResourceManager::unlock(ResourceObject *obj, int msDelay)
++{
++   if (!obj) return;
++   AssertFatal(obj->lockCount > 0, "ResourceManager::unlock: lock count is zero.");
++   //set the timeout to the max requested 
++   if (--obj->lockCount == 0)
++   {
++      msDelay = msDelay ? msDelay : obj->type->getTimeoutDelay();
++      obj->timeout = max(obj->timeout, (int)GetTickCount()+msDelay );   
++      obj->linkAfter(&timeoutList);
++   }
++}
++//------------------------------------------------------------------------------
++// gets the crc of the file, ignores the stream type
++bool ResourceManager::getCrc(const char * fileName, UInt32 & crcVal, const UInt32 crcInitialVal )
++{
++   ResourceObject * obj = find(fileName);
++   if(!obj) 
++      return(false);
++   // check if in a volume
++   if(obj->flags & (ResourceObject::VolumeBlock | ResourceObject::File))
++   {
++      FileRStream sio(buildPath(obj->filePath, obj->fileName));
++      // read in the info         
++      sio.setPosition(obj->fileOffset);
++      BYTE * data = new BYTE[obj->fileSize];
++      sio.read(obj->fileSize, data);
++      // get the crc value
++      crcVal = CRC::calculate(data, obj->fileSize, crcInitialVal);
++      delete [] data;
++      return(true);
++   }
++   return(false);
++}
++//------------------------------------------------------------------------------
++ResourceObject* ResourceManager::load(const char *fileName, bool block)
++{
++   block;
++   ResourceObject *obj = find(fileName);
++   if(!obj)
++      return NULL;
++   obj->lockCount++;
++   obj->unlink(); // remove from timeout list
++   if(!obj->resource)
++   {
++      if(obj->flags & (ResourceObject::File | ResourceObject::VolumeBlock))
++      {
++         FileRStream sio(buildPath(obj->filePath, obj->fileName));
++         if(obj->flags & ResourceObject::File)
++            obj->fileSize = sio.getSize();
++         sio.setPosition(obj->fileOffset);
++         if(obj->flags & ResourceObject::RLECompressed)
++         {
++            RLERStream strm(sio);
++            obj->construct( &strm, obj->fileSize );
++         }
++         else if(obj->flags & ResourceObject::LZHCompressed)
++         {
++            LZHRStream strm(sio);
++            obj->construct( &strm, obj->fileSize );
++         }
++         else
++            obj->construct( &sio, obj->fileSize );
++         return obj;
++      }
++      else
++      {
++         obj->lockCount--;
+          return NULL;
+       }
+    }
+-   volume->refCount++;
+-   volumeLock.release();
+-   return volume;
+-}
+-void ResourceManager::removeVolume(VolumeListEntry *volume)
+-{
+-   AssertFatal(volume, "ResourceManager::remove: NULL pointer");
+-   AssertFatal(volume->refCount, "ResourceManager::remove: 0 ref count vol");
+-   volumeLock.acquire();
+-   if (--volume->refCount == 0)
+-      volume->close();
+-   volumeLock.release();
+-   purge(true);
++   return obj;
+ }
+ //------------------------------------------------------------------------------
+-// (the lines to 335 and 352 to 366 are blank: the asserts of the two functions
+-// that follow are on lines 340, 341, 347 and 369 in VMerge.exe; what stood here
+-// is not known)
+-void ResourceManager::add(ResourceType *type)
++ResourceObject* ResourceManager::find(const char *fileName)
+ {
+-   if (!typeList)
+-      typeList = new ResourceTypeVector;
+-   AssertFatal(typeList, "ResourceManager::add: unable to alloc type list.");
+-   AssertFatal(type, "ResourceManager::add: NULL pointer");
+-   VectorPtr<ResourceType*>::iterator itr = typeList->lowerBound(type->getType());
+-   // VMerge's debug code has this test; the alphas' release code has no compare
+-#ifdef DEBUG
+-   if (itr != typeList->end())
+-   {
+-      AssertFatal((*itr)->getType() != type->getType(), "ResourceManager::add:  type has already been registered.");
+-   }
+-#endif
+-   typeList->insert(itr, type);
+-}
+-void ResourceManager::remove(ResourceType *type)
+-{
+-   AssertFatal(type, "ResourceManager::remove: NULL pointer");
+-   if (typeList)
+-   {
+-      VectorPtr<ResourceType*>::iterator itr = typeList->lowerBound(type->getType());
+-      if ((*itr)->getType() == type->getType())
+-         typeList->erase(itr);
+-   }
++   if(!fileName)
++      return NULL;
++   StringTableEntry path, file;
++   getPaths(fileName, path, file);
++   return dictionary.find(path, file);
+ }
+ //------------------------------------------------------------------------------
+-VolumeListEntry* ResourceManager::findVolume(const char *fileName)
++// Add resource constructed outside the manager
++bool ResourceManager::add(DWORD resType, const char* name, void *resource,
++   bool extraLock)
+ {
+-   for (VolumeList::iterator itr = volumeList.begin(); itr != volumeList.end(); itr++)
+-      if (itr->refCount)
++   resType;
++   StringTableEntry path, file;
++   getPaths(name, path, file);
++   ResourceObject* obj = dictionary.find(path, file);
++   if (obj && obj->resource)
++      // Resource already exists?
++      return false;
++   if (!obj)
++   {
++      obj = createResource(path, file, NULL, NULL);
++      if(!obj->type)
+       {
+-         VolumeRStream *vol = &itr->stream;
+-         StreamIO *stream = vol->openStream(fileName, true);
+-         if (stream)
+-         {
+-            stream->close();
+-            return itr;
+-         }
++         freeResource(obj);
++         return false;
+       }
+-   return NULL;
+-}
+-bool ResourceManager::openStream(const char *fileName, StreamIO **stream, int *size, bool checkDiskFirst)
+-{
+-   for (VolumeList::iterator itr = volumeList.begin(); itr != volumeList.end(); itr++)
+-      if (itr->refCount)
+-      {
+-         VolumeRStream *vol = &itr->stream;
+-         *stream = vol->openStream(fileName, checkDiskFirst);
+-         if (*stream)
+-         {
+-            *size = vol->getSize();
+-            return true;
+-         }
+-      }
+-   return false;
+-}
+-bool ResourceManager::openStream(DWORD id, StreamIO **stream, int *size)
+-{
+-   for (VolumeList::iterator itr = volumeList.begin(); itr != volumeList.end(); itr++)
+-      if (itr->refCount)
+-      {
+-         VolumeRStream *vol = &itr->stream;
+-         *stream = vol->openStream(id);
+-         if (*stream)
+-         {
+-            *size = vol->getSize();
+-            return true;
+-         }
+-      }
+-   return false;
+-}
+-bool ResourceManager::loadResource(ResourceObject *obj, bool checkDiskFirst)
+-{
+-   AssertFatal(obj, "ResourceManager::loadResource: NULL obj pointer.");
+-   if (!obj->resource)
+-   {
+-      StreamIO *stream = NULL;
+-      int size;
+-      volumeLock.acquire();
+-      if (obj->resource)
+-      {
+-         volumeLock.release();
+-         return true;
+-      }
+-      obj->timeout = 0;
+-      if (obj->name)
+-         openStream(obj->name, &stream, &size, checkDiskFirst);
+-      else
+-         openStream(obj->id, &stream, &size);
+-      if (stream)
+-      {
+-         obj->construct(stream, size);
+-         stream->close();
+-      }
+-      volumeLock.release();
+    }
+-   return obj->resource != NULL;
+-}
+-void ResourceManager::lockResource(ResourceObject *obj, bool pend, bool checkDiskFirst)
+-{
+-   obj->lockCount++;
+-   if (obj->resource)
+-   {
+-      if (obj->lockCount == 1)
+-         obj->unlink();
+-   }
+-   else if (pend)
+-      queue(obj);
+-   else
+-      loadResource(obj, checkDiskFirst);
+-}
+-void ResourceManager::pending(ResourceObject *obj)
+-{
+-   AssertFatal(obj->lockCount == 0, "ResourceManager::pending: lock count not ZERO.");
+-   ResourceLink *walk = &timeoutList;
+-   while (walk->next)
+-   {
+-      if (walk->next->timeout > obj->timeout)
+-         break;
+-      walk = walk->next;
+-   }
+-   obj->linkAfter(walk);
+-}
+-void ResourceManager::queue(ResourceObject *obj)
+-{
+-   pendingLock.acquire();
+-   pendingList.push_front(obj);
+-   pendingLock.release();
+-   SetEvent(hEvents[1]);
++   dictionary.pushBehind(obj, ResourceObject::File | ResourceObject::VolumeBlock);
++   obj->resource = resource;
++   obj->lockCount = extraLock ? 2 : 1;
++   unlock(obj);
++   return true;
+ }
+ //------------------------------------------------------------------------------
+-int ResourceManager::getSize(DWORD id)
+-{
+-   int size = -1;
+-   volumeLock.acquire();
+-   for (VolumeList::iterator itr = volumeList.begin(); itr != volumeList.end(); itr++)
+-      if (itr->refCount)
+-         if ((size = itr->stream.getSize(id)) != -1)
+-            break;
+-   volumeLock.release();
+-   return size;
+-}
+-int ResourceManager::getSize(const char *fileName)
+-{
+-   int size = -1;
+-   if (!fileName)
+-      return 0;
+-   volumeLock.acquire();
+-   for (VolumeList::iterator itr = volumeList.begin(); itr != volumeList.end(); itr++)
+-      if (itr->refCount)
+-         if ((size = itr->stream.getSize(fileName)) != -1)
+-            break;
+-   volumeLock.release();
+-   return size;
+-}
+-void* ResourceManager::lock(DWORD id)
+-{
+-   void *data = NULL;
+-   volumeLock.acquire();
+-   for (VolumeList::iterator itr = volumeList.begin(); itr != volumeList.end(); itr++)
+-      if (itr->refCount)
+-         if ((data = itr->stream.lock(id)) != NULL)
+-            break;
+-   volumeLock.release();
+-   return data;
+-}
+-void* ResourceManager::lock(const char *fileName)
+-{
+-   void *data = NULL;
+-   if (!fileName)
+-      return NULL;
+-   volumeLock.acquire();
+-   for (VolumeList::iterator itr = volumeList.begin(); itr != volumeList.end(); itr++)
+-      if (itr->refCount)
+-         if ((data = itr->stream.lock(fileName)) != NULL)
+-            break;
+-   volumeLock.release();
+-   return data;
+-}
+-void ResourceManager::unlock(ResourceObject *obj, int msDelay)
+-{
+-   if (obj)
+-   {
+-      AssertFatal(obj->lockCount > 0, "ResourceManager::unlock: lock count is zero.");
+-      msDelay = msDelay ? msDelay : obj->type->getTimeoutDelay();
+-      obj->timeout = max(obj->timeout, (int)GetTickCount()+msDelay );
+-      if (--obj->lockCount == 0)
+-         pending(obj);
+-   }
+-}
+-//------------------------------------------------------------------------------
+-ResourceObject* ResourceManager::load(DWORD id, DWORD type, bool block)
+-{
+-   ResourceObject *obj = dictionary.find(id);
+-   if (!obj)
+-   {
+-      ResourceType *resType = typeList->find(type);
+-      AssertFatal(resType, avar("ResourceManager::lock: unknown resource type .%4s", (char*)&type));
+-      ResourceObject res(this, resType, NULL, id);
+-      obj = dictionary.insert(res);
+-   }
+-   lockResource(obj, !block, true);
+-   return obj;
+-}
+-ResourceObject* ResourceManager::load(const char *fileName, bool block, bool checkDiskFirst)
+-{
+-   if (!fileName)
+-      return NULL;
+-   ResourceObject *obj = dictionary.find(fileName);
+-   if (!obj)
+-   {
+-      DWORD type = ResourceType::typeof(fileName);
+-      ResourceType *resType = typeList->find(type);
+-      AssertFatal(resType, avar("ResourceManager::lock: unknown resource type .%4s", (char*)&type));
+-      ResourceObject res(this, resType, fileName, INVALID_ID);
+-      obj = dictionary.insert(res);
+-   }
+-   lockResource(obj, !block, checkDiskFirst);
+-   return obj;
+-}
+-ResourceObject* ResourceManager::find(const char *fileName)
+-{
+-   if (!fileName)
+-      return NULL;
+-   return dictionary.find(fileName);
+-}
+-bool ResourceManager::add(DWORD type, const char *name, void *resource, bool extraLock)
+-{
+-   ResourceType *resType = typeList->find(type);
+-   if (resType)
+-   {
+-      ResourceObject res(this, resType, name, INVALID_ID);
+-      ResourceObject *obj = dictionary.insert(res);
+-      obj->resource = resource;
+-      obj->lockCount = extraLock ? 2 : 1;
+-      unlock(obj);
+-      return true;
+-   }
+-   return false;
+-}
+-//------------------------------------------------------------------------------
+-void ResourceManager::setPurgeTime(int ms)
+-{
+-   purgeTime = ms;
+-}
+ void ResourceManager::purge( bool force )
+ {
+    int time = GetTickCount();
+-   ResourceObject *obj;
+-   while ((obj = timeoutList.next) != NULL && (force || time > obj->timeout))
+-   {
+-      obj->unlink();
+-      obj->destruct();
+-   }
++   bool found;
++   do {
++      ResourceObject *obj = timeoutList.getNext();
++      found = false;
++      while(obj)
++      {
++         ResourceObject *temp = obj;
++         obj = obj->next;
++         if(force || temp->timeout < time)
++         {
++            temp->unlink();
++            temp->destruct();
++            found = true;
++            if(temp->flags & ResourceObject::Added)
++               freeResource(temp);
++         }
++      }
++   } while(found);
+ }
++//------------------------------------------------------------------------------
+ void ResourceManager::purge( ResourceObject *obj )
+ {
+-   AssertFatal(obj->lockCount == 0, "ResourceManager::purge: handle lock count is not ZERO.");
++   AssertFatal(obj->lockCount == 0, "ResourceManager::purge: handle lock count is not ZERO.")
+    obj->unlink();
+-   obj->destruct();
+-}
++   obj->destruct();   
++}   
+ //------------------------------------------------------------------------------
+-int ResourceManager::threadProcess()
++ResourceObject* ResourceManager::findMatch(const char *expression, const char ** fn, ResourceObject *start)
+ {
+-   hEvents[0] = getStopEvent();
+-   while (1)
++   if(!start)
++      start = resourceList.nextResource;
++   else
++      start = start->nextResource;
++   while(start)
+    {
+-      switch (WaitForMultipleObjects(2, hEvents, FALSE, purgeTime))
++      const char *fname = buildPath(start->path, start->name);
++      if(FindMatch::isMatch(expression, fname, false))
+       {
+-         case WAIT_OBJECT_0 + 1:
+-            while (pendingList.size())
+-            {
+-               pendingLock.acquire();
+-               ResourceObject *obj = pendingList.last();
+-               pendingList.pop_back();
+-               pendingLock.release();
+-               loadResource(obj, true);
+-            }
+-            break;
+-         case WAIT_TIMEOUT:
+-            purge(false);
+-            break;
+-         case WAIT_OBJECT_0:
+-         default:
+-            return (1);
++         *fn = fname;
++         return start;
+       }
++      start = start->nextResource;
+    }
++   return NULL;
+ }
+ int ResourceManager::findMatches( FindMatch *pFM )
+ {
+-   volumeLock.acquire();
+-   for (int i = 0; i < volumeList.size() && !pFM->isFull(); i++)
+-      if (volumeList[i].refCount)
+-         volumeList[i].stream.findMatches(pFM);
+-   volumeLock.release();
+-   return pFM->numMatches();
++   static char buffer[16384];
++   int bufl = 0;
++   ResourceObject *walk;
++   for(walk = resourceList.nextResource; walk && !pFM->isFull(); walk = walk->nextResource)
++   {
++      const char *fpath = buildPath(walk->path, walk->name);
++      if(bufl + strlen(fpath) >= 16380)
++         return pFM->numMatches();
++      strcpy(buffer + bufl, fpath);
++      if(pFM->findMatch(buffer + bufl))
++         bufl += strlen(fpath) + 1;
++   }
++   return ( pFM->numMatches() );
+ }
++//------------------------------------------------------------------------------
++bool ResourceManager::findFile(const char *name)
++{
++   return (bool) find(name);
++}
++//------------------------------------------------------------------------------
++ResourceObject *ResourceManager::createResource(StringTableEntry path, StringTableEntry file, StringTableEntry filePath, StringTableEntry fileName)
++{
++   ResourceObject *newRO = dictionary.find(path, file, filePath, fileName);
++   if(newRO)
++      return newRO;
++   newRO = new ResourceObject;
++   newRO->path = path;
++   newRO->name = file;
++   newRO->type = ResourceType::find(ResourceType::typeof(newRO->name));
++   newRO->lockCount = 0;
++   newRO->resource = NULL;
++   newRO->lockedData = NULL;
++   newRO->flags = ResourceObject::Added;
++   newRO->next = newRO->prev = NULL;
++   newRO->nextResource = resourceList.nextResource;
++   resourceList.nextResource = newRO;
++   newRO->prevResource = &resourceList;
++   if(newRO->nextResource)
++      newRO->nextResource->prevResource = newRO;
++   dictionary.insert(newRO, path, file);
++   newRO->fileSize = newRO->fileOffset = 0;
++   newRO->filePath = filePath;
++   newRO->fileName = fileName;
++   newRO->timeout = GetTickCount();
++   newRO->rm = this;
++   newRO->volume = NULL;
++   return newRO;
++}
++//------------------------------------------------------------------------------
++void ResourceManager::freeResource(ResourceObject *ro)
++{
++   ro->destruct();
++   ro->unlink();
++   if((ro->flags & ResourceObject::File) && ro->lockedData)
++      delete[] ro->lockedData;
++   if(ro->prevResource)
++      ro->prevResource->nextResource = ro->nextResource;
++   if(ro->nextResource)
++      ro->nextResource->prevResource = ro->prevResource;
++   dictionary.remove(ro);
++   delete ro;
++}
++static ResourceTypeRawData       _resDat(".dat");
++static ResourceTypeStaticRawData _resSDt(".sdt");
++//------------------------------------------------------------------------------
++// simple crc function - generates lookup table on first call
++UInt32 CRC::calculate(void * buffer, int len, UInt32 crcVal )
++{
++   static bool    tableValid = false;
++   static UInt32  table[256];
++   // check if need to generate the crc table
++   if(!tableValid)
++   {
++      UInt32 val;
++      for(int i = 0; i < 256; i++)
++      {
++         val = i;
++         for(int j = 0; j < 8; j++)
++         {
++            if(val & 0x01)
++               val = 0xedb88320 ^ (val >> 1);
++            else
++               val = val >> 1;
++         }
++         table[i] = val;
++      }
++      tableValid = true;
++   }
++   // now calculate the crc
++   char * buf = (char*)buffer;
++   for(int i = 0; i < len; i++)
++      crcVal = table[(crcVal ^ buf[i]) & 0xff] ^ (crcVal >> 8);
++   return(crcVal);
++}
+
+--- 1998-05_vmerge/Core/code/streamio.cpp	src/1998-05_vmerge/Core/code/streamio.cpp
++++ 1998-07_remapskins/Core/code/streamio.cpp	src/1998-07_remapskins/Core/code/streamio.cpp
+@@ -14,6 +14,7 @@
+ //---------------------------------------------------------------------------
+ #include "streamio.h"
+ #include "tString.h"
++#include "stringTable.h"
+ //---------------------------------------------------------------------------
+ StreamIO::StreamIO()
+ {
+@@ -137,3 +138,60 @@
+    }
+    return true;
+ }
++//---------------------------------------------------------------------------
++Bool StreamIO::writeCharString(const char* str)
++{
++	AssertFatal(str ? strlen(str) < 256 : true,
++			"StreamIO::write(const char*): String longer than 255 char.");
++	UInt8 size = str ? strlen(str): 0;
++	if (write(size)) {
++		if (size)
++			return write(size,str);
++		return true;
++	}
++	return false;
++}
++Bool StreamIO::readCharString(char** str)
++{
++	UInt8 size;
++	if (read(&size)) {
++		if (size) {
++			*str = new char[size+1];
++			if (read(size,*str)) {
++				(*str)[size] = '\0';
++				return true;
++			}
++			delete *str;
++		}
++		else {
++			*str = 0;
++			return true;
++		}
++	}
++	*str = 0;
++	return false;
++}
++//---------------------------------------------------------------------------
++void StreamIO::writeString(const char *string)
++{
++   int len = string ? strlen(string) : 0;
++   AssertWarn(len < 256, "String too long in StreamIO::writeString");
++   if(len > 255)
++      len = 255;
++   write(BYTE(len));
++   if(len)
++      write(len, string);
++}
++void StreamIO::readString(char buf[256])
++{
++   BYTE len;
++   read(&len);
++   read(int(len), buf);
++   buf[len] = 0;
++}
++const char *StreamIO::readSTString(bool casesens)
++{
++   char buf[256];
++   readString(buf);
++   return stringTable.insert(buf, casesens);
++}
+
+--- 1998-05_vmerge/Core/code/tagDictionary.cpp	src/1998-05_vmerge/Core/code/tagDictionary.cpp
++++ /dev/null	/dev/null
+@@ -1,442 +0,0 @@
+-//------------------------------------------------------------------------------
+-// Description
+-//
+-// $Workfile$
+-// $Revision$
+-// $Author  $
+-// $Modtime $
+-//
+-//------------------------------------------------------------------------------
+-// The tag dictionary as VMerge.exe (May 1998) has it, in Core, written from the
+-// binary.  VMerge's link keeps the unit's static constructor and destructor,
+-// the constructor and destructor, clear, verify, the ascii id function, read,
+-// write, readLine, readAscii, compare, sort, addEntry, addDefine and addString:
+-// those are the original's byte for byte.  The rest the link discards; they are
+-// the first Alpha Tech Release's code (Feb 1998: the whole file byte for byte,
+-// asserts out) and the unit's _DATA agrees (reference/tools/README.md, "VMerge").
+-// The blank lines keep the kept functions' asserts on the lines the binary gives.
+-#include <base.h>
+-#include <stdlib.h>
+-#include <stdio.h>
+-#include <string.h>
+-#include <ctype.h>
+-#include <m_qsort.h>
+-#include <streamio.h>
+-#include "tagDictionary.h"
+-char TAG_ASCII_ID[] = "[TAG]";
+-char TAG_ASCII_END[] = "[END]";
+-char TAG_ASCII_HEADER[] = "// Auto-Generated by TagDictionary class";
+-const int sg_tagDictAsciiUser = 1;
+-bool isAsciiTagDictionary(StreamIO &s);
+-IMPLEMENT_PERSISTENT_TAG(TagDictionary, FOURCC('T','G','D','2'));
+-IMPLEMENT_PERSISTENT_IDFUNC(TagDictionary, isAsciiTagDictionary, sg_tagDictAsciiUser);
+-static ResourceTypeTagDictionary _resTTag(".ttag");
+-static ResourceTypeTagDictionary _resBTag(".btag");
+-//------------------------------------------------------------------------------
+-TagDictionary::TagDictionary()
+-{
+-   InitializeCriticalSection(&cs);
+-}
+-TagDictionary::~TagDictionary()
+-{
+-   clear();
+-   DeleteCriticalSection(&cs);
+-}
+-void TagDictionary::clear()
+-{
+-   EnterCriticalSection(&cs);
+-   entries.setSize(0);
+-   sorted.setSize(0);
+-   defines.setSize(0);
+-   strings.setSize(0);
+-   LeaveCriticalSection(&cs);
+-}
+-//------------------------------------------------------------------------------
+-void TagDictionary::verify() const
+-{
+-   EnterCriticalSection(&cs);
+-   AssertFatal(entries.size() == sorted.size(), "Out of whack buffer sizes...");
+-   // no two entries may have the same id..
+-   int i;
+-   for (i = 0; i < sorted.size() - 1; i++)
+-   {
+-      const TagEntry *a = sorted[i];
+-      const TagEntry *b = sorted[i + 1];
+-      AssertISV(a->id != b->id, avar("Tag Conflict:\n\t\"%s\" (%d) - %s\n\t\"%s\" (%d) - %s", getDefine(a), a->id, getString(a), getDefine(b), b->id, getString(b)));
+-   }
+-   // ..or the same define
+-   for (i = 0; i < entries.size() - 1; i++)
+-   {
+-      const TagEntry *a = &entries[i];
+-      for (int j = i + 1; j < entries.size(); j++)
+-      {
+-         const TagEntry *b = &entries[j];
+-         const char *d1 = getDefine(a);
+-         const char *d2 = getDefine(b);
+-         AssertISV(strcmp(d1, d2) != 0, avar("Tag Conflict:\n\t\"%s\" (%d) - %s\n\t\"%s\" (%d) - %s", d1, a->id, getDefine(a), d2, b->id, getDefine(b)));
+-      }
+-   }
+-   LeaveCriticalSection(&cs);
+-}
+-//------------------------------------------------------------------------------
+-// The ascii form starts with TAG_ASCII_ID
+-bool isAsciiTagDictionary(StreamIO &s)
+-{
+-   char buffer[5];
+-   if (s.read(5, buffer))
+-      return strncmp(buffer, TAG_ASCII_ID, 5) == 0;
+-   return false;
+-}
+-//------------------------------------------------------------------------------
+-Persistent::Base::Error TagDictionary::read(StreamIO &s, int, int user)
+-{
+-   EnterCriticalSection(&cs);
+-   clear();
+-   if (user == sg_tagDictAsciiUser)
+-   {
+-      LeaveCriticalSection(&cs);
+-      return readAscii(s);
+-   }
+-   Int32 entryCount;
+-   s.read(&entryCount);
+-   entries.setSize(entryCount);
+-   s.read(entryCount * sizeof(TagEntry), entries.address());
+-   Int32 defineSize;
+-   s.read(&defineSize);
+-   defines.setSize(defineSize);
+-   s.read(defineSize, defines.address());
+-   Int32 stringSize;
+-   s.read(&stringSize);
+-   strings.setSize(stringSize);
+-   s.read(stringSize, strings.address());
+-   sorted.setSize(entryCount);
+-   for (int i = 0; i < entryCount; i++)
+-      sorted[i] = &entries[i];
+-   sort();
+-   verify();
+-   LeaveCriticalSection(&cs);
+-   return (s.getStatus() == STRM_OK) ? Ok : ReadError;
+-}
+-Persistent::Base::Error TagDictionary::write(StreamIO &s, int, int user)
+-{
+-   EnterCriticalSection(&cs);
+-   if (user == sg_tagDictAsciiUser)
+-   {
+-      AssertFatal(0, "Ascii writing of tagDictionary no longer supported.");
+-      LeaveCriticalSection(&cs);
+-      return WriteError;
+-   }
+-   Int32 entryCount = entries.size();
+-   s.write(entryCount);
+-   s.write(entryCount * sizeof(TagEntry), entries.address());
+-   Int32 defineSize = defines.size();
+-   s.write(defineSize);
+-   s.write(defineSize, defines.address());
+-   Int32 stringSize = strings.size();
+-   s.write(stringSize);
+-   s.write(stringSize, strings.address());
+-   LeaveCriticalSection(&cs);
+-   return (s.getStatus() == STRM_OK) ? Ok : WriteError;
+-}
+-//------------------------------------------------------------------------------
+-// One line of the ascii form, without its "\r\n"
+-bool readLine(StreamIO &s, char *buffer)
+-{
+-   char *p = buffer;
+-   StreamStatus status;
+-   while ((status = s.getStatus()) == STRM_OK)
+-   {
+-      if (s.read(p))
+-      {
+-         if (*p == '\r')
+-         {
+-            s.read(p);
+-            break;
+-         }
+-         p++;
+-      }
+-   }
+-   *p = 0;
+-   return status == STRM_OK;
+-}
+-Persistent::Base::Error TagDictionary::readAscii(StreamIO &s)
+-{
+-   EnterCriticalSection(&cs);
+-   int id = -1;
+-   char delim[] = " \t\r\n";
+-   char *tok;
+-   int newId;
+-   char *defBuf = new char[256];
+-   char *strBuf = new char[65536];
+-   char buffer[65536 + 272];     // the frame the binary gives
+-   readLine(s, buffer);
+-   while (readLine(s, buffer))
+-   {
+-      if (strcmp(buffer, TAG_ASCII_END) == 0)
+-         break;
+-      char *p = buffer;
+-      while (*p == ' ')
+-         p++;
+-      if (!*p)
+-         continue;
+-      if (p[0] == '/' && p[1] == '/')
+-         continue;
+-      if ((tok = strtok(p, delim)) != NULL) {
+-         newId = atol(tok);
+-         if ((tok = strtok(NULL, delim)) != NULL) {
+-            int len = strlen(tok) + 1;
+-            strcpy(defBuf, tok);
+-            tok += len;
+-            while (isspace(*tok))
+-               tok++;
+-            char quote = *tok++;
+-            char *end = strchr(tok, quote);
+-            if (end != NULL) {
+-               *end = 0;
+-               strcpy(strBuf, tok);
+-            } else {
+-               AssertWarn(0, avar("TagDictionary::readAscii: STRING format error following id %d paragraph.", id));
+-               clear();
+-               return ReadError;
+-            }
+-         } else {
+-            AssertWarn(0, avar("TagDictionary::readAscii: DEFINE format error following id %d paragraph.", id));
+-            clear();
+-            return ReadError;
+-         }
+-      } else {
+-         AssertWarn(0, avar("TagDictionary::readAscii: ID format error following id %d paragraph.", id));
+-         clear();
+-         return ReadError;
+-      }
+-      addEntry(newId, defBuf, strBuf);
+-   }
+-   delete [] defBuf;
+-   delete [] strBuf;
+-   sorted.setSize(entries.size());
+-   for (int i = 0; i < entries.size(); i++)
+-      sorted[i] = &entries[i];
+-   sort();
+-   verify();
+-   LeaveCriticalSection(&cs);
+-   return Ok;
+-}
+-//------------------------------------------------------------------------------
+-int __cdecl TagDictionary::compare(const void *a, const void *b)
+-{
+-   const TagEntry **entryA = (const TagEntry **) a;
+-   const TagEntry **entryB = (const TagEntry **) b;
+-   return (*entryA)->id - (*entryB)->id;
+-}
+-void TagDictionary::sort()
+-{
+-   EnterCriticalSection(&cs);
+-   m_qsort(sorted.address(), sorted.size(), sizeof(TagEntry*), compare);
+-   LeaveCriticalSection(&cs);
+-}
+-//------------------------------------------------------------------------------
+-int TagDictionary::writeHeader(StreamIO &s)
+-{
+-   char buff[65536 + 272];
+-   EnterCriticalSection(&cs);
+-   s.write(sizeof(TAG_ASCII_HEADER) - 1, TAG_ASCII_HEADER);
+-   s.write(4, "\r\n\r\n");
+-   char exclude[256];
+-   char tempBuf[256];
+-   sprintf(exclude, "_TD%10.10u_H_", GetTickCount());
+-   sprintf(tempBuf, "#ifndef %s\r\n", exclude);
+-   s.write(strlen(tempBuf), tempBuf);
+-   sprintf(tempBuf, "#define %s\r\n\r\n", exclude);
+-   s.write(strlen(tempBuf), tempBuf);
+-   for (int i = 0; i < sorted.size(); i++)
+-   {
+-      const TagEntry *entry = sorted[i];
+-      const char *define = getDefine(entry);
+-      sprintf(buff, "#define %s (%d)\r\n", define, entry->id);
+-      s.write(strlen(buff), buff);
+-   }
+-   sprintf(tempBuf, "\r\n#endif // %s\r\n", exclude);
+-   s.write(strlen(tempBuf), tempBuf);
+-   LeaveCriticalSection(&cs);
+-   return (s.getStatus() == STRM_OK) ? Ok : WriteError;
+-}
+-//------------------------------------------------------------------------------
+-void TagDictionary::addEntry(int id, const char *define, const char *string)
+-{
+-   EnterCriticalSection(&cs);
+-   TagEntry entry;
+-   entry.id = id;
+-   entry.define = addDefine(define);
+-   entry.string = addString(string);
+-   entries.push_back(entry);
+-   LeaveCriticalSection(&cs);
+-}
+-int TagDictionary::addDefine(const char *define)
+-{
+-   AssertFatal(define != NULL, "Error, no string");
+-   EnterCriticalSection(&cs);
+-   int len = strlen(define) + 1;
+-   int offset = defines.size();
+-   defines.setSize(offset + len);
+-   char *dst = &defines[offset];
+-   strcpy(dst, define);
+-   LeaveCriticalSection(&cs);
+-   return offset;
+-}
+-int TagDictionary::addString(const char *string)
+-{
+-   AssertFatal(string != NULL, "Error, no string");
+-   EnterCriticalSection(&cs);
+-   int len = strlen(string) + 1;
+-   int offset = strings.size();
+-   strings.setSize(offset + len);
+-   char *dst = &strings[offset];
+-   strcpy(dst, string);
+-   LeaveCriticalSection(&cs);
+-   return offset;
+-}
+-//------------------------------------------------------------------------------
+-const TagDictionary::TagEntry* TagDictionary::find(int id) const
+-{
+-   EnterCriticalSection(&cs);
+-   TagEntry* const *itr = lowerBound(id);
+-   if (itr == sorted.end() || (*itr)->id != id)
+-   {
+-      LeaveCriticalSection(&cs);
+-      return NULL;
+-   }
+-   LeaveCriticalSection(&cs);
+-   return *itr;
+-}
+-const char* TagDictionary::idToString(int id) const
+-{
+-   EnterCriticalSection(&cs);
+-   const TagEntry *entry = find(id);
+-   if (!entry)
+-   {
+-      LeaveCriticalSection(&cs);
+-      return NULL;
+-   }
+-   LeaveCriticalSection(&cs);
+-   return getString(entry);
+-}
+-const char* TagDictionary::idToDefine(int id) const
+-{
+-   EnterCriticalSection(&cs);
+-   const TagEntry *entry = find(id);
+-   if (!entry)
+-   {
+-      LeaveCriticalSection(&cs);
+-      return NULL;
+-   }
+-   LeaveCriticalSection(&cs);
+-   return getDefine(entry);
+-}
+-// The first sorted entry whose id is not below id
+-TagDictionary::TagEntry* const* TagDictionary::lowerBound(int id) const
+-{
+-   int len = sorted.end() - sorted.begin();
+-   TagEntry* const *first = sorted.begin();
+-   while (len > 0)
+-   {
+-      int half = len / 2;
+-      TagEntry* const *mid = first + half;
+-      if (id > (*mid)->id)
+-      {
+-         first = mid + 1;
+-         len = len - half - 1;
+-      }
+-      else
+-         len = half;
+-   }
+-   return first;
+-}
+-//------------------------------------------------------------------------------
+-void TagDictionary::findIDs(Vector<int> &v, int minID, int maxID) const
+-{
+-   EnterCriticalSection(&cs);
+-   for (Vector<TagEntry*>::const_iterator itr = sorted.begin(); itr != sorted.end(); itr++)
+-      if ((*itr)->id > minID && (*itr)->id < maxID)
+-         v.push_back((*itr)->id);
+-   LeaveCriticalSection(&cs);
+-}
+-void TagDictionary::findStrings(Vector<int> &v, const char *pattern) const
+-{
+-   EnterCriticalSection(&cs);
+-   for (Vector<TagEntry*>::const_iterator itr = sorted.begin(); itr != sorted.end(); itr++)
+-   {
+-      const char *str = getString(*itr);
+-      if (match(pattern, str))
+-         v.push_back((*itr)->id);
+-   }
+-   LeaveCriticalSection(&cs);
+-}
+-void TagDictionary::findDefines(Vector<int> &v, const char *pattern) const
+-{
+-   EnterCriticalSection(&cs);
+-   for (Vector<TagEntry*>::const_iterator itr = sorted.begin(); itr != sorted.end(); itr++)
+-   {
+-      const char *str = getDefine(*itr);
+-      if (match(pattern, str))
+-         v.push_back((*itr)->id);
+-   }
+-   LeaveCriticalSection(&cs);
+-}
+-int TagDictionary::defineToId(const char *define) const
+-{
+-   EnterCriticalSection(&cs);
+-   int id = 0;
+-   for (Vector<TagEntry*>::const_iterator itr = sorted.begin(); itr != sorted.end(); itr++)
+-   {
+-      const char *str = getDefine(*itr);
+-      if (!strcmp(define, str))
+-      {
+-         id = (*itr)->id;
+-         break;
+-      }
+-   }
+-   LeaveCriticalSection(&cs);
+-   return id;
+-}
+-//------------------------------------------------------------------------------
+-// DOS-style wild cards
+-bool TagDictionary::match(const char *pattern, const char *str)
+-{
+-   switch (*pattern)
+-   {
+-      case '\0':
+-         return !*str;
+-      case '*':
+-         return match(pattern + 1, str) || *str && match(pattern, str + 1);
+-      case '?':
+-         return *str && match(pattern + 1, str + 1);
+-      default:
+-         return (*pattern == *str) && match(pattern + 1, str + 1);
+-   }
+-}
+-//------------------------------------------------------------------------------
+-// Another dictionary's entries added to this one.  The second reserve is the
+-// strings' again, for the defines' sizes, as the binary has it.
+-void TagDictionary::merge(const TagDictionary &td)
+-{
+-   EnterCriticalSection(&cs);
+-   int count = entries.size() + td.entries.size();
+-   entries.reserve(count);
+-   sorted.reserve(count);
+-   int stringSize = strings.size() + td.strings.size();
+-   strings.reserve(stringSize);
+-   int defineSize = defines.size() + td.defines.size();
+-   strings.reserve(defineSize);
+-   for (Vector<TagEntry>::const_iterator itr = td.entries.begin(); itr != td.entries.end(); itr++)
+-   {
+-      const char *define = td.getDefine(itr);
+-      const char *string = td.getString(itr);
+-      addEntry(itr->id, define, string);
+-   }
+-   sorted.setSize(entries.size());
+-   for (int i = 0; i < entries.size(); i++)
+-      sorted[i] = &entries[i];
+-   sort();
+-   verify();
+-   LeaveCriticalSection(&cs);
+-}
+
+--- 1998-05_vmerge/Core/code/volstrm.cpp	src/1998-05_vmerge/Core/code/volstrm.cpp
++++ 1998-07_remapskins/Core/code/volstrm.cpp	src/darkstar/Core/code/volstrm.cpp
+@@ -115,6 +115,12 @@
+ //--------------------------------------------------------------------------------
+ Bool VolumeStream::openFile(const char *pVolumeFileName)
+ {
++   if (readWrite == true) {
++      AssertISV(ResourceManager::sm_pManager == NULL ||
++                ResourceManager::sm_pManager->isValidWriteFileName(pVolumeFileName) == true,
++                avar("Attempted write to file: %s.\n"
++                     "File is not in a writable directory.", pVolumeFileName));
++   }
+    closeFile();
+ 	//Attempt to open the file
+ 	hFile = CreateFile( 
+@@ -1454,7 +1461,7 @@
+    close();
+    if ( pID ) 
+    {
+-      BlockStream::Header *hdr = (BlockStream::Header*)(pID->blockOffset + base);
++      BlockStream::Header *hdr = (BlockStream::Header*)(base + pID->blockOffset);
+       memRWStream.open( hdr->size & ~ALIGN_DWORD, hdr+1 );
+       //attach any compression filers if necessary
+       switch( pID->compressType )
+@@ -1474,7 +1481,7 @@
+             userStream = &lzhRStream;
+             break;
+       }
+-      openSize = hdr->size & ~ALIGN_DWORD;
++      openSize = pID->size;//hdr->size & ~ALIGN_DWORD;
+       return ( userStream->getStatus() == STRM_OK );
+    }
+    return false; 
+@@ -1811,10 +1818,10 @@
+    return false; 
+ }
+ //--------------------------------------------------------------------------------
+-bool VolumeStream::findMatches( FindMatch *pFM )
++bool VolumeStream::findMatches( FindMatch *pFM, bool caseSensitive )
+ {
+    for ( VolumeItemVector::iterator i=volumeItems.begin(); i!=volumeItems.end(); i++ )
+-     pFM->findMatch(i->string);
++     pFM->findMatch(i->string, caseSensitive);
+    return ( pFM->isFull() );
+ }   
+ //--------------------------------------------------------------------------------
+@@ -1866,21 +1873,21 @@
+    expression = strnew((char*)_expression);
+    expression = strupr(expression);
+ }   
+-bool FindMatch::findMatch( const char *str )
++bool FindMatch::findMatch( const char *str, bool caseSensitive )
+ {
+    if ( isFull() )
+       return false;
+    char nstr[512];
+    strcpy( nstr,str );
+    strupr(nstr);
+-   if ( isMatch( expression, nstr ) )
++   if ( isMatch( expression, nstr, caseSensitive ) )
+       matchList.push_back( (char*)str );   
+    return true;
+ }   
+-bool FindMatch::isMatch( char *exp, char *str )
++bool FindMatch::isMatch( const char *exp, const char *str, bool caseSensitive )
+ {
+-   char  *e=exp;
+-   char  *s=str;
++   const char  *e=exp;
++   const char  *s=str;
+    bool  match=true;
+    while ( match && *e && *s )
+    {
+@@ -1895,7 +1902,7 @@
+                match = false;
+                while( ((s=strchr(s,*e)) !=NULL) && !match )
+                {
+-                  match = isMatch( e, s );
++                  match = isMatch( e, s, caseSensitive );
+                   s++;
+                }
+                return( match );
+@@ -1904,10 +1911,13 @@
+             s++;
+             break;
+          default:
+-            match = ( *e++ == *s++ );
++            if (caseSensitive) match = ( *e++ == *s++ );
++            else match = ( toupper(*e++) == toupper(*s++) );
+             break;
+       }
+    }
++   if (*e != *s) // both exp and str should be at '\0' if match was successfull 
++      match = false; 
+    return ( match );
+ }   
+ //------------------------------------------------------------------------------
+
+--- 1998-05_vmerge/Core/inc/PERSIST.H	src/1998-05_vmerge/Core/inc/PERSIST.H
++++ 1998-07_remapskins/Core/inc/PERSIST.H	src/1998-11_picanew/Core/inc/PERSIST.H
+@@ -49,6 +49,7 @@
+    // virtual methods created by template instantiation below:
+    virtual void * create() const = 0;
+    virtual void   dump()   const = 0;
++   virtual void   initFields() const = 0;
+    //---------------------------------------------------------------
+    // each registered class has a a compiler independent
+    // mangled class name:
+@@ -78,6 +79,17 @@
+ 	static AbstractTaggedClass* lookupClass(int tag);
+    static Bool lookupClass( char const *className, int *tag );
+    static const char *lookupClassName(int tag);
++   struct Field
++   {
++      const char *fieldName;
++      int type;
++      int elementCount;
++      int offset;
++      int ranking;
++   };
++   Field *fields;
++   int numFields;
++   AbstractTaggedClass();
+   protected:
+    ~AbstractTaggedClass();
+    //---------------------------------------------------------------
+@@ -109,6 +122,7 @@
+    // Interface used by Persistent Base class to create objects:
+    static void* create( char const *className );
+    static void* create( int classTag );
++   static void  initPersistFields();
+    //---------------------------------------------------------------
+    // for debugging, a way to see what classes are registered:
+    static void dumpClasses();
+@@ -213,6 +227,16 @@
+ 	   linkTag();
+       convertClassName( typeid( t ).name(), name );
+    }
++   void initFields() const
++   {
++#ifdef _MSC_VER      
++      // microsoft compiler error
++      void (*fp)() = t::initPersistFields;
++      (*fp)();
++#else
++      t::initPersistFields();
++#endif
++   }
+    void* create() const
+    {
+       return (void *)(new t);
+@@ -294,6 +317,7 @@
+   protected:
+    virtual Error read( StreamIO &, int version, int user = 0 );
+    virtual Error write( StreamIO &, int version, int user = 0 );
++   static void addField(const char *fieldName, int type, int offset, int count=1);
+    //---------------------------------------------------------------
+    // This method should be defined by derived classes if versioning
+    // is desired:
+@@ -313,6 +338,8 @@
+ public:
+    const char * getClassName() const;
+    int getPersistTag();
++   void getFieldList(int &fieldCount, AbstractTaggedClass::Field *& fields);
++   static void initPersistFields();
+ protected:
+    virtual int   readVersion( StreamIO& stream, Error *err );
+    virtual Error writeVersion( StreamIO& stream );
+@@ -322,6 +349,11 @@
+    // 
+    //---------------------------------------------------------------
+ };
++inline void Base::getFieldList(int &fieldCount, AbstractTaggedClass::Field *& fields)
++{
++   fields = getClass()->fields;
++   fieldCount = getClass()->numFields;
++}
+ inline int Base::getPersistTag()
+ {
+    AssertFatal(getClass() != NULL, "Cannot get the persist tag on a non-persist declared class.");
+@@ -369,6 +402,38 @@
+ #define	Offset(x,cls) (int)&(((cls *)0)->x)
+ //--------------------------------------------------------------------
+ }; // namespace Persistent
++class DataFieldManager
++{
++public:
++   typedef const char *(*GetDataFunction)(void *dptr);
++   typedef void (*SetDataFunction)(void *dptr, int argc, const char **argv);
++private:
++   enum
++   {
++      MaxTypes = 256,
++   };
++   int typeSizes[MaxTypes];
++   GetDataFunction fnGetData[MaxTypes];
++   SetDataFunction fnSetData[MaxTypes];
++public:
++   void registerType(int type, int size, GetDataFunction gdf, SetDataFunction sdf);
++   void setData(int type, void *dptr, int index, int argc, const char **argv);
++   const char *getData(int type, void *dptr, int index);
++};
++extern DataFieldManager dataFieldManager;
++enum CoreTypes
++{
++   TypeString,
++   TypeCaseString,
++   TypeInt,
++   TypeFloat,
++   TypeBool,
++   TypePoint3F,
++   TypeColorF,
++   TypeTMat3F,
++   TypeBox3F,
++   NumCoreTypes,
++};
+ #ifdef __BORLANDC__
+ #pragma option -a.
+ #endif
+
+--- 1998-05_vmerge/Core/inc/bitstream.h	src/1998-05_vmerge/Core/inc/bitstream.h
++++ 1998-07_remapskins/Core/inc/bitstream.h	src/darkstar/Core/inc/bitstream.h
+@@ -1,21 +1,39 @@
+ #ifndef _H_BITSTREAM_
+ #define _H_BITSTREAM_
+ #include "streamio.h"
+-// BitStream as of early 1998 (bitstream.cpp says where it is from): three
+-// members, no error flag or limits, the string functions its own.
++class Point3F;
++class HuffmanProcessor;
+ class DLLAPI BitStream : public StreamIO
+ {
+    BYTE *dataPtr;
+    int bitNum;
+    int bufSize;
++   bool error;
++   int maxReadBitNum;
++   int maxWriteBitNum;
++   friend HuffmanProcessor;
+ public:
+-   void setBuffer(void *bufPtr, int bufSize);
++   void setBuffer(void *bufPtr, int bufSize, int maxSize = 0);
+    BYTE *getBytePtr();
+-   int  getCurPos();
+-   BitStream(void *bufPtr, int bufSize) { setBuffer(bufPtr, bufSize); }
++   int  getCurPos() const;
++   void setCurPos(const UInt32);
++   BitStream(void *bufPtr, int bufSize, int maxSize = 0) { setBuffer(bufPtr, bufSize,maxSize); }
+    void clear();
+    void writeInt(int value, int bitCount);
+    int readInt(int bitCount);
++   void writeSignedInt(int value, int bitCount);
++   int readSignedInt(int bitCount);
++   // read and write floats... floats are 0 to 1 inclusive, signed floats are -1 to 1 inclusive
++   float readFloat(int bitCount);
++   float readSignedFloat(int bitCount);
++   void writeFloat(float f, int bitCount);
++   void writeSignedFloat(float f, int bitCount);
++   // writes a normalized vector
++   void writeNormalVector(Point3F *vec, int bitCount);
++   void readNormalVector(Point3F *vec, int bitCount);
++   // writes a normalized vector using alternate method
++   void writeNormalVector(Point3F *vec, int angleBitCount, int zBitCount);
++   void readNormalVector(Point3F *vec, int angleBitCount, int zBitCount);
+    void writeBits(int bitCount, const void *bitPtr);
+    void readBits(int bitCount, void *bitPtr);
+    bool writeFlag(bool val);
+@@ -32,11 +57,40 @@
+    void setBit(int bitCount, bool set);
+    bool testBit(int bitCount);
+    bool isFull() { return bitNum > (bufSize << 3); }
++   bool isValid() { return !error; }
+ 	using StreamIO::write;
+ 	using StreamIO::read;
+ 	Bool    write(int size,const void* d);
+ 	Bool    read (int size,void* d);
+    void readString(char stringBuf[256]);
+-   void writeString(const char *stringBuf);
++   void writeString(const char *stringBuf, int maxLen=255);
+ };
++//------------------------------------------------------------------------------
++//-------------------------------------- INLINES
++//
++inline int
++BitStream::getCurPos() const
++{
++   return bitNum;
++}
++inline void
++BitStream::setCurPos(const UInt32 in_position)
++{
++   AssertFatal(in_position < (UInt32)(bufSize << 3), "Out of range bitposition");
++   bitNum = in_position;
++}
++inline bool
++BitStream::readFlag()
++{
++   if(bitNum > maxReadBitNum)
++   {
++      error = true;
++      AssertFatal(false, "Out of range read");
++      return false;
++   }
++   int mask = 1 << (bitNum & 0x7);
++   bool ret = (*(dataPtr + (bitNum >> 3)) & mask) != 0;
++   bitNum++;
++   return ret;
++}
+ #endif
+
+--- 1998-05_vmerge/Core/inc/filstrm.h	src/1998-05_vmerge/Core/inc/filstrm.h
++++ 1998-07_remapskins/Core/inc/filstrm.h	src/1998-11_picanew/Core/inc/filstrm.h
+@@ -37,12 +37,13 @@
+ {
+    mutable HANDLE hFile;   // Current file handle
+ 	Bool		isMine;        // Did I open this file ?
++   bool assertIsv;
+ 	// Methods:
+    Bool setStatus();
+ public:
+-   FileRWStream();
+-   FileRWStream(HANDLE in_hFile);
+-   FileRWStream(const char* in_filename);
++   FileRWStream(bool assertIfInvalid = true);
++   FileRWStream(HANDLE in_hFile, bool assertIfInvalid = true);
++   FileRWStream(const char* in_filename, bool assertIfInvalid = true);
+ 	Bool 	open(const char* in_filename, bool readOnly=FALSE);
+ 	void 	close();
+ 	void 	setHandle(HANDLE in_hFile);
+
+--- 1998-05_vmerge/Core/inc/lzhstrm.h	src/1998-05_vmerge/Core/inc/lzhstrm.h
++++ 1998-07_remapskins/Core/inc/lzhstrm.h	src/darkstar/Core/inc/lzhstrm.h
+@@ -100,6 +100,7 @@
+ private:
+ 	StreamIO*		d_stream;
+ 	LZHuffman*		d_huff;
++   int            iFileSize;
+ 	int				ER,ES,ELEN,EFULL,ELM,ELF;
+ 	int				match_position;
+ 	int				match_length;
+
+--- 1998-05_vmerge/Core/inc/resManager.h	src/1998-05_vmerge/Core/inc/resManager.h
++++ 1998-07_remapskins/Core/inc/resManager.h	src/darkstar/Core/inc/resManager.h
+@@ -1,90 +1,94 @@
+ //------------------------------------------------------------------------------
+-// Description
+-//
++// Description 
++//    
+ // $Workfile$
+ // $Revision$
+ // $Author  $
+ // $Modtime $
+ //
+ //------------------------------------------------------------------------------
+-// The resource manager of the first half of 1998, written from binaries
+-// (resManager.cpp says which and what each part rests on): the classes'
+-// layouts and the inlines are the first Alpha Tech Release's code's; the
+-// class and function names VMerge.exe's assert strings give are VolumeListEntry,
+-// MaxVolumeListEntries, ResourceObject, ResourceType, ResourceManager and its
+-// add, remove, loadResource, pending, lock, unlock and purge; the other names
+-// are ours.  The header brings in coreRes.h: every unit that includes it has
+-// the raw data types' ".dat" and ".sdt" default arguments in its _DATA.
+ #ifndef _RESMANAGER_H_
+ #define _RESMANAGER_H_
+ #include <types.h>
+-#include <tVector.h>
+-#include <threadBase.h>
+-#include <lock.h>
+-#include <volstrm.h>
++#include <stringTable.h>
+ #define RES_DEFAULT_TIMEOUT (5*60*1000)   //5-minutes
+ class StreamIO;
+ class DLLAPI ResourceType;
+ class DLLAPI ResourceManager;
+-class DLLAPI ResourceObject;
+-#define INVALID_ID ((DWORD)(~0))
++class FindMatch;
+ //------------------------------------------------------------------------------
+-class DLLAPI VolumeListEntry
++// ok, here's the deal.
++// you can lock files in a volume.
++// those files must be unlocked before the volume is closed
++// a volume can not have locked memory when the volume is closed (assert)
++// a volume CAN have loaded resources when the volume is closed
++// this becomes a detached (ie Added) resource
++// when a volume is opened, all its entries are added to the 
++// resource dictionary.
++// if an entry name conflicts with an Added resource,
++// the Added resource becomes a VolumeBlock resource
++// same with the search path
++// if a resource's volume is closed out from under it
++// the resource becomes an Added resource
++// purged resources that are Added are deleted
++struct VolumeEntry
+ {
++   VolumeEntry *nextVolume; // volumes are stored as a linked list.
++   StringTableEntry filePath;
++   StringTableEntry path;
++   StringTableEntry name;
++   int volRefCount; // number of times volume has been added to the res manager
++   int lockCount; // number of outstanding memory locked resources
++   HANDLE hFile;
++   HANDLE hFileMap;
++   BYTE *baseAddr;
++   int fileSize;
++};
++class DLLAPI ResourceObject
++{
++   friend class ResDictionary;
++   friend class ResourceManager;
++   ResourceObject *prev, *next; // timeout list
++   ResourceObject *nextEntry; // objects are inserted by id or name
++   ResourceObject *nextResource; // in linked list of all resources
++   ResourceObject *prevResource;
+ public:
+-   enum Constants
++   enum
+    {
+-      MaxFileNameLength = 256,
+-      MaxSearchPathLength = 256,
++      VolumeBlock = 1,
++      File = 2,
++      Added = 4,
++      RLECompressed = 8,
++      LZHCompressed = 16,
++      MarkFlag = 32, // for marking all the file resources in the search path
+    };
+-   int refCount;
+-   VolumeRStream stream;
+-   char fileName[MaxFileNameLength];
+-   char searchPath[MaxSearchPathLength];
+-   VolumeListEntry();
+-   ~VolumeListEntry();
+-   bool open(const char *searchPath);
+-   bool open(const char *fileName, const char *searchPath);
+-   void close();
+-};
+-class DLLAPI VolumeList: public Vector<VolumeListEntry>
+-{
+-public:
+-   enum Constants
+-   {
+-      MaxVolumeListEntries = 20,          // February 1998's; July's is 100, May's is not known
+-   };
+-   VolumeList();
+-   ~VolumeList();
+-   VolumeListEntry* find(const char *fileName);
+-   VolumeListEntry* alloc();
+-};
+-//------------------------------------------------------------------------------
+-class DLLAPI ResourceLink
+-{
+-public:
+-   ResourceObject *next, *prev;
+-   ResourceLink() { next = prev = NULL; }
+-   ~ResourceLink() { unlink(); }
+-   void unlink();
+-   void linkAfter(ResourceLink* res);
+-};
+-class DLLAPI ResourceObject: public ResourceLink
+-{
+-public:
+-   DWORD id;
+-   const char *name;
++   void *resource;
++   void *lockedData;
++   int flags;
++   VolumeEntry *volume;  // for grabbing memory mapped files
++                         // if someone tries to 'lock' a non mem-mapped
++                         // resource, it is just loaded into memory.
++                         // you can't both load a resource and
++                         // lock the same file.
++   StringTableEntry path;     // resource path
++   StringTableEntry name;     // resource name
++   StringTableEntry filePath; // path/name of file or volume if in volume
++   StringTableEntry fileName;
++   int fileOffset;       // offset on disk in fileName file of resource
++   int fileSize;         // size on disk of resource block
+    ResourceType *type;
+    ResourceManager *rm;
+    int lockCount;
+-   void *resource;
+    int timeout;
+    ResourceObject();
+-   ResourceObject(ResourceManager *rm, ResourceType *type, const char *name, DWORD id);
+-   void construct(StreamIO *stream, int size);
++   ~ResourceObject() { unlink(); }
++   void construct(StreamIO *vol, int size);
+    void destruct();
+-};
+-inline void ResourceLink::unlink()
++   ResourceObject* getNext() const { return next; }
++   void unlink();
++   void linkAfter(ResourceObject* res);
++};   
++inline void ResourceObject::unlink()
+ {
+    if (next)
+       next->prev = prev;
+@@ -111,13 +119,13 @@
+       prev->next = next;
+    next = prev = 0;
+ }
+-inline void ResourceLink::linkAfter(ResourceLink* res)
++inline void ResourceObject::linkAfter(ResourceObject* res)
+ {
+    unlink();
+-   prev = (ResourceObject*)res;
++   prev = res;
+    if ((next = res->next) != 0)
+-      next->prev = (ResourceObject*)this;
+-   res->next = (ResourceObject*)this;
++      next->prev = this;
++   res->next = this;
+ }
+ //------------------------------------------------------------------------------
+ template <class T>
+@@ -128,9 +136,15 @@
+ {
+ private:
+    ResourceObject *obj;
++   // ***WARNING***
++   // Using a faster lock that bypasses the resource manger.
++   // void _lock() { if (obj) obj->rm->lockResource( obj ); }
+    void _lock();
+    void _unlock();
+ public:
++   // If assigned a ResourceObject, it's assumed to already have
++   // been locked, lock count is incremented only for copies or
++   // assignment from another Resource.
+    Resource() : obj(NULL) { ; }
+    Resource(ResourceObject *p) : obj(p) { ; }
+    Resource(const Resource &res) : obj(res.obj) { _lock(); }
+@@ -152,7 +166,7 @@
+    void unlock(int ms=0);
+    void purge();
+ };
+-template<class T>
++template<class T> 
+ inline void Resource<T>::unlock( int ms )
+ {
+    if (obj) {
+@@ -161,13 +175,13 @@
+       obj=NULL;
+    }
+ }
+-template<class T>
++template<class T> 
+ inline void Resource<T>::purge()
+ {
+-   if (obj) {
++   if (obj) { 
+       obj->rm->unlock( obj, 0);
+       if (obj->lockCount == 0)
+-         obj->rm->purge(obj);
++         obj->rm->purge(obj); 
+       obj = NULL;
+    }
+ }
+@@ -185,78 +199,99 @@
+    if (obj)
+       obj->rm->unlock( obj );
+ }
+-//------------------------------------------------------------------------------
++#define INVALID_ID ((DWORD)(~0))
++//----------------------------------------------------------------------------
++// Map of Names and Object IDs to objects
++// Provides fast lookup for name->object, id->object and
++// for fast removal of an object given object*
++//
+ class DLLAPI ResDictionary
+ {
+-   void *table;
++   enum { DefaultTableSize = 1029 };
++   ResourceObject **hashTable;
++   int entryCount;
++   int hashTableSize;
++   DataChunker memPool;
++   int hash(StringTableEntry path, StringTableEntry name);
++   int hash(ResourceObject *obj) { return hash(obj->path, obj->name); }
+ public:
+    ResDictionary();
+    ~ResDictionary();
+-   ResourceObject* insert(ResourceObject &obj);
+-   ResourceObject* find(const char *name);
+-   ResourceObject* find(DWORD id);
++   void insert(ResourceObject *obj, StringTableEntry path, StringTableEntry file);
++   ResourceObject* find(StringTableEntry path, StringTableEntry file);
++   ResourceObject* find(StringTableEntry path, StringTableEntry file, StringTableEntry filePath, StringTableEntry fileName);
++   void pushBehind(ResourceObject *obj, int mask);
++   void remove(ResourceObject *obj);
+ };
+ //------------------------------------------------------------------------------
+-class DLLAPI ResourceManager: public ThreadBase
++class DLLAPI ResourceManager
+ {
+ private:
+-   Lock volumeLock;
+-   Lock pendingLock;
+-   HANDLE hEvents[2];                        // the thread's stop event, and one set when a load is queued
+-   VolumeList volumeList;
+-   VectorPtr<ResourceObject*> pendingList;   // the resources the thread is to load
+-   ResDictionary dictionary;                 // every resource, by name and by id
+-   ResourceLink timeoutList;                 // the unlocked resources, the first to time out first
+-   int purgeTime;
+-   VolumeListEntry* findVolume(const char *fileName);
+-   bool openStream(const char *fileName, StreamIO **stream, int *size, bool checkDiskFirst);
+-   bool openStream(DWORD id, StreamIO **stream, int *size);
+-   bool loadResource(ResourceObject *obj, bool checkDiskFirst);
+-   void lockResource(ResourceObject *obj, bool pend, bool checkDiskFirst);
+-   void pending(ResourceObject *obj);
+-   void queue(ResourceObject *obj);
+-   int threadProcess();
++   char writeablePath[1024];
++   VolumeEntry *volumeList;
++   ResourceObject timeoutList;
++   ResourceObject resourceList;
++   ResDictionary dictionary;
++   ResourceObject *createResource(StringTableEntry path, StringTableEntry file, StringTableEntry filePath, StringTableEntry fileName);
++   void freeResource(ResourceObject *resObject);
++   void searchPath(const char *pathStart, char buf[]);
++   bool outsideSearchEnable;
+ public:
+    ResourceManager();
+    ~ResourceManager();
+-   VolumeListEntry* addVolume(const char *volumeName, const char *searchPath);
+-   void removeVolume(VolumeListEntry *volume);
+-   int getSize(DWORD id);
+-   int getSize(const char *fileName);
+-   void* lock(DWORD id);
+-   void* lock(const char *fileName);
++   void setSearchPath(const char *path);
++   bool addVolume(const char *volumeName); // must exist in the search path
++   void removeVolume(const char *volumeName); // must have been added previously
++   int getSize(const char* filename);
++   const char* getFullPath(const char* filename, char *path);
++   const char* getPathOf(const char* filename);
++   void* lock(const char *fileName);   
++   ResourceObject* load(const char *fileName, bool block = true);
++   ResourceObject* find(const char *fileName);
+    void unlock(ResourceObject*, int msDelay=0);
+-   ResourceObject* load(DWORD id, DWORD type, bool block);
+-   ResourceObject* load(const char *fileName, bool block, bool checkDiskFirst);
+-   ResourceObject* find(const char *fileName);
+-   bool add(DWORD type, const char *name, void *resource, bool extraLock);
+-   void setPurgeTime(int ms);
++   bool add(DWORD resTypeId, const char* name, void *resource, bool extraLock = false);
++   ResourceObject* findMatch(const char *expression, const char **fn, ResourceObject *start = NULL);
+    void purge( bool force=false );
+    void purge( ResourceObject *obj );
+-   int findMatches( FindMatch *pFM );
+-   static void add(ResourceType *type);
+-   static void remove(ResourceType *type);
+-};
++   int  findMatches( FindMatch *pFM );
++   bool findFile( const char *name );
++   bool getCrc(const char * fileName, UInt32 & crcVal, const UInt32 crcInitialVal = 0xffffffff );
++   void setOutsideSearch(bool enable);
++   void setWriteablePath(const char *path);
++   bool isValidWriteFileName(const char *fn);
++   static ResourceManager* sm_pManager;
++};   
+ //------------------------------------------------------------------------------
+ class DLLAPI ResourceType
+ {
+ private:
+    DWORD type;
+    int timeoutDelay;
++   ResourceType *nextType;
++   static ResourceType *typeList;
+ public:
+-   ResourceType(DWORD _type)
+-   {
+-      type = _type;
+-      timeoutDelay = RES_DEFAULT_TIMEOUT;
+-      ResourceManager::add(this);
+-   }
+-   ~ResourceType() { ResourceManager::remove(this); }
+-   DWORD getType() { return type; }
+-   int   getTimeoutDelay() { return timeoutDelay; }
++   ResourceType(DWORD type);
++   DWORD getType() const;
++   int   getTimeoutDelay() const;
+    static DWORD typeof( const char *name );
++   static ResourceType *find(DWORD type);
+    // User must provide construct/destruct functionallity
+    virtual void* construct(StreamIO *stream, int size) = 0;
+    virtual void  destruct(void *) = 0;
++};   
++inline ResourceType::ResourceType(DWORD _type)
++{
++   type = _type;
++   timeoutDelay = RES_DEFAULT_TIMEOUT;
++   nextType = typeList;
++   typeList = this;
++}
++inline int ResourceType::getTimeoutDelay() const { return timeoutDelay; }
++inline DWORD ResourceType::getType()       const { return type; }
++// simple crc - may need to move somewhere else someday
++namespace CRC
++{
++   // will generate the table on the first call
++   static UInt32 calculate(void * buffer, int len, UInt32 crcVal = 0xffffffff);
+ };
+-#include <coreRes.h>
+ #endif //_RESMANAGER_H_
+
+--- 1998-05_vmerge/Core/inc/streamio.h	src/1998-05_vmerge/Core/inc/streamio.h
++++ 1998-07_remapskins/Core/inc/streamio.h	src/1998-07_remapskins/Core/inc/streamio.h
+@@ -145,6 +145,12 @@
+ 	Bool 	read(RealF*  d);		     
+ 	Bool 	read(RealD*  d);
+    Bool  read(String* out_rStr);
++   void readString(char stringBuf[256]);
++   void writeString(const char *stringBuf);
++   const char *readSTString(bool casesens = false);
++   //
++   Bool   writeCharString(const char* str);
++   Bool   readCharString(char** str);
+ 	//
+ 	Bool 	write(int d);
+ 	Bool 	write(unsigned int d);
+
+--- 1998-05_vmerge/Core/inc/tVector.h	src/1998-05_vmerge/Core/inc/tVector.h
++++ 1998-07_remapskins/Core/inc/tVector.h	src/1998-07_remapskins/Core/inc/tVector.h
+@@ -393,7 +392,12 @@
+ {
+ 	return array[index];
+ }
+-template<class T> inline void Vector<T>::reserve(int size)
++template<class T> inline int Vector<T>::capacity() const
++{
++    return array_size;
++}
++//-----------------------------------------------------------------------------
++template<class T> void Vector<T>::reserve(int size)
+ {
+    AssertFatal( !(flags & Flags_ReadOnly), 
+       "Vector::reserve: vector is read only" );
+@@ -404,11 +411,6 @@
+ 			element_count = ec;
+ 	}
+ }
+-template<class T> inline int Vector<T>::capacity() const
+-{
+-    return array_size;
+-}
+-//-----------------------------------------------------------------------------
+ template<class T> inline bool Vector<T>::resize(int ecount)
+ {
+    AssertFatal( !(flags & Flags_ReadOnly), 
+
+--- 1998-05_vmerge/Core/inc/tagDictionary.h	src/1998-05_vmerge/Core/inc/tagDictionary.h
++++ /dev/null	/dev/null
+@@ -1,79 +0,0 @@
+-//------------------------------------------------------------------------------
+-// Description
+-//
+-// $Workfile$
+-// $Revision$
+-// $Author  $
+-// $Modtime $
+-//
+-//------------------------------------------------------------------------------
+-// The tag dictionary as VMerge.exe (May 1998) links it, written from the binary:
+-// a persistent object (tag 'TGD2') read from a binary .btag or an ascii .ttag
+-// resource, its entries' defines and strings kept as offsets into two character
+-// vectors and sorted by id.  Its type descriptors name TagDictionary::TagEntry and
+-// ResourceTypeTagDictionary.
+-#ifndef _TAGDICTIONARY_H_
+-#define _TAGDICTIONARY_H_
+-#include <persist.h>
+-#include <tVector.h>
+-#include <resManager.h>
+-class TagDictionary: public Persistent::Base
+-{
+-public:
+-   struct TagEntry
+-   {
+-      int id;
+-      int define;    // offset in defines
+-      int string;    // offset in strings
+-   };
+-private:
+-   mutable CRITICAL_SECTION cs;
+-   Vector<TagEntry>  entries;
+-   Vector<char>      defines;
+-   Vector<char>      strings;
+-   Vector<TagEntry*> sorted;
+-   static int __cdecl compare(const void *a, const void *b);
+-   void sort();
+-   void verify() const;
+-   Error readAscii(StreamIO &s);
+-   int addDefine(const char *define);
+-   int addString(const char *string);
+-   TagEntry* const* lowerBound(int id) const;
+-   static bool match(const char *pattern, const char *str);
+-public:
+-   TagDictionary();
+-   ~TagDictionary();
+-   void clear();
+-   void addEntry(int id, const char *define, const char *string);
+-   int  writeHeader(StreamIO &s);
+-   const char* getDefine(const TagEntry *entry) const { return defines.address() + entry->define; }
+-   const char* getString(const TagEntry *entry) const { return strings.address() + entry->string; }
+-   const TagEntry* find(int id) const;
+-   const char* idToString(int id) const;
+-   const char* idToDefine(int id) const;
+-   int defineToId(const char *define) const;
+-   // get IDs such that minID < IDs < maxID
+-   void findIDs(Vector<int> &v, int minID, int maxID) const;
+-   void findStrings(Vector<int> &v, const char *pattern) const;
+-   void findDefines(Vector<int> &v, const char *pattern) const;
+-   void merge(const TagDictionary &td);
+-   DECLARE_PERSISTENT(TagDictionary);
+-   DECLARE_PERSISTENT_IDFUNC(TagDictionary);
+-   Error read(StreamIO &s, int version, int user);
+-   Error write(StreamIO &s, int version, int user);
+-};
+-//------------------------------------------------------------------------------
+-class ResourceTypeTagDictionary: public ResourceType
+-{
+-public:
+-   ResourceTypeTagDictionary(const char *ext = ".ttag"):
+-      ResourceType( ResourceType::typeof(ext) )  { }
+-   void* construct(StreamIO *stream, int)
+-   {
+-      Persistent::Base::Error err;
+-      return (void*)Persistent::Base::load(*stream, &err);
+-   }
+-   void destruct(void *p)
+-      { delete (TagDictionary*)p; }
+-};
+-#endif //_TAGDICTIONARY_H_
+
+--- 1998-05_vmerge/Core/inc/volstrm.h	src/1998-05_vmerge/Core/inc/volstrm.h
++++ 1998-07_remapskins/Core/inc/volstrm.h	src/darkstar/Core/inc/volstrm.h
+@@ -38,12 +38,12 @@
+    char     *expression;
+    Int32    maxMatches;
+ public:
+-   static bool isMatch( char *exp, char *string );
++   static bool isMatch( const char *exp, const char *string, bool caseSensitive = FALSE );
+    Vector   <char *> matchList;
+ 	    FindMatch( Int32 _maxMatches=256 );
+ 	    FindMatch( char *_expression, Int32 _maxMatches=256 );
+ 	    ~FindMatch();
+-   bool   findMatch( const char *string );
++   bool   findMatch( const char *string, bool caseSensitive = FALSE );
+    Int32  numMatches() const { return(matchList.size()); }
+    bool   isFull() const { return (matchList.size() >= maxMatches); }
+    void   setExpression( const char *_expression );
+@@ -134,7 +134,7 @@
+    virtual Int32 getSize( const char *pFileName ) const;
+    virtual Int32 getSize( DWORD fileName ) const;
+    Int32 getSize() const;
+-   bool  findMatches( FindMatch *pFM );
++   bool  findMatches( FindMatch *pFM, bool caseSensitive = FALSE );
+ };
+ //컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴 Read/Write Volume Stream
+ //
+
+--- 1998-05_vmerge/Dgfx/code/g_bitmap.cpp	src/1998-05_vmerge/Dgfx/code/g_bitmap.cpp
++++ 1998-07_remapskins/Dgfx/code/g_bitmap.cpp	src/1998-07_remapskins/Dgfx/code/g_bitmap.cpp
+@@ -339,6 +339,8 @@
+                return (FALSE);
+             }
+             imageSize = size;
++            if (pBits)
++               delete [] pBits;
+             pBits = new BYTE[size];
+             if (!pBits)
+             {
+
+--- 1998-05_vmerge/Dgfx/code/g_font.cpp	src/1998-05_vmerge/Dgfx/code/g_font.cpp
++++ 1998-07_remapskins/Dgfx/code/g_font.cpp	src/darkstar/Dgfx/code/g_font.cpp
+@@ -108,7 +108,9 @@
+ {
+ 	static GFXBitmap bitmap;
+ 	// Lookup char info and create a sub-bitmap for drawing this font
+-	int lookupTableIndex = index - charTableLookupOffset;
++	int lookupTableIndex;
++   if (fi.flags & FONT_LOWERCAPS) lookupTableIndex = toupper(char(index)) - charTableLookupOffset;
++   else lookupTableIndex = index - charTableLookupOffset;
+ 	int charTableIndex;
+ 	if ((lookupTableIndex < 0) || 
+ 	    (lookupTableIndex > charTableLookupSize) ||
+@@ -196,6 +197,7 @@
+ //========================================================================
+ Int32 GFXFont::getStrWidth(const void *in_string) 
+ {
++   AssertFatal(in_string,"GFXFont::getStrWidth:  null string");
+ 	Int32  totalWidth = 0;
+ 	UInt32 index;
+ 	GFXCharInfo *cInfo;
+
+--- 1998-05_vmerge/Dgfx/code/g_pal.cpp	src/1998-05_vmerge/Dgfx/code/g_pal.cpp
++++ 1998-07_remapskins/Dgfx/code/g_pal.cpp	src/1998-07_remapskins/Dgfx/code/g_pal.cpp
+@@ -12,6 +12,7 @@
+ #include <types.h>
+ #include <string.h>
+ #include <filstrm.h>
++#include "resManager.h"
+ #include "g_pal.h"
+ BYTE windowsColors[16][3] =
+ {
+@@ -35,6 +35,15 @@
+ { 0,   255, 255 },
+ { 255, 255, 255 },
+ };
++static Int32 next_pal_ID = 0;
++//increment high byte if palette format become incompatible with
++//old reader.
++#define PALETTE_VERSION 0x00000000
++void GFXPalette::notePaletteChanged()
++{
++   pal_ID++;
++   next_pal_ID++;
++}
+ //================================================================
+ // NAME
+ //   GFXPalette::GetNearestColor
+@@ -53,6 +65,14 @@
+ //   Default Does not match to Windows system colors 0-10 or 245-255
+ //
+ //================================================================
++bool GFXPalette::isAllowed(int in_index) const
++{
++   // We happen to know that this function does not cause any state changes in the bit
++   //  vector, so we'll fool the compiler a bit here...
++   //
++   GFXPalette* ncThis = const_cast<GFXPalette*>(this);
++   return (ncThis->allowedColorMatches.test(in_index));
++}
+ int GFXPalette::GetNearestColor( int r, int g, int b)
+ {
+    int index;
+@@ -127,16 +150,12 @@
+    allowedColorMatches.setSize(256);
+    allowedColorMatches.zero();
+    allowedColorMatches.set(10,245);
+-   pal_ID = 0;
++   pal_ID = next_pal_ID++;
+    m_pColorWeights   = NULL;
+    m_usedRangeStart = 0;
+    m_usedRangeEnd   = 0;
+ }
+ //------------------------------------------------------------------------------
+-void GFXPalette::notePaletteChanged()
+-{
+-   pal_ID++;
+-}
+ //------------------------------------------------------------------------------
+ void GFXPalette::set(const PALETTEENTRY *pe)
+ {
+
+--- 1998-05_vmerge/Dgfx/code/gfxRes.cpp	src/1998-05_vmerge/Dgfx/code/gfxRes.cpp
++++ 1998-07_remapskins/Dgfx/code/gfxRes.cpp	src/darkstar/Dgfx/code/gfxRes.cpp
+@@ -37,8 +37,8 @@
+ void* 
+ ResourceTypeGFXBitmap::construct(StreamIO *stream, int)
+ {
+-   // May 1998: the bitmap alone, its palette not loaded (no BMF_INCLUDE_PALETTE)
+-   return (void*)GFXBitmap::load(stream, 0);
++   // Force load the palette associated with this BMP (if any)
++   return (void*)GFXBitmap::load(stream, BMF_INCLUDE_PALETTE);
+ }
+ void 
+ ResourceTypeGFXBitmap::destruct(void *p)
+
+--- /dev/null	/dev/null
++++ 1998-07_remapskins/console/code/tagDictionary.cpp	src/darkstar/console/code/tagDictionary.cpp
+@@ -0,0 +1,256 @@
++//------------------------------------------------------------------------------
++// Description 
++//    
++// $Workfile$
++// $Revision$
++// $Author  $
++// $Modtime $
++//
++//------------------------------------------------------------------------------
++#include "base.h"
++#include "tagDictionary.h"
++#include "m_qsort.h"
++#include "streamio.h"
++#include "persist.h"
++#include "console.h"
++namespace {
++const char TAG_ASCII_ID[] = "[TAG]";
++const char TAG_ASCII_END[] = "[END]";
++const char TAG_ASCII_HEADER[] = "// Auto-Generated by TagDictionary class";
++const int sg_tagDictAsciiUser   = 1;
++}; // namespace {}
++TagDictionary tagDictionary;
++TagDictionary::TagDictionary()
++{
++   numBuckets = 29;
++   defineHashBuckets = (TagEntry **) malloc(numBuckets * sizeof(TagEntry *));
++   idHashBuckets = (TagEntry **) malloc(numBuckets * sizeof(TagEntry *));
++   int i;
++   for(i = 0; i < numBuckets; i++)
++   {
++      defineHashBuckets[i] = NULL;
++      idHashBuckets[i] = NULL;
++   }
++   numEntries = 0;
++   entryChain = NULL;
++}
++TagDictionary::~TagDictionary()
++{
++   free(defineHashBuckets);
++   free(idHashBuckets);
++}
++//------------------------------------------------------------------------------
++static inline int hashId(int id, int tsize)
++{
++   return id % tsize;
++}
++static inline int hashDefine(StringTableEntry define, int tsize)
++{
++   return (int(define) >> 2) % tsize;
++}
++//------------------------------------------------------------------------------
++bool TagDictionary::addEntry(int value, StringTableEntry define, StringTableEntry string)
++{
++   if(!value)
++      return false;
++   if(idToDefine(value))
++   {
++      Console->printf("Error: id %d already defined to a tag.", value);
++      return false;
++   }
++   int tempTag;
++   if((tempTag = defineToId(define)) != 0)
++   {
++      Console->printf("Error: define %s already defined to tag %d.", define, tempTag);
++      return false;
++   }
++   TagEntry *newEntry = (TagEntry *) mempool.alloc(sizeof(TagEntry));
++   newEntry->id = value;
++   newEntry->define = define;
++   newEntry->string = string;
++   numEntries++;
++   if(numEntries > numBuckets)
++   {
++      numBuckets = numBuckets * 2 + 1;
++      defineHashBuckets = (TagEntry **) realloc(defineHashBuckets, numBuckets * sizeof(TagEntry *));
++      idHashBuckets = (TagEntry **) realloc(idHashBuckets, numBuckets * sizeof(TagEntry *));
++      int i;
++      for(i = 0; i < numBuckets; i++)
++      {
++         defineHashBuckets[i] = NULL;
++         idHashBuckets[i] = NULL;
++      }
++      TagEntry *walk = entryChain;
++      while(walk)
++      {
++         int index = hashId(walk->id, numBuckets);
++         walk->idHashLink = idHashBuckets[index];
++         idHashBuckets[index] = walk;
++         index = hashDefine(walk->define, numBuckets);
++         walk->defineHashLink = defineHashBuckets[index];
++         defineHashBuckets[index] = walk;
++         walk = walk->chain;
++      }
++   }
++   newEntry->chain = entryChain;
++   entryChain = newEntry;
++   int index = hashId(newEntry->id, numBuckets);
++   newEntry->idHashLink = idHashBuckets[index];
++   idHashBuckets[index] = newEntry;
++   index = hashDefine(newEntry->define, numBuckets);
++   newEntry->defineHashLink = defineHashBuckets[index];
++   defineHashBuckets[index] = newEntry;
++   return true;
++}
++//------------------------------------------------------------------------------
++int TagDictionary::writeHeader(StreamIO& io_sio)
++{
++   char buff[15000];
++   Vector<int> v;
++   TagEntry *walk = entryChain;
++   while(walk)
++   {
++      v.push_back(walk->id);
++      walk = walk->chain;
++   }
++   sortIdVector(v);
++   io_sio.write( sizeof(TAG_ASCII_HEADER)-1, TAG_ASCII_HEADER);
++   io_sio.write( 4, "\r\n\r\n");
++   char exclude[256];
++   char tempBuf[256];
++   sprintf(exclude, "_TD%10.10u_H_", GetTickCount() / 4);
++   sprintf(tempBuf, "#ifndef %s\r\n", exclude);
++   io_sio.write(strlen(tempBuf), tempBuf);
++   sprintf(tempBuf, "#define %s\r\n\r\n", exclude);
++   io_sio.write(strlen(tempBuf), tempBuf);
++   for(int i = 0; i < v.size(); i++)
++   {
++      sprintf(buff, "#define %s (%d)\r\n", idToDefine(v[i]), v[i]);
++      io_sio.write(strlen(buff), buff);
++   }
++   sprintf(tempBuf, "\r\n#endif // %s\r\n", exclude);
++   io_sio.write(strlen(tempBuf), tempBuf);
++   return ((io_sio.getStatus() == STRM_OK) ? Persistent::Base::Ok : Persistent::Base::WriteError);
++}
++//------------------------------------------------------------------------------
++StringTableEntry TagDictionary::defineToString(StringTableEntry tag)
++{
++   int index = hashDefine(tag, numBuckets);
++   if (index < 0) return NULL;
++   TagEntry *walk = defineHashBuckets[index];
++   while(walk)
++   {
++      if(walk->define == tag)
++         return walk->string;
++      walk = walk->defineHashLink;
++   }
++   return NULL;
++}
++int TagDictionary::defineToId(StringTableEntry tag)
++{
++   int index = hashDefine(tag, numBuckets);
++   if (index < 0) return 0;
++   TagEntry *walk = defineHashBuckets[index];
++   while(walk)
++   {
++      if(walk->define == tag)
++         return walk->id;
++      walk = walk->defineHashLink;
++   }
++   return 0;
++}
++StringTableEntry TagDictionary::idToString(int id)
++{
++   int index = hashId(id, numBuckets);
++   if (index < 0) return NULL;
++   TagEntry *walk = idHashBuckets[index];
++   while(walk)
++   {
++      if(walk->id == id)
++         return walk->string;
++      walk = walk->idHashLink;
++   }
++   return NULL;
++}
++StringTableEntry TagDictionary::idToDefine(int id)
++{
++   int index = hashId(id, numBuckets);
++   if (index < 0) return NULL;
++   TagEntry *walk = idHashBuckets[index];
++   while(walk)
++   {
++      if(walk->id == id)
++         return walk->define;
++      walk = walk->idHashLink;
++   }
++   return NULL;
++}
++//------------------------------------------------------------------------------
++void TagDictionary::findIDs(Vector<int>& out_v,
++                       const int    in_minID,
++                       const int    in_maxID )
++{
++   //locate all IDs that lie in between minID and maxID
++   TagEntry *walk = entryChain;
++   while(walk)
++   {
++      if(walk->id > in_minID && walk->id < in_maxID)
++         out_v.push_back(walk->id);
++      walk = walk->chain;
++   }
++   sortIdVector(out_v);
++}
++//------------------------------------------------------------------------------
++void TagDictionary::findStrings(Vector<int>& out_v, const char*  in_pPattern)
++{
++   //locate all strings that match the pattern
++   //
++   TagEntry *walk = entryChain;
++   while(walk)
++   {
++      if (match(in_pPattern, walk->string))
++         out_v.push_back(walk->id);
++      walk = walk->chain;
++   }
++   sortIdVector(out_v);
++}
++//------------------------------------------------------------------------------
++void TagDictionary::findDefines(Vector<int>& out_v, const char*  in_pPattern)
++{
++   //locate all define strings that match the pattern and add their ID 
++   //to the given vector
++   //
++   TagEntry *walk = entryChain;
++   while(walk)
++   {
++      if (match(in_pPattern, walk->define))
++         out_v.push_back(walk->id);
++      walk = walk->chain;
++   }
++   sortIdVector(out_v);
++}
++//------------------------------------------------------------------------------
++bool TagDictionary::match(const char* pattern, const char* str)
++{
++   //quick and dirty recursive DOS-style wild-card string matcher
++   //
++   switch (*pattern) {
++     case '\0':
++      return !*str;
++     case '*':
++      return match(pattern+1, str) || *str && match(pattern, str+1);
++     case '?':
++      return *str && match(pattern+1, str+1);
++     default:
++      return (*pattern == *str) && match(pattern+1, str+1);
++   }
++}
++//------------------------------------------------------------------------------
++static _USERENTRY idCompare(const void *in_p1, const void *in_p2)
++{
++   return *((int *) in_p1) - *((int *) in_p2);
++}
++void TagDictionary::sortIdVector(Vector<int>& out_v)
++{
++   m_qsort(out_v.address(), out_v.size(), sizeof(int), idCompare);
++}
+
+--- /dev/null	/dev/null
++++ 1998-07_remapskins/console/inc/tagDictionary.h	src/darkstar/console/inc/tagDictionary.h
+@@ -0,0 +1,53 @@
++//------------------------------------------------------------------------------
++// Description 
++//    
++// $Workfile$
++// $Revision$
++// $Author  $
++// $Modtime $
++//
++//------------------------------------------------------------------------------
++#ifndef _TAGDICTIONARY_H_
++#define _TAGDICTIONARY_H_
++#include "stringTable.h"
++#include "tVector.h"
++class StreamIO;
++class TagDictionary
++{
++   struct TagEntry
++   {
++      int id;
++      StringTableEntry define;
++      StringTableEntry string;
++      TagEntry *chain; // for linear traversal
++      TagEntry *defineHashLink;
++      TagEntry *idHashLink;
++   };
++   TagEntry **defineHashBuckets;
++   TagEntry **idHashBuckets;
++   TagEntry *entryChain;
++   DataChunker mempool;
++   int numBuckets;
++   int numEntries;
++   bool match(const char* pattern, const char* str);
++   void sortIdVector(Vector<int>& out_v);
++public:
++   TagDictionary();
++   ~TagDictionary();
++	//IO functions
++	//
++   int writeHeader(StreamIO &);
++   // String/Define retrieval and search functions...
++   //
++   bool addEntry(int value, StringTableEntry define, StringTableEntry string);
++   StringTableEntry defineToString(StringTableEntry tag);
++   StringTableEntry idToString(int tag);
++   StringTableEntry idToDefine(int tag);
++   int defineToId(StringTableEntry tag);
++   // get IDs such that minID < IDs < maxID 
++   void findIDs( Vector<int> &v, const int minID, const int maxID );
++	void findStrings( Vector<int> &v, const char *pattern);
++	void findDefines( Vector<int> &v, const char *pattern);
++};
++extern TagDictionary tagDictionary;
++#endif //_TAGDICTIONARY_H_

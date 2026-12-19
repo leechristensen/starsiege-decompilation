@@ -750,7 +750,6 @@ engine/Sim/code/pch.cpp                                  # no address
 engine/Sim/code/simTemplates.cpp                         # no address
 engine/SimObjects/Code/simObjectTemplates.cpp            # no address
 engine/Terrain/Code/grdTemplate.cpp                      # no address
-engine/Terrain2/code/gridToTerr.cpp                      # no address
 engine/Terrain2/code/terrData.cpp                        # no address
 engine/Terrain2/code/terrRender.cpp                      # no address
 engine/Window/Code/gwControlProxy.cpp                    # no address

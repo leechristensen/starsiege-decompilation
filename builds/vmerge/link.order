@@ -1,0 +1,50 @@
+## The original's module order, for `ssm link`: one module per line, in link order.
+##   path.cpp / path.asm / path.obj    a source or prebuilt object under src/
+##   LIB:MEMBER                         a member of a prebuilt library (staged as an object), or of the
+##                                      runtime library (not staged: the line says where the original has it)
+## Written by `ssm link --derive-order` from state/: each module at the start of its principal run of
+## functions in the original's .text (trailing `# 0xVA`).  Lines starting `##` and the trailing
+## `# 0xVA` / `# no address` are rewritten on every derive; any other line or comment is kept after
+## the module line it follows, so a module moved by hand with a comment of its own stays where it is.
+## A module state/ has no address for stays where a hand put it among the placed ones (`# no address`).
+c0x32.obj
+tools/Vt/code/vmerge.cpp                                 # 0x0040111c
+Core/code/base.cpp                                       # 0x00401e58
+Core/code/bitstream.cpp                                  # by hand: none of its own code is linked; its definitions of StreamIO::write(UInt8) and read(UInt8*) (writeString, readString) are the first in the library, and they follow base.cpp
+Core/code/blkstrm.cpp                                    # 0x00402790
+Core/code/filrstrm.cpp                                   # 0x00403248
+Core/code/filstrm.cpp                                    # 0x0040375c
+Core/code/filwstrm.cpp                                   # 0x00403a74
+Core/code/lzhuff.cpp                                     # 0x00403d58
+Core/code/lzhrstrm.cpp                                   # 0x0040463c
+Core/code/lzhwstrm.cpp                                   # 0x00404c0c
+Core/code/memstrm.cpp                                    # 0x0040583c
+Core/code/rlerstrm.cpp                                   # 0x00405b58
+Core/code/rlewstrm.cpp                                   # 0x00405f68
+Core/code/streamio.cpp                                   # 0x00406594
+Core/code/PERSIST.CPP                                    # 0x004066b0
+Core/code/m_qsort.cpp                                    # 0x0040746c
+Core/code/tagDictionary.cpp
+Core/code/volstrm.cpp                                    # 0x00409808
+Core/code/resManager.cpp                                 # 0x0040d4d0
+rbgfxio.lib:g_bm.asm                                     # 0x0040d62c
+Dgfx/code/palMap.cpp
+Dgfx/code/g_bitmap.cpp                                   # 0x0040e644
+Dgfx/code/g_barray.cpp                                   # 0x0040f4d0
+Dgfx/code/g_font.cpp                                     # 0x0040fe4c
+Dgfx/code/g_pal.cpp                                      # 0x00411010
+Dgfx/code/gfxRes.cpp
+CW32MTI.LIB:vdelldtc.cpp                                 # by hand: 0x004127b4; ilink32 pulls it, the map has it here
+CW32MTI.LIB:vnewldtc.cpp                                 # by hand: 0x00412914; ilink32 pulls it, the map has it here
+CW32MTI.LIB:crtlstub.c                                   # 0x00412ae0
+CW32MTI.LIB:__strchr.ASM                                 # by hand: 0x00412aec; 10 bytes, too short for the search; ilink32 pulls it, the map has it here
+CW32MTI.LIB:__strrch.ASM                                 # 0x00412af8
+CW32MTI.LIB:xxv.cpp                                      # 0x00412b04
+CW32MTI.LIB:xxa.cpp                                      # by hand: 0x00412ccc; ilink32 pulls it, the map has it here
+CW32MTI.LIB:matherr.c                                    # 0x00412d08
+CW32MTI.LIB:matherrl.c                                   # 0x00412d34
+CW32MTI.LIB:pureerr.cpp                                  # by hand: 0x00412d64, 16 bytes, too short for the search; ilink32 pulls it, the map has it here
+CW32MTI.LIB:setargv2.c                                   # by hand: 0x00412d74, too short for the search; ilink32 pulls it, the map has it here
+CW32MTI.LIB:fmode.c                                      # by hand: no code; its _DATA follows the code members'
+CW32MTI.LIB:xinitcvt.c                                   # by hand: no code; its _DATA follows the code members'
+CW32MTI.LIB:xsetenvp.c                                   # by hand: no code; its _DATA follows the code members'

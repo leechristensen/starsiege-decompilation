@@ -1,5 +1,5 @@
-0x00404094	2304	MasterServer/code/mstrsvr	_DATA	158	158
-0x00404994	104	MasterServer/code/servcmd	_DATA	3	3
-0x004049fc	384	MasterServer/code/servlist	_DATA	13	13
-0x00404b7c	104	MasterServer/code/servlog	_DATA	7	7
-0x00404d54	376	MasterServer/code/mstrsvr	_BSS	79	79
+0x00404094	2304	tools/MasterServer/code/mstrsvr	_DATA	158	158
+0x00404994	104	tools/MasterServer/code/servcmd	_DATA	3	3
+0x004049fc	384	tools/MasterServer/code/servlist	_DATA	13	13
+0x00404b7c	104	tools/MasterServer/code/servlog	_DATA	7	7
+0x00404d54	376	tools/MasterServer/code/mstrsvr	_BSS	79	79

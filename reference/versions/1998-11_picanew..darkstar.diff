@@ -1,0 +1,380 @@
+1998-11_picanew -> darkstar (blank lines, address-marker lines left out; --all shows them)
+  M  Core/code/PERSIST.CPP   +15 -1
+  M  Core/code/base.cpp      +3 -3
+  M  Core/code/filwstrm.cpp  +13 -3
+  M  Core/code/streamio.cpp  +58
+  M  Core/inc/filstrm.h      +4 -3
+  M  Core/inc/streamio.h     +6
+  M  Dgfx/code/g_bitmap.cpp  +13 -19
+  M  Dgfx/code/g_pal.cpp     +6 -17
+  M  Dgfx/inc/g_bitmap.h     +26
+9 files differ: 9 changed, 0 added, 0 removed; lines +144 -46; 1 more differ only in what is left out
+
+--- 1998-11_picanew/Core/code/PERSIST.CPP	src/1998-11_picanew/Core/code/PERSIST.CPP
++++ darkstar/Core/code/PERSIST.CPP	src/darkstar/Core/code/PERSIST.CPP
+@@ -419,6 +419,20 @@
+    return NULL;
+ }
+ //--------------------------------------------------------------------
++// get the class name for this object
++const char * Base::getClassName() const
++{
++   const char * name = typeid(*this).name();
++   #ifdef _MSC_VER
++   char * pos = strstr(name, "class ");
++   if(pos)
++      name += 6;
++   #endif
++   AssertFatal(strlen(name) < AbstractClass::MaxNameSize,
++      "class name too long for persistent class");
++   return(name);
++}
++//--------------------------------------------------------------------
+ // NOTE:  This const-callable function calls two non-const functions,
+ //  write() and version().  Currently, to get past this without breaking
+ //  user code, const on this is casted away to call these functions.  At
+@@ -450,7 +468,7 @@
+          }
+       dictionary->push_back( (void*)this );
+    }
+-   name = typeid(*this).name();
++   name = getClassName();
+    if( !user && AbstractTaggedClass::lookupClass( name, &tag ) )
+       {
+       // a standard block object:
+
+--- 1998-11_picanew/Core/code/base.cpp	src/1998-11_picanew/Core/code/base.cpp
++++ darkstar/Core/code/base.cpp	src/darkstar/Core/code/base.cpp
+@@ -278,6 +278,9 @@
+       default:
+          countISV++;
+          {
++            SPRINTF(sFileLine, "FATAL:   %s @ %d\r\n", in_pFile, in_line);
++            if (fnAssertCB)  (*fnAssertCB)(sFileLine, in_msg);
++            log(sFileLine, in_msg);
+             if( !exceptionsEnabled ) {
+                SPRINTF(sFileLine, "FATAL:   %s @ %d\n\nRetry to Break", in_pFile, in_line);
+                if (!(flags & ASSERT_NO_DIALOG)) {
+@@ -291,9 +295,6 @@
+                   }
+                }
+             }
+-            SPRINTF(sFileLine, "FATAL:   %s @ %d\r\n", in_pFile, in_line);
+-            if (fnAssertCB)  (*fnAssertCB)(sFileLine, in_msg);
+-            log(sFileLine, in_msg);
+             //Program exit code
+ #ifndef  NO_ASSERT_EXCEPTIONS
+             if( exceptionsEnabled )
+
+--- 1998-11_picanew/Core/code/filwstrm.cpp	src/1998-11_picanew/Core/code/filwstrm.cpp
++++ darkstar/Core/code/filwstrm.cpp	src/darkstar/Core/code/filwstrm.cpp
+@@ -13,14 +13,16 @@
+ #include "resManager.h"
+ //----------------------------------------------------------------------------
+ // Class "FileWStream" constructors
+-FileWStream::FileWStream()
++FileWStream::FileWStream(bool assertIfInvalid)
+ {
+    hFile       = INVALID_HANDLE_VALUE;
+    strm_status = STRM_CLOSED;
+ 	isMine      = NO;
++   assertIsv = assertIfInvalid;
+ }
+-FileWStream::FileWStream(HANDLE in_hFile)
++FileWStream::FileWStream(HANDLE in_hFile, bool assertIfInvalid)
+ {
++   assertIsv = assertIfInvalid;
+    hFile = in_hFile;
+ 	isMine= NO;
+    if (in_hFile == INVALID_HANDLE_VALUE)
+@@ -37,8 +39,9 @@
+    else
+ 	   clrStatus();
+ }
+-FileWStream::FileWStream(const char* in_filename)
++FileWStream::FileWStream(const char* in_filename, bool assertIfInvalid)
+ {
++   assertIsv = assertIfInvalid;
+ 	hFile = INVALID_HANDLE_VALUE;
+ 	isMine = NO;
+ 	open(in_filename);
+@@ -107,6 +110,13 @@
+ //----------------------------------------------------------------------------
+ Bool FileWStream::open(const char* in_filename)
+ {
++   if(assertIsv)
++   {
++      AssertISV(ResourceManager::sm_pManager == NULL ||
++               ResourceManager::sm_pManager->isValidWriteFileName(in_filename) == true,
++               avar("Attempted write to file: %s.\n"
++                     "File is not in a writable directory.", in_filename));
++   }
+ 	close();
+ 	// Try to open the file for binary writing.
+ 	// if the file exists truncate it.
+
+--- 1998-11_picanew/Core/code/streamio.cpp	src/1998-11_picanew/Core/code/streamio.cpp
++++ darkstar/Core/code/streamio.cpp	src/darkstar/Core/code/streamio.cpp
+@@ -14,6 +14,7 @@
+ //---------------------------------------------------------------------------
+ #include "streamio.h"
+ #include "tString.h"
++#include "stringTable.h"
+ //---------------------------------------------------------------------------
+ StreamIO::StreamIO()
+ {
+@@ -137,3 +138,60 @@
+    }
+    return true;
+ }
++//---------------------------------------------------------------------------
++void StreamIO::writeString(const char *string, int maxLen)
++{
++   int len = string ? strlen(string) : 0;
++   AssertWarn(len < 256, "String too long in StreamIO::writeString");
++   if(len > maxLen)
++      len = maxLen;
++   write(BYTE(len));
++   if(len)
++      write(len, string);
++}
++void StreamIO::readString(char buf[256])
++{
++   BYTE len;
++   read(&len);
++   read(int(len), buf);
++   buf[len] = 0;
++}
++const char *StreamIO::readSTString(bool casesens)
++{
++   char buf[256];
++   readString(buf);
++   return stringTable.insert(buf, casesens);
++}
++//---------------------------------------------------------------------------
++Bool StreamIO::writeCharString(const char* str)
++{
++	AssertFatal(str ? strlen(str) < 256 : true,
++			"StreamIO::write(const char*): String longer than 255 char.");
++	UInt8 size = str ? strlen(str): 0;
++	if (write(size)) {
++		if (size)
++			return write(size,str);
++		return true;
++	}
++	return false;
++}
++Bool StreamIO::readCharString(char** str)
++{
++	UInt8 size;
++	if (read(&size)) {
++		if (size) {
++			*str = new char[size+1];
++			if (read(size,*str)) {
++				(*str)[size] = '\0';
++				return true;
++			}
++			delete *str;
++		}
++		else {
++			*str = 0;
++			return true;
++		}
++	}
++	*str = 0;
++	return false;
++}
+
+--- 1998-11_picanew/Core/inc/filstrm.h	src/1998-11_picanew/Core/inc/filstrm.h
++++ darkstar/Core/inc/filstrm.h	src/darkstar/Core/inc/filstrm.h
+@@ -145,10 +145,11 @@
+    char     strm_buf;
+ 	// Methods:
+    Bool setStatus();
++   bool assertIsv;
+ public:
+-   FileWStream();
+-   FileWStream(HANDLE in_hFile);
+-   FileWStream(const char* in_filename);
++   FileWStream(bool assertIfInvalid = true);
++   FileWStream(HANDLE in_hFile, bool assertIfInvalid = true);
++   FileWStream(const char* in_filename, bool assertIfInvalid = true);
+ 	Bool 	open(const char* in_filename);
+ 	void 	close();
+ 	void 	setHandle(HANDLE in_hFile);
+
+--- 1998-11_picanew/Core/inc/streamio.h	src/1998-11_picanew/Core/inc/streamio.h
++++ darkstar/Core/inc/streamio.h	src/darkstar/Core/inc/streamio.h
+@@ -145,6 +145,12 @@
+ 	Bool 	read(RealF*  d);		     
+ 	Bool 	read(RealD*  d);
+    Bool  read(String* out_rStr);
++   virtual void readString(char stringBuf[256]);
++   virtual void writeString(const char *stringBuf, int maxLen=255);
++   const char *readSTString(bool casesens = false);
++   //
++   Bool   writeCharString(const char* str);
++   Bool   readCharString(char** str);
+ 	//
+ 	Bool 	write(int d);
+ 	Bool 	write(unsigned int d);
+
+--- 1998-11_picanew/Dgfx/code/g_bitmap.cpp	src/1998-11_picanew/Dgfx/code/g_bitmap.cpp
++++ darkstar/Dgfx/code/g_bitmap.cpp	src/darkstar/Dgfx/code/g_bitmap.cpp
+@@ -34,6 +34,7 @@
+ //increment high byte if bitmap format becomes incompatible with
+ //the old reader.
+ #define BITMAP_VERSION 0x00000000
++UInt32 GFXBitmap::sm_currSequenceNumber = 1;
+ //================================================================
+ // NAME
+ //   GFXBitmap::create
+@@ -56,7 +58,8 @@
+ //================================================================
+ GFXBitmap* GFXBitmap::create(Int32 in_width, Int32 in_height, Int32 in_bpp )
+ {
+-   AssertFatal( in_width > 0 && in_height > 0 && in_bpp > 0, "GFXBitmap::create: invalid parameters" );
++   AssertFatal( in_width > 0 && in_height > 0 && in_bpp > 0,
++      "GFXBitmap::create: invalid parameters" );
+    GFXBitmap *bm = new GFXBitmap;
+    if (bm == NULL)
+       return NULL;
+@@ -417,6 +420,8 @@
+    }
+    //AssertWarn(((bi.biClrUsed==256)||(bi.biClrUsed==0)),
+    //   "GFXBitmap::readMSBitmap:  Palette does not contain 256 colors.");
++   if ( (bitDepth != 8) && (bitDepth != 24) )
++      return false;
+    if ( (in_flags & BMF_INCLUDE_PALETTE) && (bitDepth != 24) )
+    {
+       pPalette = new GFXPalette;
+@@ -475,24 +481,13 @@
+ //================================================================
+ Bool GFXBitmap::write(const char* in_filename, DWORD in_flags)
+ {
+-   Bool     result;
+-   HANDLE   fileHandle;
+-   fileHandle = CreateFile(in_filename,
+-                           GENERIC_WRITE,
+-                           0,
+-                           NULL,
+-                           CREATE_ALWAYS,
+-                           FILE_ATTRIBUTE_NORMAL,
+-                           NULL
+-                           );
+-   if (fileHandle == INVALID_HANDLE_VALUE)
+-   {
+-      AssertWarn(fileHandle != INVALID_HANDLE_VALUE, avar("GFXBitmap::write: failed to open file %s", in_filename));
+-      return FALSE;
++   FileWStream fws;
++   if (fws.open(in_filename) == false) {
++      AssertWarn(0, avar("GFXBitmap::write: failed to open file %s", in_filename));
++      return false;
+    }
+-   FileWStream fws(fileHandle);
+-   result = write(&fws, in_flags);
+-   CloseHandle(fileHandle);
++   Bool result = write(&fws, in_flags);
++   fws.close();
+    return (result);
+ }
+ //================================================================
+@@ -624,7 +619,8 @@
+    // We want to store off our palette index in the reserved fields, so...
+    bf.bfReserved1 = MS_BITMAP_PI_MAGIC;
+    if (paletteIndex == DWORD(-1)) {
+-      bf.bfReserved2 = WORD(0xffff);
++      bf.bfReserved1 = WORD(0);
++      bf.bfReserved2 = WORD(0);
+    } else {
+       AssertWarn(paletteIndex < 65534, "Unrepresentable palette index in MS Bitmap");
+       bf.bfReserved2 = WORD(paletteIndex);
+
+--- 1998-11_picanew/Dgfx/code/g_pal.cpp	src/1998-11_picanew/Dgfx/code/g_pal.cpp
++++ darkstar/Dgfx/code/g_pal.cpp	src/darkstar/Dgfx/code/g_pal.cpp
+@@ -692,25 +693,14 @@
+ //================================================================
+ Bool GFXPalette::write(const char *in_filename, DWORD in_flags)
+ {
+-   Bool   result;
+-   HANDLE fileHandle;
+-   fileHandle = CreateFile(in_filename,
+-                           GENERIC_WRITE,
+-                           0,
+-                           NULL,
+-                           CREATE_ALWAYS,
+-                           FILE_ATTRIBUTE_NORMAL,
+-                           NULL
+-                           );
+-   if (fileHandle == INVALID_HANDLE_VALUE)
+-   {
+-      AssertWarn(0, avar("GFXPalette::write: failed to open file %s", in_filename));
+-      return (FALSE);
++   FileWStream fws;
++   if (fws.open(in_filename) == false) {
++      AssertWarn(0, avar("GFXFont::write: Unable to write font %s, CreateFile for writing failed.", in_filename));
++      return false;
+    }
+-   FileWStream fws(fileHandle);
+-   result = write(&fws, in_flags);
++   Bool result = write(&fws, in_flags);
++   fws.close();
+    AssertWarn(result, avar("GFXPalette::write: error writing palette %s", in_filename));
+-   CloseHandle(fileHandle);
+    return(result);
+ }
+ //================================================================
+
+--- 1998-11_picanew/Dgfx/inc/g_bitmap.h	src/1998-11_picanew/Dgfx/inc/g_bitmap.h
++++ darkstar/Dgfx/inc/g_bitmap.h	src/darkstar/Dgfx/inc/g_bitmap.h
+@@ -64,10 +64,31 @@
+       UInt8 largeLod;
+       UInt32 driverSeqCount;
+    };
++   struct CacheInfo {
++      UInt32 bitmapSequenceNum;
++      UInt32 cacheDefined0;
++      UInt32 cacheDefined1;
++      UInt32 cacheDefined2;
++      CacheInfo(const UInt32 in_seq) : bitmapSequenceNum(in_seq),
++                                       cacheDefined0(0xffffffff),
++                                       cacheDefined1(0xffffffff),
++                                       cacheDefined2(0xffffffff) { }
++      CacheInfo() : bitmapSequenceNum(0xffffffff),
++                    cacheDefined0(0xffffffff),
++                    cacheDefined1(0xffffffff),
++                    cacheDefined2(0xffffffff) { }
++      void clear() {
++         cacheDefined0 = 0xffffffff;
++         cacheDefined1 = 0xffffffff;
++         cacheDefined2 = 0xffffffff;
++      }
++   };
+ protected:
+    Bool   readMSBitmap(StreamIO *io_stream, DWORD in_flags=0);
+    Bool   writeMSBitmap(StreamIO *io_stream, DWORD in_flags=0);
+    void free();            //depending on type free/delete the bitmap
++   static UInt32 sm_currSequenceNumber;
++   mutable CacheInfo m_cacheInfo;
+ public:
+    Int32       width;      // actual width in pixels
+    Int32       height;     // height in pixels
+@@ -119,6 +143,10 @@
+    BYTE*  getAddress(const Point2I *in_pt) const;
+    BYTE*  getAddress(Int32 in_x, Int32 in_y) const;
+    inline void resolvePaletteIndex(GFXPalette *pal);
++   UInt32 getSequenceNumber() const { return m_cacheInfo.bitmapSequenceNum; }
++   void clearSequenceNumber() { m_cacheInfo.bitmapSequenceNum = 0; }
++   CacheInfo& getCacheInfo() const { return m_cacheInfo; }
++   GlideCacheInfo &getGlideCacheInfo() { return * ((GlideCacheInfo *) &m_cacheInfo); }
+ };
+ //================================================================
+ //                    Bitmap Class Inline Functions
+@@ -172,6 +200,7 @@
+    return (pBits + (in_y * stride) + in_x * (bitDepth >> 3));
+ }
+ inline GFXBitmap::GFXBitmap()
++ : m_cacheInfo(sm_currSequenceNumber++)
+ {
+    pBits   = NULL;
+    pBitsBase = NULL;

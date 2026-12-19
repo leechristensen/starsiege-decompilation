@@ -1,0 +1,16 @@
+{
+ "functions": {
+  "MATCH": 4878
+ },
+ "open": 0,
+ "text_bytes_matched": 993187,
+ "text_bytes": 1520768,
+ "pct": 65.308,
+ "claimed": {
+  "functions": 769051,
+  "thunks": 4764,
+  "padding": 219372
+ },
+ "image": null,
+ "image_note": "image: not measured (the last link wrote no PE): `ssm link` and `ssm image` measure it"
+}

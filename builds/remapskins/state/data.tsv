@@ -1,0 +1,5 @@
+0x00410148	344	tools/RemapSkins/code/remapskins	_DATA	62	62
+0x004102a0	168	Core/code/base	_DATA	6	6
+0x004103e4	52	Dgfx/code/g_pal	_DATA	5	5
+0x00412bb8	60	tools/RemapSkins/code/remapskins	_BSS	65	65
+0x00412bf4	544	Core/code/base	_BSS	4	4

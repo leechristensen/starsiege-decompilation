@@ -1,0 +1,161 @@
+1999-02_remapart -> 1999-02_1.000 (blank lines, address-marker lines left out; --all shows them)
+  M  engine/Core/code/stringTable.cpp  +4 -4
+  M  engine/Core/code/volstrm.cpp      +52 -15
+2 files differ: 2 changed, 0 added, 0 removed; lines +56 -19
+
+--- 1999-02_remapart/engine/Core/code/stringTable.cpp	src/1999-02_remapart/engine/Core/code/stringTable.cpp
++++ 1999-02_1.000/engine/Core/code/stringTable.cpp	src/1999-08_1.004/engine/Core/code/stringTable.cpp
+@@ -28,9 +28,9 @@
+ }
+ DataChunker::~DataChunker()
+ {
+-   int hc = heapcheck();
+-   AssertFatal(hc != _HEAPCORRUPT, "Heap error.");
++   AssertFatal(heapcheck() != _HEAPCORRUPT, "Heap error.");
+    freeBlocks();
++   AssertFatal(heapcheck() != _HEAPCORRUPT, "Heap corrupt");
+ }
+ void *DataChunker::alloc(int size)
+ {
+@@ -100,9 +111,9 @@
+ }
+ StringTable::~StringTable()
+ {
+-   int hc = heapcheck();
+-   AssertFatal(hc != _HEAPCORRUPT, "Heap error.");
++   AssertFatal(heapcheck() != _HEAPCORRUPT, "Heap error.");
+    free(buckets);
++   AssertFatal(heapcheck() != _HEAPCORRUPT, "Heap corrupt");
+ }
+ StringTableEntry StringTable::insert(const char * val, bool caseSens)
+ {
+
+--- 1999-02_remapart/engine/Core/code/volstrm.cpp	src/1999-02_remapart/engine/Core/code/volstrm.cpp
++++ 1999-02_1.000/engine/Core/code/volstrm.cpp	src/1999-08_1.004/engine/Core/code/volstrm.cpp
+@@ -12,7 +12,8 @@
+ #include "streams.h"
+ #include <stdlib.h>
+ #include "m_qsort.h"
+-#define VOL_FILE_ID     FOURCC('P','V','O','L')
++#define VOL_FILE_ID     FOURCC(' ','V','O','L')    // written by createVolume
++#define VOL_FILE_PVOLID FOURCC('P','V','O','L')    // also accepted by both openVolume bodies
+ #define VOL_FILE_OLDID  FOURCC('V','O','L',' ')
+ #define VOLUME_IDS      FOURCC('v','o','l','i')    //  Volume id dictionary
+ #define VOLUME_STRING   FOURCC('v','o','l','s')    //  Volume string table
+@@ -109,9 +110,6 @@
+ // RETURNS 
+ //   true  - if open was successful
+ //   false - otherwise
+-//   
+-// NOTES 
+-//   
+ //--------------------------------------------------------------------------------
+ Bool VolumeStream::openFile(const char *pVolumeFileName)
+ {
+@@ -595,11 +598,16 @@
+       // zap anything that may have been in this file
+       rwFil.setPosition(0);
+       SetEndOfFile(rwFil.getHandle());
+-      // write the volume file identifier, "PVOL" in the first four bytes
++      // write the volume file identifier, " VOL" in the first four bytes
+       rwFil.write((UInt32)VOL_FILE_ID);
+       // write the offset of the string block, this is initially eight since
+       // the string block will occur next (after this DWORD)
+       rwFil.write((UInt32)8);
++      // the empty block pair a " VOL" volume carries ahead of its directory
++      rwSub.open(rwFil, VOLUME_STRING, 0, false);
++      rwSub.close();
++      rwSub.open(rwFil, VOLUME_IDS, 0, false);
++      rwSub.close();
+       // create a string block, initially with size of zero
+       rwSub.open(rwFil, VOLUME_STRING, 0, false);
+       rwSub.close();
+@@ -670,14 +686,8 @@
+          // Assert if this is an old volume
+    		AssertWarn(identifier != VOL_FILE_OLDID,
+    		           "VolumeRWStream::openVolume: Attempt to open volume of obsolete format.");
+-         // make sure this is a volume file
+-         if (identifier != VOL_FILE_ID)
+-         {
+-            closeFile();
+-            return(false);
+-         }
+-         // make sure this is a volume file
+-         if (identifier != VOL_FILE_ID)
++         // make sure this is a volume file: both ids are accepted
++         if (identifier != VOL_FILE_ID && identifier != VOL_FILE_PVOLID)
+          {
+             closeFile();
+             return(false);
+@@ -692,6 +717,23 @@
+          // fast forward to the strings block, this comes after the
+          // data size item and the volume data
+          memRWStream.setPosition(stringBlockOffset);
++         // a " VOL" volume carries an empty strings/ids pair ahead of its directory
++         // (createVolume and closeVolume write it): step over it, failing as in the original
++         if (identifier == VOL_FILE_ID)
++         {
++            if (!rSub.open(memRWStream, VOLUME_STRING))
++            {
++               closeVolume();
++               return(false);
++            }
++            rSub.close();
++            if (!rSub.open(memRWStream, VOLUME_IDS))
++            {
++               closeVolume();
++               return(false);
++            }
++            rSub.close();
++         }
+          //
+          // Read the strings into the raw string area
+          //
+@@ -782,6 +827,12 @@
+    fileRWStream.write(stringBlockOffset);
+    // jump just past the volume data
+    fileRWStream.setPosition(stringBlockOffset);
++   // the empty strings/ids pair a " VOL" volume carries ahead of its directory (openVolume steps over it)
++   BlockRWStream emptyBlock;
++   emptyBlock.open(fileRWStream, VOLUME_STRING, 0, false);
++   emptyBlock.close();
++   emptyBlock.open(fileRWStream, VOLUME_IDS, 0, false);
++   emptyBlock.close();
+    //
+    // write the strings block
+    //
+@@ -1345,8 +1404,8 @@
+          // Assert if this is an old volume
+    		AssertWarn(identifier != VOL_FILE_OLDID, 
+    		           "VolumeRStream::openVolume: Attempt to open volume of obsolete format.");
+-          // make sure this is a volume file
+-         if (identifier != VOL_FILE_ID)
++          // make sure this is a volume file: " VOL" or "PVOL"
++         if (identifier != VOL_FILE_ID && identifier != VOL_FILE_PVOLID)
+          {
+             closeFile();
+             return(false);
+@@ -1357,6 +1421,23 @@
+          stringBlockOffset = 8;
+          memRWStream.read(&stringBlockOffset);
+          memRWStream.setPosition(stringBlockOffset);
++         // a " VOL" volume carries an empty strings/ids pair ahead of its directory:
++         // step over it, closing the volume if either block is missing
++         if (identifier == VOL_FILE_ID)
++         {
++            if (!rSub.open(memRWStream, VOLUME_STRING))
++            {
++               closeVolume();
++               return(false);
++            }
++            rSub.close();
++            if (!rSub.open(memRWStream, VOLUME_IDS))
++            {
++               closeVolume();
++               return(false);
++            }
++            rSub.close();
++         }
+          //                      
+          // Read the strings into the raw string area
+          //

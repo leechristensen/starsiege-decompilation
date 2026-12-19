@@ -1,0 +1,14 @@
+1999-02_matilda2 -> darkstar (blank lines, address-marker lines left out; --all shows them)
+  M  Dgfx/inc/g_bitmap.h   -1
+1 files differ: 1 changed, 0 added, 0 removed; lines +0 -1
+
+--- 1999-02_matilda2/Dgfx/inc/g_bitmap.h	src/1999-02_matilda2/Dgfx/inc/g_bitmap.h
++++ darkstar/Dgfx/inc/g_bitmap.h	src/darkstar/Dgfx/inc/g_bitmap.h
+@@ -91,7 +91,6 @@
+    Bool   readMSBitmap(StreamIO *io_stream, DWORD in_flags=0);
+    Bool   writeMSBitmap(StreamIO *io_stream, DWORD in_flags=0);
+    void free();            //depending on type free/delete the bitmap
+-   static UInt32 sm_driverSequenceNumber;
+    static UInt32 sm_currSequenceNumber;
+    mutable CacheInfo m_cacheInfo;
+ public:

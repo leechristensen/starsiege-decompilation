@@ -1,0 +1,136 @@
+address	module	function	kind	same	original	ours	numbers
+0x00401138	engine/SimGui/code/ssHudMtrWeapDisplay	ssEcmEnabledAndPositive	code	15	80	15	
+0x004019cc	game/code/main	ESMain::<ctor>	code	10	11	12	
+0x00410ba0	game/code/ssDatPlugin	DatPlugin::consoleCallback	code	8645	9070	9006	
+0x0041e280	game/code/PlayerManager	PlayerManager::processEvent	code	1639	1737	1785	
+0x0041fe4c	game/code/PlayerManager	PlayerManager::handleTargetedVehicleEvent	code	415	421	425	
+0x0044aa58	game/code/projectile	Projectile::updateProjectileMotion	code	618	627	620	
+0x00451794	game/code/ssShapeObject	StaticShape::handleDamageEvent	code	55	74	116	
+0x0045e69c	game/code/ESCSDelegate	ESCSDelegate::onGhostAlwaysDone	code	55	55	96	
+0x00460798	game/code/ESCSDelegate	ESCSDelegate::serverPingTimeout	code	92	96	103	
+0x00471b20	game/code/ssVehicleModule	Vehicle::applyAreaDamageAndImpulse	code	334	441	461	
+0x0049545c	game/code/ssWeaponArray	setMountedItem	code	65	77	120	
+0x00495a7c	game/code/ssWeaponArray	WeaponArray::applyWeaponLoadout	code	266	267	277	
+0x004962e8	game/code/ssWeaponArray	WeaponArray::putMountedItem	code	105	105	118	
+0x004af2e8	game/code/esBasePlugin	ESBasePlugin::init	code	925	1019	1049	
+0x004b0250	game/code/esBasePlugin	ESBasePlugin::consoleCallback	code	12287	12536	12767	
+0x004cae30	engine/SimGui/code/simGuiPersTags	@$xt$24SimGui@HudMtrWeapDisplay	code	33	38	40	
+0x004cf478	engine/SimGui/code/simGuiPersTags	Persistent::%TaggedClass$t24SimGui::HudMtrWeapDisplay%::create	code	11	13	13	
+0x004dca84	engine/SimGui/code/ssGuiComboBox	SimGui::GuiComboPopUp::sizeToWholeRows	code	90	100	99	
+0x004f02e0	game/code/ssVehCustController	SimGui::GuiVehCustController::refreshVehicleConfigDisplay	code	559	571	576	
+0x004fa990	engine/SimGui/code/simGuiFancyList	SimGui::GuiFancyScrollList::layoutChildren	code	124	134	129	
+0x0050c49c	engine/SimGui/code/ssHudMeterCheckBox	SimGui::HudMeterCheckBox::<ctor>	code	16	18	26	
+0x00520680	engine/SimGui/code/ssHudMtrWeapDisplay	SimGui::HudMtrWeapDisplay::onAdd	code	107	1176	111	
+0x005207c0	engine/SimGui/code/ssHudMtrWeapDisplay	SimGui::HudMtrWeapDisplay::setHudDisplayMode	code	11	1062	11	
+0x00525dc8	engine/SimGui/code/ssHudMtrSelectPopUp	SimGui::HudMtrSelectPopUp::<ctor>	code	34	50	57	
+0x00527874	game/code/ssHudMtrCommand	SimGui::HudMtrCommand::<ctor>	code	83	86	86	
+0x0052bc74	game/code/ssIRCDelegate	SimGui::IRCDelegate::preRender	code	413	428	423	
+0x0053a668	game/code/dlgOptions	SimGui::OptionsDelegate::populateDisplayModeLists	code	229	247	229	
+0x0053b43c	game/code/dlgOptions	splashSelect3DHardware	code	78	78	84	
+0x0053b910	game/code/dlgMainMenu	SimGui::MainMenuDelegate::preRender	code	135	139	140	
+0x0053bad0	game/code/dlgMainMenu	SimGui::MainMenuDelegate::onNewContentControl	code	151	155	193	
+0x0053fb04	game/code/ssRecPlayerDelegate	SimGui::RecPlayerDelegate::onMessage	code	82	86	90	
+0x0058793c	engine/Sim/code/simTerrain	SimTerrain::save	code	295	304	306	
+0x0058d844	engine/SimObjects/Code/simSky	SimSky::processArguments	code	82	108	164	
+0x00592e04	engine/Sim/code/simGuiConsolePlugin	SimGuiConsolePlugin::handleInput	code	1633	1663	1664	
+0x0059b078	engine/SimObjects/Code/simInputPlugin	SimInputPlugin::init	code	117	117	123	
+0x0059b2cc	engine/SimObjects/Code/simInputPlugin	SimInputPlugin::consoleCallback	code	1981	2040	2103	
+0x0059cdb8	engine/SimObjects/Code/simInputPlugin	getPairType	code	16	25	19	
+0x0059cf68	engine/SimObjects/Code/simInputPlugin	SimInputPlugin::parseSimInputEvent	code	170	179	185	
+0x005ac04c	engine/SimObjects/Code/terrainPlugin	TerrainPlugin::init	code	57	57	63	
+0x005ac108	engine/SimObjects/Code/terrainPlugin	TerrainPlugin::consoleCallback	code	309	333	375	
+0x005c02c0	engine/SimGui/code/simGuiTextEdit	SimGui::TextEdit::onKeyDown	code	875	885	887	
+0x005cc298	engine/SimGui/code/simGuiScrollCtrl	SimGui::ScrollCtrl::read	code	63	68	67	
+0x005e27a8	engine/Terrain/Code/grdFile	GridFile::save	code	82	82	86	
+0x005f026c	engine/Landscape/code/LS_IO	LandScape::parseScript	code	239	239	243	
+0x005f0af0	engine/Landscape/code/LSMapper	LSMapper::<ctor>	code	26	28	51	
+0x005f0b48	engine/Landscape/code/LSMapper	LSMapper::<dtor>	code	38	56	47	
+0x005f0d20	engine/Landscape/code/LSMapper	LSMapper::setScript	code	44	44	45	
+0x005f4414	engine/Landscape/code/LSEditor	LSEditor::onCommand	code	328	336	337	
+0x005f58d8	engine/Landscape/code/LSPlugin	LSPlugin::consoleCallback	code	214	384	774	
+0x006510e8	engine/Ted/Code/simTed	stripPath	code	25	169	25	
+0x006513bc	engine/Ted/Code/simTed	SimTed::<dtor>	layout	54	54	54	0x2ec->0x2e8 x1
+0x00651574	engine/Ted/Code/simTed	SimTed::getActionIndex	layout	45	45	45	0x2f8->0x2f4 x1 0x2ec->0x2e8 x1
+0x00651b50	engine/Ted/Code/simTed	SimTed::getActionInfo	code	106	547	108	
+0x00651c3c	engine/Ted/Code/simTed	SimTed::setCornerHeightAction	code	23	436	26	
+0x00651d90	engine/Ted/Code/simTed	SimTed::setControlHeightAction	code	42	335	45	
+0x006520bc	engine/Ted/Code/simTed	SimTed::scaleAction	layout	60	60	60	0x2e8->0x2e4 x1
+0x00652158	engine/Ted/Code/simTed	SimTed::pinAction	layout	123	123	123	0x290->0x28c x1 0x294->0x290 x1
+0x006523f4	engine/Ted/Code/simTed	SimTed::clearPinAction	layout	123	123	123	0x290->0x28c x1 0x294->0x290 x1
+0x00652604	engine/Ted/Code/simTed	SimTed::setTerrainTypeAction	code	132	140	142	
+0x00652850	engine/Ted/Code/simTed	SimTed::pasteAction	code	97	253	102	
+0x00652998	engine/Ted/Code/simTed	SimTed::setMaterialAction	code	46	151	47	
+0x00652a10	engine/Ted/Code/simTed	SimTed::elevateAction	layout	103	103	103	0x28c->0x288 x1 0x2d4->0x2d0 x1
+0x00652b38	engine/Ted/Code/simTed	SimTed::depressAction	layout	105	105	105	0x28c->0x288 x1 0x2d4->0x2d0 x1
+0x00652d74	engine/Ted/Code/simTed	SimTed::flagAction	code	52	295	54	
+0x00652e00	engine/Ted/Code/simTed	SimTed::raiseHeightAction	code	78	239	81	
+0x00652edc	engine/Ted/Code/simTed	SimTed::lowerHeightAction	code	80	158	83	
+0x00652fc0	engine/Ted/Code/simTed	SimTed::setHeightAction	layout	73	73	73	0x2d0->0x2cc x2 0x26c->0x268 x1
+0x00653084	engine/Ted/Code/simTed	SimTed::setSmoothVal	code	20	1636	22	
+0x006530c8	engine/Ted/Code/simTed	SimTed::smoothAction	code	242	1616	244	
+0x006533d4	engine/Ted/Code/simTed	SimTed::featherAction	code	291	1367	302	
+0x00653784	engine/Ted/Code/simTed	SimTed::raiseEdgeHeight	code	145	1064	146	
+0x00653904	engine/Ted/Code/simTed	SimTed::setBrushCornerHeight	code	63	916	64	
+0x006539ac	engine/Ted/Code/simTed	SimTed::adjustControlPoint	code	284	850	288	
+0x00653cd0	engine/Ted/Code/simTed	SimTed::selectAction	code	185	566	194	
+0x00653f48	engine/Ted/Code/simTed	SimTed::getAvgHeightAction	code	38	369	39	
+0x00654218	engine/Ted/Code/simTed	SimTed::addAction	layout	132	132	132	0x2ec->0x2e8 x1
+0x00654338	engine/Ted/Code/simTed	SimTed::processAction	layout	122	122	122	0x2f8->0x2f4 x2 0x28c->0x288 x1 0x2e4->0x2e0 x1
+0x00654490	engine/Ted/Code/simTed	SimTed::floatCurrent	code	15	81	17	
+0x006544c4	engine/Ted/Code/simTed	SimTed::floatSelection	layout	62	62	62	0x2e6->0x2e2 x2
+0x00654588	engine/Ted/Code/simTed	SimTed::setBrushPos	code	7	312	16	
+0x006545d4	engine/Ted/Code/simTed	SimTed::mouseAction	code	173	296	268	
+0x00654944	engine/Ted/Code/simTed	SimTed::fillSelection	layout	42	42	42	0x28c->0x288 x1 0x284->0x280 x1 0x288->0x284 x1
+0x006549ec	engine/Ted/Code/simTed	SimTed::onSim3DMouseEvent	layout	93	93	93	0x2e7->0x2e3 x1
+0x00654b38	engine/Ted/Code/simTed	SimTed::setBrushDetail	layout	21	21	21	0x28c->0x288 x1
+0x00654e3c	engine/Ted/Code/simTed	SimTed::render	layout	280	280	280	0x2cb->0x2c7 x5 0x2bc->0x2b8 x3 0x2b4->0x2b0 x3 0x2b9->0x2b5 x2 0x2b8->0x2b4 x2 0x2b1->0x2ad x2
+0x0065547c	engine/Ted/Code/simTed	SimTed::drawMouseShadow	code	267	314	317	
+0x006558e8	engine/Ted/Code/simTed	SimTed::getBrushCenter	layout	21	21	21	0x28c->0x288 x1
+0x006559f4	engine/Ted/Code/simTed	SimTed::addBrushEdgePoints	layout	49	49	49	0x28c->0x288 x1
+0x00656494	engine/Ted/Code/simTed	SimTed::drawSquare	layout	203	203	203	0x2e5->0x2e1 x1
+0x00656c78	engine/Ted/Code/simTed	SimTed::open	code	144	204	145	
+0x00656e40	engine/Ted/Code/simTed	SimTed::newFile	layout	57	57	57	0x2e4->0x2e0 x1
+0x00656ee8	engine/Ted/Code/simTed	SimTed::checkSaveChanges	layout	24	24	24	0x2e4->0x2e0 x2
+0x00656f38	engine/Ted/Code/simTed	SimTed::save	layout	67	67	67	0x2e4->0x2e0 x1
+0x00657008	engine/Ted/Code/simTed	SimTed::attachToTerrain	code	262	263	264	
+0x0065738c	engine/Ted/Code/simTed	SimTed::newLandscaper	code	32	43	76	
+0x00657414	engine/Ted/Code/simTed	SimTed::loadMatList	code	89	94	99	
+0x00657ed0	engine/Ted/Code/simTed	SimTed::loadSel	layout	34	34	34	0x2dd->0x2d9 x1 0x2de->0x2da x1
+0x0065a3a0	engine/Ted/Code/tedPlugin	TedPlugin::FinitTed	code	85	99	88	
+0x0065a4ac	engine/Ted/Code/tedPlugin	TedPlugin::FsetFeather	layout	10	10	10	0x26c->0x268 x1
+0x0065a52c	engine/Ted/Code/tedPlugin	TedPlugin::FsetSelectFrameColor	code	19	236	20	
+0x0065a64c	engine/Ted/Code/tedPlugin	TedPlugin::FsetSelectShow	code	50	104	51	
+0x0065a75c	engine/Ted/Code/tedPlugin	TedPlugin::FsetShadowShow	layout	51	51	51	0x2c4->0x2c0 x1
+0x0065aa54	engine/Ted/Code/tedPlugin	TedPlugin::FsetMatIndexVal	code	28	257	29	
+0x0065aaa4	engine/Ted/Code/tedPlugin	TedPlugin::FsetPinDetailVal	code	93	228	93	
+0x0065abcc	engine/Ted/Code/tedPlugin	TedPlugin::FsetPinDetailMax	code	95	132	97	
+0x0065adb4	engine/Ted/Code/tedPlugin	TedPlugin::FsetScaleVal	layout	33	33	33	0x2e8->0x2e4 x1
+0x0065ae14	engine/Ted/Code/tedPlugin	TedPlugin::FsetAdjustVal	layout	33	33	33	0x2d4->0x2d0 x1
+0x0065af5c	engine/Ted/Code/tedPlugin	TedPlugin::FsetPasteVal	layout	111	111	111	0x2dd->0x2d9 x1
+0x0065b0e8	engine/Ted/Code/tedPlugin	TedPlugin::FsetFlagVal	layout	134	134	134	0x2dc->0x2d8 x1
+0x0065b65c	engine/Ted/Code/tedPlugin	TedPlugin::FselectMaterial	code	203	216	204	
+0x0065b90c	engine/Ted/Code/tedPlugin	TedPlugin::Fpaste	layout	40	40	40	0x2dd->0x2d9 x1
+0x0065c140	engine/Ted/Code/tedPlugin	TedPlugin::FforceTerrainType	code	65	150	66	
+0x0065c224	engine/Ted/Code/tedPlugin	TedPlugin::FsetTerrainType	code	74	83	76	
+0x0065c4ec	engine/Ted/Code/tedPlugin	TedPlugin::FsetBlockOutline	code	9	385	10	
+0x0065c544	engine/Ted/Code/tedPlugin	TedPlugin::FGetConsoleOptions	code	326	346	339	
+0x0065cb18	engine/Ted/Code/tedPlugin	TedPlugin::FfloatPaste	code	11	22	14	
+0x0065d0a8	engine/Ted/Code/tedwindow	TedWindow::onCommand	layout	960	960	960	0x26d->0x269 x2 0x26c->0x268 x2 0x2de->0x2da x1 0x2e6->0x2e2 x1
+0x0065dcd0	engine/Ted/Code/tedwindow	TedWindow::onInitMenuPopup	layout	272	272	272	0x26d->0x269 x1 0x26c->0x268 x1 0x28c->0x288 x1
+0x0065e09c	engine/Ted/Code/tedwindow	TedWindow::updateToolBar	layout	639	639	639	0x28c->0x288 x1
+0x0065e770	engine/Ted/Code/tedwindow	TedWindow::setupMenu	layout	144	144	144	0x2ec->0x2e8 x1
+0x0065eab4	engine/Ted/Code/tedwindow	DisplayOptionsDlg::windowProc	layout	72	72	72	0x2c4->0x2c0 x1 0x2c1->0x2bd x1 0x2c0->0x2bc x1 0x2bc->0x2b8 x1 0x2b9->0x2b5 x1 0x2b8->0x2b4 x1
+0x0065ed98	engine/Ted/Code/tedwindow	DisplayOptionsDlg::setInfo	code	207	216	211	
+0x00666584	engine/common/Sim/Code/simVolumetric	SimVolumetric::BoxRenderDmlImage::drawCube	code	695	695	696	
+0x00667bc8	engine/common/Sim/Code/simVolumetric	SimVolumetric::inspectWrite	layout	263	263	263	
+0x00667f54	engine/common/Sim/Code/simVolumetric	SimVolumetric::inspectRead	layout	210	210	210	
+0x0066884c	engine/common/Sim/Code/simVolumetric	SimVolumetric::packUpdate	layout	123	123	123	
+0x00668b54	engine/common/Sim/Code/simVolumetric	SimVolumetric::write	layout	118	118	118	
+0x006695cc	engine/common/Sim/Code/baseShadowRenderImage	BaseShadowRenderImage::preRenderShadow	code	423	466	498	
+0x00671574	engine/Sim/code/netCSDelegate	Net::CSDelegate::sendHeartbeat	code	90	116	99	
+0x006995a4	engine/SimObjects/Code/skyPlugin	SkyPlugin::init	code	33	33	39	
+0x00699614	engine/SimObjects/Code/skyPlugin	SkyPlugin::consoleCallback	code	256	263	315	
+0x0069a670	engine/SimObjects/Code/MissionPlugin	MissionPlugin::init	code	123	129	123	
+0x0069a91c	engine/SimObjects/Code/MissionPlugin	MissionPlugin::consoleCallback	code	1013	1175	1183	
+0x0069c2b4	engine/SimObjects/Code/MissionEditor	MissionEditor::registerObject	code	200	202	202	
+0x0069c4c0	engine/SimObjects/Code/MissionEditor	MissionEditor::registerTerrain	code	200	202	202	

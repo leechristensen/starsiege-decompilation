@@ -1,0 +1,1255 @@
+0x00401000	MATCH	86	C0X32.OBJ	__acrtused
+0x00401056	MATCH	5	C0X32.OBJ	__GetExceptDLLinfo
+0x0040105b	MATCH	8	C0X32.OBJ	__isDLL
+0x00401063	MATCH	169	C0X32.OBJ	__getHInstance
+0x0040110c	MATCH	15	C0X32.OBJ	@Sysinit@@GetTls$qqrv
+0x0040111c	MATCH	79	tools/mpMerger/code/main	@__UNNS__main@usage$qv
+0x0040116c	MATCH	260	tools/mpMerger/code/main	@__UNNS__main@processCommandLine$qxippxc
+0x00401270	MATCH	2848	tools/mpMerger/code/main	_main
+0x00401d90	MATCH	14	tools/mpMerger/code/main	@MPMFileList@getNumFiles$xqv
+0x00401da0	MATCH	104	tools/mpMerger/code/main	@MPMFileList@getFile$qxi
+0x00401e08	MATCH	19	tools/mpMerger/code/main	@MPMOptions@hasBasePalette$xqv
+0x00401e1c	MATCH	11	tools/mpMerger/code/main	@MPMOptions@getBasePalName$xqv
+0x00401e28	MATCH	53	tools/mpMerger/code/main	@MPMOptions@getHazeColor$xqv
+0x00401e60	MATCH	27	tools/mpMerger/code/main	@MPMOptions@getMasterRenderRange$xqrult1
+0x00401e7c	MATCH	38	tools/mpMerger/code/main	@BitVector@zero$qv
+0x00401ea4	MATCH	38	tools/mpMerger/code/main	@BitVector@set$qi
+0x00401ecc	MATCH	11	tools/mpMerger/code/main	@MPMOptions@getOutputPalName$xqv
+0x00401ed8	MATCH	136	tools/mpMerger/code/main	@GFXPalette@$bdtr$qv
+0x00402064	MATCH	10	-	@%Vector$t12MPMFileEntry%@size$xqv
+0x00402070	MATCH	88	-	@%Vector$t12MPMFileEntry%@$bsubs$qi
+0x004020c8	MATCH	14	tools/mpMerger/code/main	@BitVector@begin$qv
+0x004020d8	MATCH	14	tools/mpMerger/code/main	@BitVector@size$qv
+0x004020e8	MATCH	80	-	@%Vector$tui%@begin$qv
+0x00402138	MATCH	10	-	@%Vector$tui%@size$xqv
+0x00402144	MATCH	58	-	@%Vector$tui%@$bdtr$qv
+0x00402278	MATCH	68	tools/mpMerger/code/main	@BitVector@$bdtr$qv
+0x00402310	MATCH	56	tools/mpMerger/code/mpmState	@MPMGlobalState@$bctr$qv
+0x00402368	MATCH	47	tools/mpMerger/code/mpmState	@MPMGlobalState@$bdtr$qv
+0x00402398	MATCH	146	tools/mpMerger/code/mpmState	@MPMGlobalState@initGlobalState$qv
+0x0040242c	MATCH	120	tools/mpMerger/code/mpmState	@MPMGlobalState@shutdownGlobalState$qv
+0x004024a4	MATCH	76	tools/mpMerger/code/mpmState	@MPMGlobalState@getGlobalState$qv
+0x004024f0	MATCH	13	tools/mpMerger/code/mpmState	@MPMGlobalState@setVerbosityLevel$qxi
+0x00402500	MATCH	10	tools/mpMerger/code/mpmState	@MPMGlobalState@getVerbosityLevel$xqv
+0x0040250c	MATCH	191	tools/mpMerger/code/mpmState	@MPMGlobalState@setResponseFileName$qpxc
+0x004025cc	MATCH	78	tools/mpMerger/code/mpmState	@MPMGlobalState@getResponseFileName$xqv
+0x00402668	MATCH	51	tools/mpMerger/code/mpmPseudoTrace	_STCON0_
+0x0040269b	MATCH	49	tools/mpMerger/code/mpmPseudoTrace	_STDES0_
+0x004026cc	MATCH	62	tools/mpMerger/code/mpmPseudoTrace	@PseudoTrace@$bctr$qv
+0x0040270c	MATCH	81	tools/mpMerger/code/mpmPseudoTrace	@PseudoTrace@$bdtr$qv
+0x00402760	MATCH	10	tools/mpMerger/code/mpmPseudoTrace	@PseudoTrace@getTracerObject$qv
+0x0040276c	MATCH	20	tools/mpMerger/code/mpmPseudoTrace	@PseudoTrace@pushVerbosityLevel$qxi
+0x00402780	MATCH	103	-	@%Vector$ti%@push_back$qrxi
+0x004027e8	MATCH	85	tools/mpMerger/code/mpmPseudoTrace	@PseudoTrace@popVerbosityLevel$qv
+0x00402840	MATCH	10	-	@%Vector$ti%@size$xqv
+0x0040284c	MATCH	83	-	@%Vector$ti%@pop_back$qv
+0x004028a0	MATCH	12	tools/mpMerger/code/mpmPseudoTrace	@PseudoTrace@setErrorState$qv
+0x004028c8	MATCH	107	-	@%Vector$ti%@increment$qv
+0x00402934	MATCH	88	-	@%Vector$ti%@decrement$qv
+0x004029dc	MATCH	58	-	@%Vector$ti%@$bdtr$qv
+0x00402a18	MATCH	82	-	@%Vector$ti%@$bctr$qs
+0x00402a88	MATCH	392	-	@%Vector$ti%@resize$qi
+0x00402c58	MATCH	55	tools/mpMerger/code/mpmFileList	@MPMFileList@$bctr$qv
+0x00402cac	MATCH	246	tools/mpMerger/code/mpmFileList	@MPMFileList@$bdtr$qv
+0x00402da4	MATCH	81	-	@%Vector$t12MPMFileEntry%@clear$qv
+0x00402df8	MATCH	1231	tools/mpMerger/code/mpmFileList	@MPMFileList@processFileString$qpxc
+0x004032c8	MATCH	14	tools/mpMerger/code/mpmFileList	@std@atoi$qpxc
+0x004032d8	MATCH	107	-	@%Vector$t12MPMFileEntry%@increment$qv
+0x00403344	MATCH	93	-	@%Vector$t12MPMFileEntry%@last$qv
+0x004033a4	MATCH	58	-	@%Vector$t12MPMFileEntry%@$bdtr$qv
+0x004033e0	MATCH	82	-	@%Vector$t12MPMFileEntry%@$bctr$qs
+0x00403458	MATCH	392	-	@%Vector$t12MPMFileEntry%@resize$qi
+0x004035e0	MATCH	161	tools/mpMerger/code/mpmFileList	@$blsh$qr11PseudoTracepc
+0x00403684	MATCH	93	-	@%Vector$ti%@last$qv
+0x004036e4	MATCH	161	tools/mpMerger/code/mpmFileList	@$blsh$qr11PseudoTracepxc
+0x00403788	MATCH	161	tools/mpMerger/code/mpmFileList	@$blsh$qr11PseudoTraceul
+0x0040382c	MATCH	268	tools/mpMerger/code/mpmOptions	@MPMOptions@$bctr$qv
+0x00403938	MATCH	33	tools/mpMerger/code/mpmOptions	@ColorF@$bctr$qv
+0x0040395c	MATCH	31	tools/mpMerger/code/mpmOptions	@ColorF@set$qfff
+0x00403998	MATCH	76	tools/mpMerger/code/mpmOptions	@MPMOptions@$bdtr$qv
+0x004039e4	MATCH	618	tools/mpMerger/code/mpmOptions	@MPMOptions@getNextLine$qpcxul
+0x00403c50	MATCH	19	tools/mpMerger/code/mpmOptions	@MPMOptions@isAttached$xqv
+0x00403c64	MATCH	76	tools/mpMerger/code/mpmOptions	@MPMOptions@validateOptions$xqv
+0x00403cb0	MATCH	444	tools/mpMerger/code/mpmOptions	@MPMOptions@attachResponseFile$qpxc
+0x00403ec0	MATCH	294	tools/mpMerger/code/mpmOptions	@MPMOptions@processResponseFile$qr11MPMFileList
+0x00404004	MATCH	58	tools/mpMerger/code/mpmOptions	@MPMOptions@unattachResponseFile$qv
+0x00404040	MATCH	458	tools/mpMerger/code/mpmOptions	@MPMOptions@parseLine$qpxc
+0x0040420c	MATCH	415	tools/mpMerger/code/mpmOptions	@MPMOptions@masterRenderRange$qpxc
+0x004043ac	MATCH	415	tools/mpMerger/code/mpmOptions	@MPMOptions@masterChooseRange$qpxc
+0x0040454c	MATCH	404	tools/mpMerger/code/mpmOptions	@MPMOptions@shadeColor$qpxc
+0x004046e0	MATCH	440	tools/mpMerger/code/mpmOptions	@MPMOptions@hazeColor$qpxc
+0x00404898	MATCH	289	tools/mpMerger/code/mpmOptions	@MPMOptions@shadeHazeBiasLevels$qpxc
+0x004049bc	MATCH	245	tools/mpMerger/code/mpmOptions	@MPMOptions@shadeHazeBiasFactor$qpxc
+0x00404ab4	MATCH	437	tools/mpMerger/code/mpmOptions	@MPMOptions@shadeHazeLevels$qpxc
+0x00404c6c	MATCH	202	tools/mpMerger/code/mpmOptions	@MPMOptions@palOutputName$qpxc
+0x00404d38	MATCH	202	tools/mpMerger/code/mpmOptions	@MPMOptions@basePalName$qpxc
+0x00404e04	MATCH	81	tools/mpMerger/code/mpmOptions	@MPMOptions@paletteListStart$qpxc
+0x00404e58	MATCH	161	tools/mpMerger/code/mpmOptions	@$blsh$qr11PseudoTracei
+0x00404efc	MATCH	162	tools/mpMerger/code/mpmOptions	@$blsh$qr11PseudoTracef
+0x00404ff8	MATCH	292	tools/mpMerger/code/mpmPopTable	@__UNNS__mpmPopTable@computeShadedColor$qrx15tagPALETTEENTRYrx6ColorFxulxt3xf
+0x0040511c	MATCH	104	tools/mpMerger/code/mpmPopTable	@ColorF@interpolate$qrx6ColorFt1f
+0x00405184	MATCH	228	tools/mpMerger/code/mpmPopTable	@__UNNS__mpmPopTable@computeHazedColor$qrx6ColorFt1xulxt3xf
+0x00405268	MATCH	1246	tools/mpMerger/code/mpmPopTable	@MPMPopularityTable@$bctr$qrx10MPMOptions
+0x00405748	MATCH	53	tools/mpMerger/code/mpmPopTable	@MPMOptions@getShadeColor$xqv
+0x00405780	MATCH	11	tools/mpMerger/code/mpmPopTable	@MPMOptions@getShadePercentage$xqv
+0x0040578c	MATCH	11	tools/mpMerger/code/mpmPopTable	@MPMOptions@getHazePercentage$xqv
+0x00405798	MATCH	11	tools/mpMerger/code/mpmPopTable	@MPMOptions@getShadeHazeBiasFactor$xqv
+0x004057a4	MATCH	27	tools/mpMerger/code/mpmPopTable	@MPMOptions@getShadeHazeBiasLevels$xqrult1
+0x004057c0	MATCH	39	-	@std@%allocator$tf%@$bctr$qv
+0x004057e8	MATCH	39	-	@std@%allocator$tf%@$bctr$qrx18std@%allocator$tf%
+0x00405810	MATCH	58	tools/mpMerger/code/mpmPopTable	@_RWSTDGuard@$bctr$qr11_RWSTDMutex
+0x0040584c	MATCH	38	tools/mpMerger/code/mpmPopTable	@_RWSTDGuard@$bdtr$qv
+0x00405874	MATCH	56	-	@std@%allocator_interface$t18std@%allocator$tf%$t199__rwstd@%rb_tree$t15tagPALETTEENTRY$t32std@%pair$t15tagPALETTEENTRY$tf%$t74__rwstd@%select1st$t32std@%pair$t15tagPALETTEENTRY$tf%$t15tagPALETTEENTRY%$t10PEntryLess$t18std@%allocator$tf%%@rb_tree_nodezzH1
+0x004058ac	MATCH	60	tools/mpMerger/code/mpmPopTable	@std@bad_alloc@$bctr$qv
+0x004058e8	MATCH	92	tools/mpMerger/code/mpmPopTable	@std@bad_alloc@$bdtr$qv
+0x0040599c	MATCH	60	tools/mpMerger/code/mpmPopTable	@std@bad_alloc@$bctr$qrx13std@bad_alloc
+0x004059d8	MATCH	55	-	@std@%allocator$tf%@$bdtr$qv
+0x00405a10	MATCH	56	-	@std@%allocator_interface$t18std@%allocator$tf%$t206__rwstd@%rb_tree$t15tagPALETTEENTRY$t32std@%pair$t15tagPALETTEENTRY$tf%$t74__rwstd@%select1st$t32std@%pair$t15tagPALETTEENTRY$tf%$t15tagPALETTEENTRY%$t10PEntryLess$t18std@%allocator$tf%%@rb_tree_nodezzTz
+0x00405db8	MATCH	402	tools/mpMerger/code/mpmPopTable	@MPMPopularityTable@$bdtr$qv
+0x00405f4c	MATCH	41	-	@__rwstd@%rb_tree$t15tagPALETTEENTRY$t32std@%pair$t15tagPALETTEENTRY$tf%$t74__rwstd@%select1st$t32std@%pair$t15tagPALETTEENTRY$tf%$t15tagPALETTEENTRY%$t10PEntryLess$t18std@%allocator$tf%%@iterator@$bctr$qp199__rwstd@%rb_tree$t15tagPALETTEENTRY$t32std@zwe_
+0x00405f78	MATCH	56	-	@std@%allocator_interface$t18std@%allocator$tf%$t32std@%pair$t15tagPALETTEENTRY$tf%%@$bctr$qrx18std@%allocator$tf%
+0x00405fb0	MATCH	14	-	@std@%allocator_interface$t18std@%allocator$tf%$t32std@%pair$t15tagPALETTEENTRY$tf%%@destroy$qp32std@%pair$t15tagPALETTEENTRY$tf%
+0x00405fc0	MATCH	112	tools/mpMerger/code/mpmPopTable	@MPMPopularityTable@translatePEntryToQVectorRGB$qrx15tagPALETTEENTRYr11quantVector
+0x00406030	MATCH	430	tools/mpMerger/code/mpmPopTable	@MPMPopularityTable@prepFixedColors$qrx10MPMOptionspx10GFXPalette
+0x004061e0	MATCH	27	tools/mpMerger/code/mpmPopTable	@MPMOptions@getMasterChooseRange$xqrult1
+0x004061fc	MATCH	1452	tools/mpMerger/code/mpmPopTable	@MPMPopularityTable@quantizeColors$qrx10MPMOptionsp10GFXPalette
+0x004067a8	MATCH	25	-	@__rwstd@%rb_tree$t15tagPALETTEENTRY$t32std@%pair$t15tagPALETTEENTRY$tf%$t74__rwstd@%select1st$t32std@%pair$t15tagPALETTEENTRY$tf%$t15tagPALETTEENTRY%$t10PEntryLess$t18std@%allocator$tf%%@iterator@$bneq$xqrx195__rwstd@%rb_tree$t15tagPALETTEENTRY$t32stzwh7
+0x004067c4	MATCH	161	-	@__rwstd@%rb_tree$t15tagPALETTEENTRY$t32std@%pair$t15tagPALETTEENTRY$tf%$t74__rwstd@%select1st$t32std@%pair$t15tagPALETTEENTRY$tf%$t15tagPALETTEENTRY%$t10PEntryLess$t18std@%allocator$tf%%@iterator@$binc$qv
+0x00406868	MATCH	14	-	@__rwstd@%rb_tree$t15tagPALETTEENTRY$t32std@%pair$t15tagPALETTEENTRY$tf%$t74__rwstd@%select1st$t32std@%pair$t15tagPALETTEENTRY$tf%$t15tagPALETTEENTRY%$t10PEntryLess$t18std@%allocator$tf%%@iterator@$bind$xqv
+0x00406878	MATCH	156	tools/mpMerger/code/mpmPopTable	@MPMPopularityTable@registerRGBColors$qpx10GFXPalettexul
+0x00406914	MATCH	812	tools/mpMerger/code/mpmPopTable	@MPMPopularityTable@registerRGBColor$qrx15tagPALETTEENTRYxf
+0x00406c64	MATCH	32	tools/mpMerger/code/mpmPopTable	@_RWSTDMutex@acquire$qv
+0x00406ca0	MATCH	13	tools/mpMerger/code/mpmPopTable	@_RWSTDMutex@release$qv
+0x00406da8	MATCH	48	tools/mpMerger/code/mpmPopTable	@std@exception@$bctr$qv
+0x00406df8	MATCH	63	tools/mpMerger/code/mpmPopTable	@std@exception@$bdtr$qv
+0x004070f8	MATCH	23	tools/mpMerger/code/mpmPopTable	@_RWSTDMutex@init$qv
+0x00407130	MATCH	215	-	@__rwstd@%rb_tree$t15tagPALETTEENTRY$t32std@%pair$t15tagPALETTEENTRY$tf%$t74__rwstd@%select1st$t32std@%pair$t15tagPALETTEENTRY$tf%$t15tagPALETTEENTRY%$t10PEntryLess$t18std@%allocator$tf%%@deallocate_buffers$qv
+0x00407208	MATCH	822	-	@__rwstd@%rb_tree$t15tagPALETTEENTRY$t32std@%pair$t15tagPALETTEENTRY$tf%$t74__rwstd@%select1st$t32std@%pair$t15tagPALETTEENTRY$tf%$t15tagPALETTEENTRY%$t10PEntryLess$t18std@%allocator$tf%%@insert$qrx32std@%pair$t15tagPALETTEENTRY$tf%
+0x00407540	MATCH	172	tools/mpMerger/code/mpmPopTable	@PEntryLess@$bcall$xqrx15tagPALETTEENTRYt1
+0x004075ec	MATCH	25	-	@__rwstd@%rb_tree$t15tagPALETTEENTRY$t32std@%pair$t15tagPALETTEENTRY$tf%$t74__rwstd@%select1st$t32std@%pair$t15tagPALETTEENTRY$tf%$t15tagPALETTEENTRY%$t10PEntryLess$t18std@%allocator$tf%%@iterator@$beql$xqrx195__rwstd@%rb_tree$t15tagPALETTEENTRY$t32stzwh7
+0x00407608	MATCH	200	-	@__rwstd@%rb_tree$t15tagPALETTEENTRY$t32std@%pair$t15tagPALETTEENTRY$tf%$t74__rwstd@%select1st$t32std@%pair$t15tagPALETTEENTRY$tf%$t15tagPALETTEENTRY%$t10PEntryLess$t18std@%allocator$tf%%@iterator@$bdec$qv
+0x004077a4	MATCH	322	-	@__rwstd@%rb_tree$t15tagPALETTEENTRY$t32std@%pair$t15tagPALETTEENTRY$tf%$t74__rwstd@%select1st$t32std@%pair$t15tagPALETTEENTRY$tf%$t15tagPALETTEENTRY%$t10PEntryLess$t18std@%allocator$tf%%@erase$q195__rwstd@%rb_tree$t15tagPALETTEENTRY$t32std@%pair$t15tzwuh
+0x004078e8	MATCH	62	-	@__rwstd@%rb_tree$t15tagPALETTEENTRY$t32std@%pair$t15tagPALETTEENTRY$tf%$t74__rwstd@%select1st$t32std@%pair$t15tagPALETTEENTRY$tf%$t15tagPALETTEENTRY%$t10PEntryLess$t18std@%allocator$tf%%@iterator@$binc$qi
+0x00407928	MATCH	252	-	@__rwstd@%rb_tree$t15tagPALETTEENTRY$t32std@%pair$t15tagPALETTEENTRY$tf%$t74__rwstd@%select1st$t32std@%pair$t15tagPALETTEENTRY$tf%$t15tagPALETTEENTRY%$t10PEntryLess$t18std@%allocator$tf%%@find$qrx15tagPALETTEENTRY
+0x00407a24	MATCH	1202	-	@__rwstd@%rb_tree$t15tagPALETTEENTRY$t32std@%pair$t15tagPALETTEENTRY$tf%$t74__rwstd@%select1st$t32std@%pair$t15tagPALETTEENTRY$tf%$t15tagPALETTEENTRY%$t10PEntryLess$t18std@%allocator$tf%%@__insert$qp199__rwstd@%rb_tree$t15tagPALETTEENTRY$t32std@%pair$zvyx
+0x00407ed8	MATCH	19	-	@std@%allocator_interface$t18std@%allocator$tf%$t32std@%pair$t15tagPALETTEENTRY$tf%%@construct$qp32std@%pair$t15tagPALETTEENTRY$tf%rx32std@%pair$t15tagPALETTEENTRY$tf%
+0x00407eec	MATCH	161	-	@__rwstd@%rb_tree$t15tagPALETTEENTRY$t32std@%pair$t15tagPALETTEENTRY$tf%$t74__rwstd@%select1st$t32std@%pair$t15tagPALETTEENTRY$tf%$t15tagPALETTEENTRY%$t10PEntryLess$t18std@%allocator$tf%%@rotate_left$qp199__rwstd@%rb_tree$t15tagPALETTEENTRY$t32std@%pazwhu
+0x00407f90	MATCH	161	-	@__rwstd@%rb_tree$t15tagPALETTEENTRY$t32std@%pair$t15tagPALETTEENTRY$tf%$t74__rwstd@%select1st$t32std@%pair$t15tagPALETTEENTRY$tf%$t15tagPALETTEENTRY%$t10PEntryLess$t18std@%allocator$tf%%@rotate_right$qp199__rwstd@%rb_tree$t15tagPALETTEENTRY$t32std@%pzwgD
+0x004080cc	MATCH	1358	-	@__rwstd@%rb_tree$t15tagPALETTEENTRY$t32std@%pair$t15tagPALETTEENTRY$tf%$t74__rwstd@%select1st$t32std@%pair$t15tagPALETTEENTRY$tf%$t15tagPALETTEENTRY%$t10PEntryLess$t18std@%allocator$tf%%@erase$q195__rwstd@%rb_tree$t15tagPALETTEENTRY$t32std@%pair$t15tzwxG
+0x0040861c	MATCH	38	-	@__rwstd@%rb_tree$t15tagPALETTEENTRY$t32std@%pair$t15tagPALETTEENTRY$tf%$t74__rwstd@%select1st$t32std@%pair$t15tagPALETTEENTRY$tf%$t15tagPALETTEENTRY%$t10PEntryLess$t18std@%allocator$tf%%@minimum$qp199__rwstd@%rb_tree$t15tagPALETTEENTRY$t32std@%pair$tzwnn
+0x00408644	MATCH	38	-	@__rwstd@%rb_tree$t15tagPALETTEENTRY$t32std@%pair$t15tagPALETTEENTRY$tf%$t74__rwstd@%select1st$t32std@%pair$t15tagPALETTEENTRY$tf%$t15tagPALETTEENTRY%$t10PEntryLess$t18std@%allocator$tf%%@maximum$qp199__rwstd@%rb_tree$t15tagPALETTEENTRY$t32std@%pair$tzwnn
+0x0040866c	MATCH	189	-	@__rwstd@%rb_tree$t15tagPALETTEENTRY$t32std@%pair$t15tagPALETTEENTRY$tf%$t74__rwstd@%select1st$t32std@%pair$t15tagPALETTEENTRY$tf%$t15tagPALETTEENTRY%$t10PEntryLess$t18std@%allocator$tf%%@__erase$qp199__rwstd@%rb_tree$t15tagPALETTEENTRY$t32std@%pair$tzwnn
+0x0040872c	MATCH	10	tools/mpMerger/code/mpmPopTable	@__rwstd@__rw_allocation_size$qp32std@%pair$t15tagPALETTEENTRY$tf%ui
+0x00408738	MATCH	33	tools/mpMerger/code/mpmPopTable	@__rwstd@__destroy$qp32std@%pair$t15tagPALETTEENTRY$tf%
+0x0040875c	MATCH	49	tools/mpMerger/code/mpmPopTable	@std@sort$qp11quantVectort117QVecWeightGreater
+0x00408790	MATCH	47	tools/mpMerger/code/mpmPopTable	@std@bind2nd$qrx23QVecWeightLessThanFloatrxf
+0x004087c0	MATCH	54	tools/mpMerger/code/mpmPopTable	@std@find_if$qp11quantVectort142std@%binder2nd$t23QVecWeightLessThanFloat%
+0x004087f8	MATCH	23	tools/mpMerger/code/mpmPopTable	@QVecWeightLessThanFloat@$bcall$xqrx11quantVectorxf
+0x00408810	MATCH	13	tools/mpMerger/code/mpmPopTable	@std@__initialize$qrp199__rwstd@%rb_tree$t15tagPALETTEENTRY$t32std@%pair$t15tagPALETTEENTRY$tf%$t74__rwstd@%select1st$t32std@%pair$t15tagPALETTEENTRY$tf%$t15tagPALETTEENTRY%$t10PEntryLess$t18std@%allocator$tf%%@rb_tree_nodep199__rwstd@%rb_tree$t15tagPzwJL
+0x00408820	MATCH	33	tools/mpMerger/code/mpmPopTable	@std@swap$qr197__rwstd@%rb_tree$t15tagPALETTEENTRY$t32std@%pair$t15tagPALETTEENTRY$tf%$t74__rwstd@%select1st$t32std@%pair$t15tagPALETTEENTRY$tf%$t15tagPALETTEENTRY%$t10PEntryLess$t18std@%allocator$tf%%@color_typet1
+0x00408844	MATCH	32	tools/mpMerger/code/mpmPopTable	@std@__quick_sort_loop$qp11quantVectort117QVecWeightGreater
+0x00408864	MATCH	91	tools/mpMerger/code/mpmPopTable	@std@__final_insertion_sort$qp11quantVectort117QVecWeightGreater
+0x004088c0	MATCH	7	tools/mpMerger/code/mpmPopTable	@std@value_type$qpx11quantVector
+0x004088c8	MATCH	209	tools/mpMerger/code/mpmPopTable	@std@__quick_sort_loop_aux$qp11quantVectort1t117QVecWeightGreater
+0x0040899c	MATCH	77	tools/mpMerger/code/mpmPopTable	@std@__insertion_sort$qp11quantVectort117QVecWeightGreater
+0x004089ec	MATCH	32	tools/mpMerger/code/mpmPopTable	@std@__unguarded_insertion_sort$qp11quantVectort117QVecWeightGreater
+0x00408a0c	MATCH	143	tools/mpMerger/code/mpmPopTable	@std@__median$qrx11quantVectort1t117QVecWeightGreater
+0x00408a9c	MATCH	26	tools/mpMerger/code/mpmPopTable	@QVecWeightGreater@$bcall$xqrx11quantVectort1
+0x00408ab8	MATCH	102	tools/mpMerger/code/mpmPopTable	@std@__unguarded_partition$qp11quantVectort111quantVector17QVecWeightGreater
+0x00408b20	MATCH	119	tools/mpMerger/code/mpmPopTable	@std@__linear_insert$qp11quantVectort1t117QVecWeightGreater
+0x00408b98	MATCH	62	tools/mpMerger/code/mpmPopTable	@std@__unguarded_insertion_sort_aux$qp11quantVectort1t117QVecWeightGreater
+0x00408bd8	MATCH	29	tools/mpMerger/code/mpmPopTable	@std@iter_swap$qp11quantVectort1
+0x00408bf8	MATCH	58	tools/mpMerger/code/mpmPopTable	@std@copy_backward$qp11quantVectort1t1
+0x00408c34	MATCH	94	tools/mpMerger/code/mpmPopTable	@std@__unguarded_linear_insert$qp11quantVector11quantVector17QVecWeightGreater
+0x00408c94	MATCH	72	tools/mpMerger/code/mpmPopTable	@std@__iter_swap$qp11quantVectort1t1
+0x00408cdc	MATCH	68	-	@std@%allocator_interface$t18std@%allocator$tf%$t32std@%pair$t15tagPALETTEENTRY$tf%%@$bdtr$qv
+0x00408d6c	MATCH	27	-	@std@%pair$t195__rwstd@%rb_tree$t15tagPALETTEENTRY$t32std@%pair$t15tagPALETTEENTRY$tf%$t74__rwstd@%select1st$t32std@%pair$t15tagPALETTEENTRY$tf%$t15tagPALETTEENTRY%$t10PEntryLess$t18std@%allocator$tf%%@iterator$t4bool%@$bdtr$qv
+0x00408d88	MATCH	27	-	@std@%pair$t15tagPALETTEENTRY$tf%@$bdtr$qv
+0x00408da4	MATCH	68	-	@std@%allocator_interface$t18std@%allocator$tf%$t206__rwstd@%rb_tree$t15tagPALETTEENTRY$t32std@%pair$t15tagPALETTEENTRY$tf%$t74__rwstd@%select1st$t32std@%pair$t15tagPALETTEENTRY$tf%$t15tagPALETTEENTRY%$t10PEntryLess$t18std@%allocator$tf%%@rb_tree_nodezzbN
+0x00408de8	MATCH	68	-	@std@%allocator_interface$t18std@%allocator$tf%$t199__rwstd@%rb_tree$t15tagPALETTEENTRY$t32std@%pair$t15tagPALETTEENTRY$tf%$t74__rwstd@%select1st$t32std@%pair$t15tagPALETTEENTRY$tf%$t15tagPALETTEENTRY%$t10PEntryLess$t18std@%allocator$tf%%@rb_tree_nodezzmm
+0x00408eb4	MATCH	35	tools/mpMerger/code/mpmPopTable	@std@exception@what$xqv
+0x00408ed8	MATCH	35	tools/mpMerger/code/mpmPopTable	@std@bad_alloc@what$xqv
+0x00408efc	MATCH	90	tools/mpMerger/code/mpmPopTable	@__rwstd@__construct$qp32std@%pair$t15tagPALETTEENTRY$tf%rx32std@%pair$t15tagPALETTEENTRY$tf%
+0x00408f58	MATCH	33	tools/mpMerger/code/mpmPopTable	@$bnew$quipv
+0x00408fac	MATCH	311	-	@std@%map$t15tagPALETTEENTRY$tf$t10PEntryLess$t18std@%allocator$tf%%@$bdtr$qv
+0x004091d4	MATCH	328	-	@__rwstd@%rb_tree$t15tagPALETTEENTRY$t32std@%pair$t15tagPALETTEENTRY$tf%$t74__rwstd@%select1st$t32std@%pair$t15tagPALETTEENTRY$tf%$t15tagPALETTEENTRY%$t10PEntryLess$t18std@%allocator$tf%%@$bdtr$qv
+0x004093d4	MATCH	30	tools/mpMerger/code/mpmMerger	@__UNNS__mpmMerger@calcShift$qi
+0x004093f4	MATCH	183	tools/mpMerger/code/mpmMerger	@MPMMerger@$bctr$qrx10MPMOptions
+0x004094ac	MATCH	11	tools/mpMerger/code/mpmMerger	@MPMOptions@getNumShadeLevels$xqv
+0x004094b8	MATCH	11	tools/mpMerger/code/mpmMerger	@MPMOptions@getNumHazeLevels$xqv
+0x004094c4	MATCH	447	tools/mpMerger/code/mpmMerger	@MPMMerger@insertPalette$qp10GFXPalettepx10GFXPalette
+0x00409684	MATCH	328	tools/mpMerger/code/mpmMerger	@MPMMerger@createCommonTables$qr17RGBBVColorMatcherr23GFXPalette@MultiPalette
+0x004097cc	MATCH	295	tools/mpMerger/code/mpmMerger	@MPMMerger@createShadeHazeTable$qr17RGBBVColorMatcherr23GFXPalette@MultiPalettepx10GFXPalette
+0x004098f4	MATCH	16	tools/mpMerger/code/mpmMerger	@PseudoTrace@flush$qv
+0x00409904	MATCH	512	tools/mpMerger/code/mpmMerger	@MPMMerger@createAlphaTable$qr17RGBBVColorMatcherr23GFXPalette@MultiPalettepx10GFXPalette
+0x00409b04	MATCH	508	tools/mpMerger/code/mpmMerger	@MPMMerger@createAdditiveTable$qr17RGBBVColorMatcherr23GFXPalette@MultiPalettepx10GFXPalette
+0x00409d00	MATCH	560	tools/mpMerger/code/mpmMerger	@MPMMerger@createSubtractiveTable$qr17RGBBVColorMatcherr23GFXPalette@MultiPalettepx10GFXPalette
+0x00409f30	MATCH	1661	tools/mpMerger/code/mpmMerger	@MPMMerger@createRemapTables$qp10GFXPalette
+0x0040a60c	MATCH	472	tools/mpMerger/code/mpmMerger	@MPMMerger@calcShadeHazeTable$qr17RGBBVColorMatcherpucr23GFXPalette@MultiPalettexulxt4
+0x0040a7e4	MATCH	336	tools/mpMerger/code/mpmMerger	@MPMMerger@calcHazeTable$qr17RGBBVColorMatcherpucr23GFXPalette@MultiPalettexi
+0x0040a934	MATCH	17	tools/mpMerger/code/mpmMerger	@std@flush$qr46std@%basic_ostream$tc$t20std@%char_traits$tc%%
+0x0040a994	MATCH	70	tools/mpMerger/code/sVector	@__UNNS__sVector@comparVector$qpxvt1
+0x0040a9dc	MATCH	940	tools/mpMerger/code/sVector	@quantizeVectors$qpx11quantVectorxlp11quantVectorrl
+0x0040ad88	MATCH	65	tools/mpMerger/code/sVector	@_quantTableEntry@$bctr$qv
+0x0040adcc	MATCH	336	tools/mpMerger/code/sVector	@__UNNS__sVector@getStandardDeviation$qpx16_quantTableEntry
+0x0040af1c	MATCH	468	tools/mpMerger/code/sVector	@__UNNS__sVector@sortQuantEntry$qp16_quantTableEntry
+0x0040b0f0	MATCH	452	tools/mpMerger/code/sVector	@__UNNS__sVector@splitQuantEntry$qp16_quantTableEntryt1
+0x0040b2b4	MATCH	496	tools/mpMerger/code/sVector	@__UNNS__sVector@calculateCenterOfMass$qpx16_quantTableEntryp11quantVector
+0x0040b4a4	MATCH	405	tools/mpMerger/code/sVector	@__UNNS__sVector@formDotProductKey$qp16_quantTableEntrypxf
+0x0040b63c	MATCH	796	tools/mpMerger/code/sVector	@__UNNS__sVector@calcPrincipleEigenVector$qppxfpfxi
+0x0040b958	MATCH	552	tools/mpMerger/code/sVector	@__UNNS__sVector@calcCovarMatrix$qpx16_quantTableEntryppf
+0x0040bb80	MATCH	292	tools/mpMerger/code/sVector	@__UNNS__sVector@createQuantTableEntry$qp16_quantTableEntryp11_sortVectorxi
+0x0040bca4	MATCH	93	tools/mpMerger/code/colorMatcher	@ColorMatcher@$bctr$qv
+0x0040bd20	MATCH	44	tools/mpMerger/code/colorMatcher	@ColorMatcher@$bdtr$qv
+0x0040bd4c	MATCH	260	tools/mpMerger/code/colorMatcher	@ColorMatcher@setMatchPalette$qpx10GFXPalettexulxt2
+0x0040be50	MATCH	5	tools/mpMerger/code/colorMatcher	@ColorMatcher@setZeroColor$qrx15tagPALETTEENTRY
+0x0040be58	MATCH	124	tools/mpMerger/code/colorMatcher	@RGBBVColorMatcher@$bctr$qv
+0x0040bef4	MATCH	141	tools/mpMerger/code/colorMatcher	@RGBBVColorMatcher@$bdtr$qv
+0x0040bf84	MATCH	458	tools/mpMerger/code/colorMatcher	@RGBBVColorMatcher@matchColor$qrx15tagPALETTEENTRY
+0x0040c150	MATCH	123	tools/mpMerger/code/vector.asm	_asmGetStandardDev
+0x0040c1cb	MATCH	124	tools/mpMerger/code/vector.asm	_asmCalcCenterOfMass
+0x0040c247	MATCH	108	tools/mpMerger/code/vector.asm	_asmCalcCovarMatrix
+0x0040c2b3	MATCH	156	tools/mpMerger/code/vector.asm	_asmFindClosestVectorNonEx
+0x0040c350	MATCH	50	Core/code/base	_STCON0_
+0x0040c382	MATCH	48	Core/code/base	_STDES0_
+0x0040c3b4	MATCH	201	Core/code/base	@Phoenix_Assert@$bctr$qv
+0x0040c4a0	MATCH	36	Core/code/base	@Phoenix_Assert@$bdtr$qv
+0x0040c4c4	MATCH	175	Core/code/base	@Phoenix_Assert@atExit$qv
+0x0040c574	MATCH	221	Core/code/base	@Phoenix_Assert@log$qpxct1
+0x0040c654	MATCH	37	Core/code/base	@avar$qpxce
+0x0040c67c	MATCH	404	Core/code/base	@Phoenix_Assert@process$qulpxcult2
+0x0040c810	MATCH	109	Core/code/base	@AssertException@$bctr$qpxcult1
+0x0040c8b8	MATCH	72	Core/code/base	@AssertException@$bctr$qrx15AssertException
+0x0040c94c	MATCH	10	-	@%Vector$tpv%@size$xqv
+0x0040c958	MATCH	103	-	@%Vector$tpv%@push_back$qrxpv
+0x0040c9c0	MATCH	107	-	@%Vector$tpv%@increment$qv
+0x0040ca2c	MATCH	392	-	@%Vector$tpv%@resize$qi
+0x0040cbb4	MATCH	51	Core/code/stringTable	_STCON0_
+0x0040cbe7	MATCH	49	Core/code/stringTable	_STDES0_
+0x0040cc18	MATCH	127	Core/code/stringTable	@DataChunker@$bctr$qi
+0x0040ccdc	MATCH	109	Core/code/stringTable	@DataChunker@$bdtr$qv
+0x0040cd4c	MATCH	254	Core/code/stringTable	@DataChunker@alloc$qi
+0x0040ce4c	MATCH	54	Core/code/stringTable	@DataChunker@DataBlock@$bctr$qi
+0x0040ce84	MATCH	39	Core/code/stringTable	@DataChunker@DataBlock@$bdtr$qv
+0x0040ceac	MATCH	73	Core/code/stringTable	@DataChunker@freeBlocks$qv
+0x0040cef8	MATCH	66	Core/code/stringTable	@HashString$qpxc
+0x0040cf3c	MATCH	127	Core/code/stringTable	@StringTable@$bctr$qv
+0x0040cfd8	MATCH	168	Core/code/stringTable	@StringTable@$bdtr$qv
+0x0040d080	MATCH	304	Core/code/stringTable	@StringTable@insert$qpxc4bool
+0x0040d1b0	MATCH	261	Core/code/stringTable	@StringTable@resize$qi
+0x0040d3a4	MATCH	93	Core/code/blkstrm	@BlockStream@$bctr$qv
+0x0040d420	MATCH	89	Core/code/blkstrm	@BlockStream@$bdtr$qv
+0x0040d47c	MATCH	90	Core/code/blkstrm	@BlockStream@getCapabilities$xq9StreamCap
+0x0040d4d8	MATCH	114	Core/code/blkstrm	@BlockStream@getPosition$xqv
+0x0040d54c	MATCH	335	Core/code/blkstrm	@BlockStream@setPosition$ql
+0x0040d69c	MATCH	16	Core/code/blkstrm	@BlockStream@getDataSize$xqv
+0x0040d6ac	MATCH	130	Core/code/blkstrm	@BlockStream@flush$qv
+0x0040d730	MATCH	32	Core/code/blkstrm	@BlockStream@lock$qv
+0x0040d750	MATCH	411	Core/code/blkstrm	@BlockStream@write$qipxv
+0x0040d8ec	MATCH	337	Core/code/blkstrm	@BlockStream@read$qipv
+0x0040da40	MATCH	70	Core/code/blkstrm	@BlockStream@undoOpen$qv
+0x0040da88	MATCH	68	Core/code/blkstrm	@BlockStream@getBlockSize$xqv
+0x0040dacc	MATCH	61	Core/code/blkstrm	@BlockRStream@$bctr$qv
+0x0040db28	MATCH	101	Core/code/blkstrm	@BlockRStream@$bdtr$qv
+0x0040db90	MATCH	133	Core/code/blkstrm	@BlockRStream@open$qr8StreamIO
+0x0040dc18	MATCH	168	Core/code/blkstrm	@BlockRStream@close$qv
+0x0040dcc0	MATCH	22	Core/code/blkstrm	@StreamIO@read$qpc
+0x0040dcd8	MATCH	30	Core/code/blkstrm	@BlockStream@alignSize$xql4bool
+0x0040dda4	MATCH	23	Core/code/filrstrm	@a_min$qii
+0x0040ddd8	MATCH	159	Core/code/filrstrm	@FileRStream@$bctr$qpv
+0x0040de78	MATCH	13	Core/code/filrstrm	@StreamIO@clrStatus$qv
+0x0040de88	MATCH	110	Core/code/filrstrm	@FileRStream@$bctr$qpxc
+0x0040def8	MATCH	100	Core/code/filrstrm	@FileRStream@$bdtr$qv
+0x0040df5c	MATCH	37	Core/code/filrstrm	@FileRStream@getCapabilities$xq9StreamCap
+0x0040df84	MATCH	98	Core/code/filrstrm	@FileRStream@close$qv
+0x0040dfe8	MATCH	99	Core/code/filrstrm	@FileRStream@open$qpxc
+0x0040e04c	MATCH	48	Core/code/filrstrm	@FileRStream@getPosition$xqv
+0x0040e07c	MATCH	150	Core/code/filrstrm	@FileRStream@setPosition$ql
+0x0040e114	MATCH	51	Core/code/filrstrm	@FileRStream@getSize$xqv
+0x0040e148	MATCH	7	Core/code/filrstrm	@FileRStream@flush$qv
+0x0040e150	MATCH	70	Core/code/filrstrm	@FileRStream@setStatus$qv
+0x0040e198	MATCH	73	Core/code/filrstrm	@FileRStream@write$qipxv
+0x0040e1e4	MATCH	335	Core/code/filrstrm	@FileRStream@read$qipv
+0x0040e334	MATCH	149	Core/code/filrstrm	@FileRStream@fillCache$qi
+0x0040e3cc	MATCH	96	Core/code/filwstrm	@FileWStream@$bctr$q4bool
+0x0040e448	MATCH	100	Core/code/filwstrm	@FileWStream@$bdtr$qv
+0x0040e4ac	MATCH	38	Core/code/filwstrm	@FileWStream@getCapabilities$xq9StreamCap
+0x0040e4d4	MATCH	73	Core/code/filwstrm	@FileWStream@close$qv
+0x0040e520	MATCH	188	Core/code/filwstrm	@FileWStream@open$qpxc
+0x0040e5dc	MATCH	22	Core/code/filwstrm	@FileWStream@getPosition$xqv
+0x0040e5f4	MATCH	74	Core/code/filwstrm	@FileWStream@setPosition$ql
+0x0040e640	MATCH	24	Core/code/filwstrm	@FileWStream@flush$qv
+0x0040e658	MATCH	70	Core/code/filwstrm	@FileWStream@setStatus$qv
+0x0040e6a0	MATCH	73	Core/code/filwstrm	@FileWStream@write$qipxv
+0x0040e6ec	MATCH	73	Core/code/filwstrm	@FileWStream@read$qipv
+0x0040e78c	MATCH	23	Core/code/lzhuff	@StreamIO@write$quc
+0x0040e7a4	MATCH	22	Core/code/lzhuff	@StreamIO@read$qpuc
+0x0040e7bc	MATCH	59	Core/code/resManager	buildPath
+0x0040e7f7	MATCH	155	Core/code/resManager	getPaths
+0x0040e892	MATCH	51	Core/code/resManager	_STCON0_
+0x0040e8c8	MATCH	103	Core/code/resManager	@ResourceType@typeof$qpxc
+0x0040e930	MATCH	330	Core/code/resManager	@ResourceManager@isValidWriteFileName$qpxc
+0x0040ea7c	MATCH	63	Core/code/resManager	@ResourceTypeRawData@$bctr$qpxc
+0x0040eabc	MATCH	63	Core/code/resManager	@ResourceTypeStaticRawData@$bctr$qpxc
+0x0040eafc	MATCH	82	Core/code/resManager	@ResourceType@$bctr$qul
+0x0040ebd8	MATCH	82	Core/code/resManager	@ResourceTypeStaticRawData@construct$qp8StreamIOi
+0x0040ec2c	MATCH	5	Core/code/resManager	@ResourceTypeStaticRawData@destruct$qpv
+0x0040ec7c	MATCH	82	Core/code/resManager	@ResourceTypeRawData@construct$qp8StreamIOi
+0x0040ecd0	MATCH	43	Core/code/resManager	@ResourceTypeRawData@destruct$qpv
+0x0040ecfc	MATCH	137	Core/code/resManager	@RawData@$bctr$qr8StreamIOi
+0x0040eda0	MATCH	48	Core/code/resManager	@RawData@$bdtr$qv
+0x0040ee14	MATCH	63	Core/code/streamio	@StreamIO@$bctr$qv
+0x0040ee6c	MATCH	46	Core/code/streamio	@StreamIO@$bdtr$qv
+0x0040ee9c	MATCH	11	Core/code/streamio	@StreamIO@getStatus$xqv
+0x0040eea8	MATCH	11	Core/code/streamio	@StreamIO@getLastSize$xqv
+0x0040eeb4	MATCH	19	Core/code/streamio	@StreamIO@getCapabilities$xq9StreamCap
+0x0040eec8	MATCH	5	Core/code/streamio	@StreamIO@close$qv
+0x0040eed0	MATCH	7	Core/code/streamio	@StreamIO@getPosition$xqv
+0x0040eed8	MATCH	7	Core/code/streamio	@StreamIO@setPosition$ql
+0x0040eee0	MATCH	7	Core/code/streamio	@StreamIO@flush$qv
+0x0040eee8	MATCH	7	Core/code/streamio	@StreamIO@write$qipxv
+0x0040eef0	MATCH	7	Core/code/streamio	@StreamIO@read$qipv
+0x0040eef8	MATCH	7	Core/code/streamio	@StreamIO@lock$qv
+0x0040ef00	MATCH	23	Core/code/streamio	@StreamIO@write$qul
+0x0040ef18	MATCH	22	Core/code/streamio	@StreamIO@read$qpul
+0x0040ef30	MATCH	140	Core/code/streamio	@StreamIO@writeString$qpxci
+0x0040efbc	MATCH	55	Core/code/streamio	@StreamIO@readString$qpc
+0x0040eff4	MATCH	54	Core/code/PERSIST	_STCON0_
+0x0040f02a	MATCH	48	Core/code/PERSIST	_STDES0_
+0x0040f05c	MATCH	96	Core/code/PERSIST	@Persistent@AbstractClass@convertClassName$qpxcpc
+0x0040f0bc	MATCH	169	Core/code/PERSIST	@Persistent@AbstractTaggedClass@linkTag$qv
+0x0040f168	MATCH	82	Core/code/PERSIST	@Persistent@AbstractTaggedClass@create$qpxc
+0x0040f1bc	MATCH	128	Core/code/PERSIST	@Persistent@AbstractTaggedClass@create$qi
+0x0040f23c	MATCH	97	Core/code/PERSIST	@Persistent@AbstractTaggedClass@lookupClass$qi
+0x0040f2a0	MATCH	68	Core/code/PERSIST	@Persistent@AbstractTaggedClass@$bctr$qv
+0x0040f314	MATCH	217	Core/code/PERSIST	@Persistent@AbstractTaggedClass@$bdtr$qv
+0x0040f3f0	MATCH	117	Core/code/PERSIST	@Persistent@AbstractUntaggedClass@create$qr8StreamIOpi
+0x0040f468	MATCH	7	Core/code/PERSIST	@Persistent@Base@read$qr8StreamIOii
+0x0040f470	MATCH	7	Core/code/PERSIST	@Persistent@Base@write$qr8StreamIOii
+0x0040f478	MATCH	5	Core/code/PERSIST	@Persistent@Base@initPersistFields$qv
+0x0040f480	MATCH	917	Core/code/PERSIST	@Persistent@Base@load$qr8StreamIOp21Persistent@Base@Error
+0x0040f818	MATCH	11	Core/code/PERSIST	@BlockStream@getID$xqv
+0x0040f824	MATCH	22	Core/code/PERSIST	@StreamIO@read$qpi
+0x0040f83c	MATCH	19	-	@%VectorPtr$tpv%@$bsubs$qi
+0x0040f850	MATCH	22	Core/code/PERSIST	@StreamIO@read$qps
+0x0040f868	MATCH	14	Core/code/PERSIST	@Persistent@create$qpxc
+0x0040f878	MATCH	14	Core/code/PERSIST	@Persistent@create$qi
+0x0040f888	MATCH	19	Core/code/PERSIST	@Persistent@create$qr8StreamIOpi
+0x0040f928	MATCH	19	-	@%VectorPtr$tpv%@push_back$qrxpv
+0x0040f93c	MATCH	7	Core/code/PERSIST	@Persistent@Base@getClass$qv
+0x0040f944	MATCH	23	Core/code/PERSIST	@StreamIO@write$qi
+0x0040f95c	MATCH	14	Core/code/PERSIST	@Persistent@Base@readVersion$qr8StreamIOp21Persistent@Base@Error
+0x0040f96c	MATCH	7	Core/code/PERSIST	@Persistent@Base@writeVersion$qr8StreamIO
+0x0040f974	MATCH	7	Core/code/PERSIST	@Persistent@Base@version$qv
+0x0040f97c	MATCH	45	Core/code/PERSIST	@Persistent@VersionedBase@readVersion$qr8StreamIOp21Persistent@Base@Error
+0x0040f9ac	MATCH	40	Core/code/PERSIST	@Persistent@VersionedBase@writeVersion$qr8StreamIO
+0x0040f9d4	MATCH	88	-	@%Vector$tpv%@$bsubs$qi
+0x0040fa98	MATCH	58	-	@%Vector$t36Persistent@AbstractTaggedClass@Field%@$bdtr$qv
+0x0040fad4	MATCH	82	-	@%Vector$t36Persistent@AbstractTaggedClass@Field%@$bctr$qs
+0x0040fc14	MATCH	358	Dgfx/code/g_bitmap	@GFXBitmap@create$qlll
+0x0040fd7c	MATCH	209	Dgfx/code/g_bitmap	@GFXBitmap@$bctr$qv
+0x0040fe50	MATCH	11	Dgfx/code/g_bitmap	@GFXBitmap@getHeight$xqv
+0x0040fe5c	MATCH	11	Dgfx/code/g_bitmap	@GFXBitmap@getStride$xqv
+0x0040fe80	MATCH	143	Dgfx/code/g_bitmap	@GFXBitmap@free$qv
+0x0040ff10	MATCH	11	Dgfx/code/g_bitmap	@GFXBitmap@getWidth$xqv
+0x0040ff1c	MATCH	36	Dgfx/code/g_bitmap	@GFXBitmap@$bdtr$qv
+0x0040ff40	MATCH	135	Dgfx/code/g_bitmap	@GFXBitmap@load$qp8StreamIOul
+0x0040ffc8	MATCH	1029	Dgfx/code/g_bitmap	@GFXBitmap@read$qp8StreamIOul
+0x004103d0	MATCH	699	Dgfx/code/g_bitmap	@GFXBitmap@readMSBitmap$qp8StreamIOul
+0x0041068c	MATCH	22	Dgfx/code/g_bitmap	@m_abs$qxl
+0x004106a4	MATCH	391	Dgfx/code/g_bitmap	@GFXBitmap@write$qp8StreamIOul
+0x0041082c	MATCH	863	Dgfx/code/g_bitmap	@GFXBitmap@writeMSBitmap$qp8StreamIOul
+0x00410b8c	MATCH	36	Dgfx/code/g_bitmap	@GFXBitmap@getSaveSize$qv
+0x00410bb0	MATCH	70	Dgfx/code/g_bitmap	@GFXBitmap@CacheInfo@$bctr$qxul
+0x00410c40	MATCH	78	Dgfx/code/g_barray	@GFXBitmapArray@$bctr$qv
+0x00410cb0	MATCH	36	Dgfx/code/g_barray	@GFXBitmapArray@$bdtr$qv
+0x00410cd4	MATCH	182	Dgfx/code/g_barray	@GFXBitmapArray@free$qv
+0x00410d8c	MATCH	135	Dgfx/code/g_barray	@GFXBitmapArray@load$qp8StreamIOul
+0x00410e14	MATCH	977	Dgfx/code/g_barray	@GFXBitmapArray@read$qp8StreamIOul
+0x004111e8	MATCH	278	Dgfx/code/g_barray	@GFXBitmapArray@flattenRemap$qv
+0x00411300	MATCH	437	Dgfx/code/g_barray	@GFXBitmapArray@write$qp8StreamIOul
+0x004114b8	MATCH	184	Dgfx/code/g_barray	@GFXBitmapArray@getSaveSize$qv
+0x004115bc	MATCH	63	Dgfx/code/g_font	RemapBitmap
+0x004115fb	MATCH	506	Dgfx/code/g_font	_STCON0_
+0x004117f5	MATCH	100	Dgfx/code/g_font	_STDES0_
+0x0041185c	MATCH	10	Dgfx/code/g_font	@GFXFont@getClass$qv
+0x0041185c	COPY	6	g_font.cpp	@GFXFont@getClass$qqrv	address already matched by Dgfx/code/g_font: this copy is not the original's
+0x00411868	MATCH	206	Dgfx/code/g_font	@GFXFont@$bctr$qv
+0x00411938	MATCH	33	Dgfx/code/g_font	@Point2I@$bctr$qv
+0x00411974	MATCH	181	Dgfx/code/g_font	@GFXFont@$bdtr$qv
+0x00411a2c	MATCH	829	Dgfx/code/g_font	@GFXFont@getCharInfo$qippx9GFXBitmapp5RectIpp14tagGFXCharInfo
+0x00411a2c	COPY	935	g_font.cpp	@GFXFont@getCharInfo$qqrippx9GFXBitmapp5RectIpp14tagGFXCharInfo	address already matched by Dgfx/code/g_font: this copy is not the original's
+0x00411d6c	MATCH	23	Dgfx/code/g_font	@max_UInt8$qucuc
+0x00411d84	MATCH	92	Dgfx/code/g_font	@RectI@$bctr$qllll
+0x00411de0	MATCH	264	Dgfx/code/g_font	@GFXFont@getStrWidth$qpxv
+0x00411de0	COPY	135	g_font.cpp	@GFXFont@getStrWidth$qqrpxv	address already matched by Dgfx/code/g_font: this copy is not the original's
+0x00411ee8	MATCH	55	Dgfx/code/g_font	@RectI@$bctr$qv
+0x00411f20	MATCH	176	Dgfx/code/g_font	@GFXFont@getStrHeight$qpxv
+0x00411f20	COPY	120	g_font.cpp	@GFXFont@getStrHeight$qqrpxv	address already matched by Dgfx/code/g_font: this copy is not the original's
+0x00411fd0	MATCH	61	Dgfx/code/g_font	@GFXFont@remapColors$qpuc
+0x00411fd0	COPY	41	g_font.cpp	@GFXFont@remapColors$qqrpuc	address already matched by Dgfx/code/g_font: this copy is not the original's
+0x00412010	MATCH	20	Dgfx/code/g_font	@GFXFont@remapColors$qp10GFXPalette
+0x00412010	COPY	10	g_font.cpp	@GFXFont@remapColors$qqrp10GFXPalette	address already matched by Dgfx/code/g_font: this copy is not the original's
+0x00412024	MATCH	20	Dgfx/code/g_font	@GFXFont@shadeColors$qp10GFXPalette
+0x00412024	COPY	10	g_font.cpp	@GFXFont@shadeColors$qqrp10GFXPalette	address already matched by Dgfx/code/g_font: this copy is not the original's
+0x00412038	MATCH	77	Dgfx/code/g_font	@GFXFont@setForeColor$ql
+0x00412038	COPY	51	g_font.cpp	@GFXFont@setForeColor$qqrl	address already matched by Dgfx/code/g_font: this copy is not the original's
+0x00412088	MATCH	81	Dgfx/code/g_font	@GFXFont@setBackColor$ql
+0x00412088	COPY	51	g_font.cpp	@GFXFont@setBackColor$qqrl	address already matched by Dgfx/code/g_font: this copy is not the original's
+0x004120dc	MATCH	451	Dgfx/code/g_font	@GFXFont@read$qr8StreamIOii
+0x004120dc	COPY	369	g_font.cpp	@GFXFont@read$qqrr8StreamIOii	address already matched by Dgfx/code/g_font: this copy is not the original's
+0x004122a0	MATCH	97	Dgfx/code/g_font	@GFXFont@load$qp8StreamIO
+0x0041235c	MATCH	203	Dgfx/code/g_font	@GFXFont@write$qr8StreamIOii
+0x0041235c	COPY	176	g_font.cpp	@GFXFont@write$qqrr8StreamIOii	address already matched by Dgfx/code/g_font: this copy is not the original's
+0x00412428	MATCH	10	Dgfx/code/g_font	@GFXFont@version$qv
+0x00412428	COPY	6	g_font.cpp	@GFXFont@version$qqrv	address already matched by Dgfx/code/g_font: this copy is not the original's
+0x00412434	MATCH	103	Dgfx/code/g_font	@SetMonoBits$qp9GFXBitmapululull
+0x0041249c	MATCH	10	Dgfx/code/g_font	@GFXObsoleteFont@getClass$qv
+0x0041249c	COPY	6	g_font.cpp	@GFXObsoleteFont@getClass$qqrv	address already matched by Dgfx/code/g_font: this copy is not the original's
+0x004124a8	MATCH	73	Dgfx/code/g_font	@GFXObsoleteFont@read$qr8StreamIOii
+0x004124a8	COPY	12	g_font.cpp	@GFXObsoleteFont@read$qqrr8StreamIOii	address already matched by Dgfx/code/g_font: this copy is not the original's
+0x004124f4	MATCH	7	Dgfx/code/g_font	@GFXObsoleteFont@version$qv
+0x004124f4	COPY	3	g_font.cpp	@GFXObsoleteFont@version$qqrv	address already matched by Dgfx/code/g_font: this copy is not the original's
+0x004124fc	MATCH	10	Dgfx/code/g_font	@GFXObsoleteFont@write$qr8StreamIOii
+0x004124fc	COPY	12	g_font.cpp	@GFXObsoleteFont@write$qqrr8StreamIOii	address already matched by Dgfx/code/g_font: this copy is not the original's
+0x00412508	MATCH	25	Dgfx/code/g_font	@Point2I@$bcall$qll
+0x00412648	MATCH	68	-	@Persistent@%TaggedClass$t15GFXObsoleteFont%@$bdtr$qv
+0x0041268c	MATCH	68	-	@Persistent@%TaggedClass$t7GFXFont%@$bdtr$qv
+0x004126d0	MATCH	92	-	@Persistent@%TaggedClass$t15GFXObsoleteFont%@create$xqv
+0x0041272c	MATCH	34	-	@Persistent@%TaggedClass$t15GFXObsoleteFont%@dump$xqv
+0x00412750	MATCH	10	-	@Persistent@%TaggedClass$t15GFXObsoleteFont%@initFields$xqv
+0x0041275c	MATCH	74	-	@Persistent@%TaggedClass$t7GFXFont%@create$xqv
+0x004127a8	MATCH	34	-	@Persistent@%TaggedClass$t7GFXFont%@dump$xqv
+0x004127cc	MATCH	10	-	@Persistent@%TaggedClass$t7GFXFont%@initFields$xqv
+0x004127f8	MATCH	49	g_bm.asm	_gfxBitmapInvert
+0x0041282c	MATCH	20	Dgfx/code/g_pal	@GFXPalette@notePaletteChanged$qv
+0x00412840	MATCH	34	Dgfx/code/g_pal	@GFXPalette@isAllowed$xqi
+0x00412864	MATCH	44	Dgfx/code/g_pal	@BitVector@test$qi
+0x00412890	MATCH	355	Dgfx/code/g_pal	@GFXPalette@$bctr$qv
+0x004129f4	MATCH	55	Dgfx/code/g_pal	@BitVector@$bctr$qv
+0x00412a2c	MATCH	35	Dgfx/code/g_pal	@BitVector@setSize$qi
+0x00412a50	MATCH	233	Dgfx/code/g_pal	@BitVector@set$qii
+0x00412b3c	MATCH	96	Dgfx/code/g_pal	@GFXPalette@set$qpx10tagRGBQUAD
+0x00412b9c	MATCH	162	Dgfx/code/g_pal	@GFXPalette@load$qpxcul
+0x00412c40	MATCH	163	Dgfx/code/g_pal	@GFXPalette@load$qp8StreamIOul
+0x00412ce4	MATCH	348	Dgfx/code/g_pal	@GFXPalette@read$qpxcul
+0x00412e40	MATCH	1900	Dgfx/code/g_pal	@GFXPalette@read$qp8StreamIOul
+0x004135ac	MATCH	22	Dgfx/code/g_pal	@StreamIO@read$qpl
+0x004135c4	MATCH	59	Dgfx/code/g_pal	@StreamIO@read$qp4bool
+0x00413600	MATCH	744	Dgfx/code/g_pal	@GFXPalette@readMSPal$qp8StreamIOul
+0x004138e8	MATCH	274	Dgfx/code/g_pal	@GFXPalette@write$qpxcul
+0x004139fc	MATCH	612	Dgfx/code/g_pal	@GFXPalette@write$qp8StreamIOul
+0x00413c60	MATCH	23	Dgfx/code/g_pal	@StreamIO@write$ql
+0x00413c78	MATCH	22	Dgfx/code/g_pal	@GFXPalette@hasQuantizationInfo$xqv
+0x00413c90	MATCH	31	Dgfx/code/g_pal	@StreamIO@write$q4bool
+0x00413cb0	MATCH	167	Dgfx/code/g_pal	@GFXPalette@writeMSPal$qp8StreamIOul
+0x00413d58	MATCH	23	Dgfx/code/g_pal	@StreamIO@write$qus
+0x00413d88	MATCH	116	-	@%Vector$tui%@setSize$qi
+0x00413dfc	MATCH	82	-	@%Vector$tui%@$bctr$qs
+0x00413e74	MATCH	392	-	@%Vector$tui%@resize$qi
+0x00413ffc	MATCH	167	Dgfx/code/gfxRes	_STCON0_
+0x004140a4	MATCH	63	Dgfx/code/gfxRes	@ResourceTypeGFXBitmap@$bctr$qpxc
+0x004140e4	MATCH	63	Dgfx/code/gfxRes	@ResourceTypeGFXPalette@$bctr$qpxc
+0x00414124	MATCH	63	Dgfx/code/gfxRes	@ResourceTypeGFXBitmapArray@$bctr$qpxc
+0x00414164	MATCH	63	Dgfx/code/gfxRes	@ResourceTypeGFXFont@$bctr$qpxc
+0x004141a4	MATCH	18	Dgfx/code/gfxRes	@ResourceTypeGFXBitmap@construct$qp8StreamIOi
+0x004141a4	COPY	13	gfxRes.cpp	@ResourceTypeGFXBitmap@construct$qqrp8StreamIOi	address already matched by Dgfx/code/gfxRes: this copy is not the original's
+0x004141b8	MATCH	43	Dgfx/code/gfxRes	@ResourceTypeGFXBitmap@destruct$qpv
+0x004141b8	COPY	133	gfxRes.cpp	@ResourceTypeGFXBitmap@destruct$qqrpv	address already matched by Dgfx/code/gfxRes: this copy is not the original's
+0x004141e4	MATCH	18	Dgfx/code/gfxRes	@ResourceTypeGFXBitmapArray@construct$qp8StreamIOi
+0x004141e4	COPY	10	gfxRes.cpp	@ResourceTypeGFXBitmapArray@construct$qqrp8StreamIOi	address already matched by Dgfx/code/gfxRes: this copy is not the original's
+0x004141f8	MATCH	43	Dgfx/code/gfxRes	@ResourceTypeGFXBitmapArray@destruct$qpv
+0x004141f8	COPY	13	gfxRes.cpp	@ResourceTypeGFXBitmapArray@destruct$qqrpv	address already matched by Dgfx/code/gfxRes: this copy is not the original's
+0x00414224	MATCH	18	Dgfx/code/gfxRes	@ResourceTypeGFXPalette@construct$qp8StreamIOi
+0x00414224	COPY	10	gfxRes.cpp	@ResourceTypeGFXPalette@construct$qqrp8StreamIOi	address already matched by Dgfx/code/gfxRes: this copy is not the original's
+0x00414238	MATCH	67	Dgfx/code/gfxRes	@ResourceTypeGFXPalette@destruct$qpv
+0x00414238	COPY	67	gfxRes.cpp	@ResourceTypeGFXPalette@destruct$qqrpv	address already matched by Dgfx/code/gfxRes: this copy is not the original's
+0x0041427c	MATCH	14	Dgfx/code/gfxRes	@ResourceTypeGFXFont@construct$qp8StreamIOi
+0x0041427c	COPY	8	gfxRes.cpp	@ResourceTypeGFXFont@construct$qqrp8StreamIOi	address already matched by Dgfx/code/gfxRes: this copy is not the original's
+0x0041428c	MATCH	67	Dgfx/code/gfxRes	@ResourceTypeGFXFont@destruct$qpv
+0x0041428c	COPY	13	gfxRes.cpp	@ResourceTypeGFXFont@destruct$qqrpv	address already matched by Dgfx/code/gfxRes: this copy is not the original's
+0x00414400	MATCH	43	calloc.c	___org_calloc
+0x0041442c	MATCH	15	-	@$bdele$qpv
+0x0041443c	MATCH	15	-	@$bdla$qpv
+0x0041444c	MATCH	19	-	@set_new_handler$qpqv$v
+0x00414460	MATCH	52	-	@$bnew$qui
+0x00414494	MATCH	15	-	@$bnwa$qui
+0x004144a4	MATCH	83	setnew.cpp	_TEXT+0x0
+0x004144f8	MATCH	12	setnew.cpp	_TEXT+0x54
+0x00414504	MATCH	51	setnew.cpp	_TEXT+0x60
+0x00414538	MATCH	49	setnew.cpp	_TEXT+0x94
+0x0041456c	MATCH	36	-	@_vector_delete_ldtc_$qpvuiuiuit1
+0x00414590	MATCH	315	-	@_try_vector_delete_ldtc_$qpvuiuiuit1i
+0x004146cc	MATCH	460	-	@_vector_new_ldtc_$qpvuiuiuit1uit1
+0x00414898	MATCH	108	virtmem.c	__virt_reserve
+0x00414904	MATCH	82	virtmem.c	__virt_commit
+0x00414958	MATCH	35	virtmem.c	__virt_decommit
+0x0041497c	MATCH	33	virtmem.c	__virt_release
+0x004149a0	MATCH	19	heap.c	__init_lock
+0x004149b4	MATCH	13	heap.c	__lock_heap
+0x004149c4	MATCH	13	heap.c	__unlock_heap
+0x004149d4	MATCH	64	heap.c	_TEXT+0x34
+0x00414a14	MATCH	255	heap.c	_TEXT+0x74
+0x00414b14	MATCH	235	heap.c	_TEXT+0x174
+0x00414c00	MATCH	726	heap.c	_TEXT+0x260
+0x00414ed8	MATCH	260	heap.c	_TEXT+0x538
+0x00414fdc	MATCH	273	heap.c	___org_free
+0x004150f0	MATCH	768	heap.c	___org_malloc
+0x004153f0	MATCH	24	heap.c	__phys_avail
+0x00415408	MATCH	108	heap.c	__free_heaps
+0x00415474	MATCH	11	heap.c	_TEXT+0xad4
+0x00415480	MATCH	16	heapchk.c	___memBogusAddr
+0x00415490	MATCH	668	heapchk.c	__heapchk
+0x0041572c	MATCH	27	oheapchk.c	___org_heapcheck
+0x00415748	MATCH	316	realloc.c	___org__expand
+0x00415884	MATCH	134	realloc.c	___org_realloc
+0x0041590c	MATCH	39	realloc.c	___org__msize
+0x00415934	MATCH	1	crtlstub.c	___CRTL_VCL_Init
+0x00415938	MATCH	1	crtlstub.c	___CRTL_VCL_Exit
+0x0041593c	MATCH	1	crtlstub.c	___CRTL_VCLLIB_Linkage
+0x00415978	MATCH	90	allstl.cpp	_TEXT+0x0
+0x004159d4	MATCH	64	allstl.cpp	_TEXT+0x5c
+0x00415a14	MATCH	781	allstl.cpp	_TEXT+0x9c
+0x00415d24	MATCH	119	allstl.cpp	_TEXT+0x3ac
+0x00415d9c	MATCH	57	-	@std@%allocator_interface$t18std@%allocator$tc%$t69__rwstd@%string_ref$tc$t20std@%char_traits$tc%$t18std@%allocator$tc%%%@$bctr$qrx18std@%allocator$tc%
+0x00415dd8	MATCH	57	-	@std@%allocator_interface$t18std@%allocator$tc%$tc%@$bctr$qrx18std@%allocator$tc%
+0x00415e14	MATCH	55	-	@std@%allocator$tc%@$bdtr$qv
+0x00415fd8	MATCH	68	-	@std@out_of_range@$bctr$qrx67std@%basic_string$tc$t20std@%char_traits$tc%$t18std@%allocator$tc%%
+0x0041601c	MATCH	95	-	@std@out_of_range@$bdtr$qv
+0x004160d8	MATCH	223	-	@std@out_of_range@$bctr$qrx16std@out_of_range
+0x004161b8	MATCH	39	-	@std@%allocator$tc%@$bctr$qv
+0x00416314	MATCH	197	-	@std@logic_error@$bctr$qrx67std@%basic_string$tc$t20std@%char_traits$tc%$t18std@%allocator$tc%%
+0x004163dc	MATCH	333	-	@std@logic_error@$bdtr$qv
+0x00416590	MATCH	208	-	@std@logic_error@$bctr$qrx15std@logic_error
+0x00416660	MATCH	68	-	@std@length_error@$bctr$qrx67std@%basic_string$tc$t20std@%char_traits$tc%$t18std@%allocator$tc%%
+0x004166a4	MATCH	95	-	@std@length_error@$bdtr$qv
+0x00416760	MATCH	223	-	@std@length_error@$bctr$qrx16std@length_error
+0x00416840	MATCH	1940	-	@std@%basic_string$tc$t20std@%char_traits$tc%$t18std@%allocator$tc%%@replace$quiuipxcuiuiui
+0x00416fd4	MATCH	748	-	@std@%basic_string$tc$t20std@%char_traits$tc%$t18std@%allocator$tc%%@$basg$qpxc
+0x004172c0	MATCH	307	-	@std@%basic_string$tc$t20std@%char_traits$tc%$t18std@%allocator$tc%%@$basg$qrx67std@%basic_string$tc$t20std@%char_traits$tc%$t18std@%allocator$tc%%
+0x004173f4	MATCH	39	-	@std@%allocator$tc%@$bctr$qrx18std@%allocator$tc%
+0x0041741c	MATCH	497	-	@std@%basic_string$tc$t20std@%char_traits$tc%$t18std@%allocator$tc%%@$bctr$qpxcrx18std@%allocator$tc%
+0x00417610	MATCH	37	-	@std@%allocator$tc%@$basg$qrx18std@%allocator$tc%
+0x00417638	MATCH	513	-	@std@%basic_string$tc$t20std@%char_traits$tc%$t18std@%allocator$tc%%@getRep$quiui
+0x004178cc	MATCH	78	-	@std@%basic_string$tc$t20std@%char_traits$tc%$t18std@%allocator$tc%%@$bctr$qrx18std@%allocator$tc%
+0x0041791c	MATCH	67	-	@std@%fpos$t13std@mbstate_t%@$bctr$ql
+0x00417960	MATCH	60	-	@std@%fpos$t13std@mbstate_t%@$bctr$qll13std@mbstate_t
+0x0041799c	MATCH	80	-	@std@%fpos$t13std@mbstate_t%@$bctr$qrx27std@%fpos$t13std@mbstate_t%
+0x004179ec	MATCH	15	-	@std@%fpos$t13std@mbstate_t%@$ol$xqv
+0x004179fc	MATCH	47	-	@std@%fpos$t13std@mbstate_t%@$basg$qrx27std@%fpos$t13std@mbstate_t%
+0x00417a2c	MATCH	11	-	@std@%fpos$t13std@mbstate_t%@pos$xqv
+0x00417a38	MATCH	10	-	@std@%fpos$t13std@mbstate_t%@offset$xqv
+0x00417a44	MATCH	18	-	@std@%fpos$t13std@mbstate_t%@state$xqv
+0x00417a58	MATCH	79	-	@std@%fpos$t13std@mbstate_t%@$beql$xqrx27std@%fpos$t13std@mbstate_t%
+0x00417aa8	MATCH	31	-	@std@%fpos$t13std@mbstate_t%@$bgtr$xqrx27std@%fpos$t13std@mbstate_t%
+0x00417ac8	MATCH	11	-	@std@%basic_ios$tc$t20std@%char_traits$tc%%@rdbuf$xqv
+0x00417ad4	MATCH	11	-	@std@%basic_ios$tc$t20std@%char_traits$tc%%@tie$xqv
+0x00417b48	MATCH	208	-	@std@ios_base@failure@$bctr$qrx20std@ios_base@failure
+0x00417c18	MATCH	1390	-	@std@%basic_ios$tc$t20std@%char_traits$tc%%@setstate$qi
+0x00418188	MATCH	18	-	@std@%basic_ios$tc$t20std@%char_traits$tc%%@good$xqv
+0x0041819c	MATCH	126	-	@std@locale@$bctr$qrx10std@locale
+0x0041821c	MATCH	232	-	@__rwstd@%facet_maker$t14std@%ctype$tc%%@maker_func$qipxcui
+0x00418304	MATCH	129	-	@__rwstd@%locale_vector$tp17__rwstd@facet_imp%@resize$quip17__rwstd@facet_imp
+0x004183fc	MATCH	946	-	@std@%basic_ios$tc$t20std@%char_traits$tc%%@widen$xqc
+0x004187ec	MATCH	93	-	@std@%basic_ios$tc$t20std@%char_traits$tc%%@$bdtr$qv
+0x0041884c	MATCH	11	-	@std@%basic_ios$tc$t20std@%char_traits$tc%%@fill$xqv
+0x00418858	MATCH	112	-	@std@%basic_ios$tc$t20std@%char_traits$tc%%@tie$qp46std@%basic_ostream$tc$t20std@%char_traits$tc%%
+0x004188c8	MATCH	77	-	@std@%basic_ios$tc$t20std@%char_traits$tc%%@$bctr$qv
+0x00418934	MATCH	178	-	@std@%basic_ios$tc$t20std@%char_traits$tc%%@init$qp48std@%basic_streambuf$tc$t20std@%char_traits$tc%%
+0x004189e8	MATCH	49	-	@std@%basic_streambuf$tc$t20std@%char_traits$tc%%@sputc$qc
+0x00418a1c	MATCH	25	-	@std@%basic_streambuf$tc$t20std@%char_traits$tc%%@sputn$qpxcl
+0x00418a38	MATCH	26	-	@std@%basic_streambuf$tc$t20std@%char_traits$tc%%@setg$qpct1t1
+0x00418a54	MATCH	14	-	@std@%basic_streambuf$tc$t20std@%char_traits$tc%%@pbump$qi
+0x00418a64	MATCH	23	-	@std@%basic_streambuf$tc$t20std@%char_traits$tc%%@setp$qpct1
+0x00418a7c	MATCH	11	-	@std@%basic_streambuf$tc$t20std@%char_traits$tc%%@pbase$xqv
+0x00418a88	MATCH	33	-	@std@%basic_streambuf$tc$t20std@%char_traits$tc%%@in_avail$qv
+0x00418aac	MATCH	15	-	@std@%basic_streambuf$tc$t20std@%char_traits$tc%%@pubsync$qv
+0x00418abc	MATCH	39	-	@std@%basic_streambuf$tc$t20std@%char_traits$tc%%@pubseekoff$qlii
+0x00418ae4	MATCH	11	-	@std@%basic_streambuf$tc$t20std@%char_traits$tc%%@which_open_mode$qv
+0x00418af0	MATCH	245	-	@std@%basic_streambuf$tc$t20std@%char_traits$tc%%@$bdtr$qv
+0x00418c2c	MATCH	102	-	@std@%basic_streambuf$tc$t20std@%char_traits$tc%%@$bctr$qv
+0x00418c94	MATCH	141	-	@std@locale@$bctr$qv
+0x00418d24	MATCH	51	-	@std@%basic_streambuf$tc$t20std@%char_traits$tc%%@streambuf_init$q4bool
+0x00418d58	MATCH	8	-	@std@%basic_streambuf$tc$t20std@%char_traits$tc%%@overflow$qi
+0x00418d60	MATCH	8	-	@std@%basic_streambuf$tc$t20std@%char_traits$tc%%@pbackfail$qi
+0x00418d68	MATCH	83	-	@std@%basic_streambuf$tc$t20std@%char_traits$tc%%@showmanyc$qv
+0x00418dbc	MATCH	8	-	@std@%basic_streambuf$tc$t20std@%char_traits$tc%%@underflow$qv
+0x00418dc4	MATCH	80	-	@std@%basic_streambuf$tc$t20std@%char_traits$tc%%@uflow$qv
+0x00418e14	MATCH	184	-	@std@%basic_streambuf$tc$t20std@%char_traits$tc%%@xsgetn$qpcl
+0x00418ecc	MATCH	79	-	@std@%basic_streambuf$tc$t20std@%char_traits$tc%%@xsputn$qpxcl
+0x00418f1c	MATCH	23	-	@std@%basic_streambuf$tc$t20std@%char_traits$tc%%@seekoff$qlii
+0x00418f34	MATCH	23	-	@std@%basic_streambuf$tc$t20std@%char_traits$tc%%@seekpos$q27std@%fpos$t13std@mbstate_t%i
+0x00418f4c	MATCH	8	-	@std@%basic_streambuf$tc$t20std@%char_traits$tc%%@setbuf$qpcl
+0x00418f54	MATCH	7	-	@std@%basic_streambuf$tc$t20std@%char_traits$tc%%@sync$qv
+0x00418f5c	MATCH	66	-	@std@%basic_streambuf$tc$t20std@%char_traits$tc%%@getloc$xqv
+0x00418fa0	MATCH	24	-	@std@%basic_streambuf$tc$t20std@%char_traits$tc%%@imbue$qrx10std@locale
+0x00418fb8	MATCH	173	-	@std@%basic_istream$tc$t20std@%char_traits$tc%%@$bctr$qp48std@%basic_streambuf$tc$t20std@%char_traits$tc%%
+0x004190a8	MATCH	116	-	@std@%basic_istream$tc$t20std@%char_traits$tc%%@$bdtr$qv
+0x0041911c	MATCH	502	-	@std@%basic_ostream$tc$t20std@%char_traits$tc%%@sentry@$bctr$qr46std@%basic_ostream$tc$t20std@%char_traits$tc%%
+0x0041938c	MATCH	485	-	@__rwstd@%facet_maker$t72std@%num_put$tc$t52std@%ostreambuf_iterator$tc$t20std@%char_traits$tc%%%%@maker_func$qipxcui
+0x00419574	MATCH	1746	-	@std@%basic_ostream$tc$t20std@%char_traits$tc%%@$blsh$qf
+0x00419c48	MATCH	1735	-	@std@%basic_ostream$tc$t20std@%char_traits$tc%%@$blsh$qul
+0x0041a310	MATCH	1735	-	@std@%basic_ostream$tc$t20std@%char_traits$tc%%@$blsh$qi
+0x0041a9d8	MATCH	161	-	@std@%basic_ostream$tc$t20std@%char_traits$tc%%@flush$qv
+0x0041aa7c	MATCH	116	-	@std@%basic_ostream$tc$t20std@%char_traits$tc%%@$bdtr$qv
+0x0041ab30	MATCH	166	-	@std@%basic_ostream$tc$t20std@%char_traits$tc%%@$bctr$qp48std@%basic_streambuf$tc$t20std@%char_traits$tc%%
+0x0041ac38	MATCH	266	-	@std@%basic_filebuf$tc$t20std@%char_traits$tc%%@$bctr$qi
+0x0041ad44	MATCH	127	-	@std@%basic_filebuf$tc$t20std@%char_traits$tc%%@$bdtr$qv
+0x0041adc4	MATCH	306	-	@std@%basic_filebuf$tc$t20std@%char_traits$tc%%@close$qv
+0x0041aef8	MATCH	48	-	@std@%basic_filebuf$tc$t20std@%char_traits$tc%%@showmanyc$qv
+0x0041af28	MATCH	3219	-	@std@%basic_filebuf$tc$t20std@%char_traits$tc%%@overflow$qi
+0x0041bbbc	MATCH	485	-	@__rwstd@%facet_maker$t36std@%codecvt$tc$tc$t13std@mbstate_t%%@maker_func$qipxcui
+0x0041bda4	MATCH	42	-	@std@%codecvt$tc$tc$t13std@mbstate_t%@always_noconv$xqv
+0x0041bdd0	MATCH	212	-	@std@%basic_filebuf$tc$t20std@%char_traits$tc%%@pbackfail$qi
+0x0041bea4	MATCH	227	-	@std@%basic_filebuf$tc$t20std@%char_traits$tc%%@setbuf$qpcl
+0x0041bf88	MATCH	3295	-	@std@%basic_filebuf$tc$t20std@%char_traits$tc%%@underflow$qv
+0x0041cc68	MATCH	2978	-	@std@%basic_filebuf$tc$t20std@%char_traits$tc%%@seekoff$qlii
+0x0041d80c	MATCH	42	-	@std@%codecvt$tc$tc$t13std@mbstate_t%@encoding$xqv
+0x0041d838	MATCH	1339	-	@std@%basic_filebuf$tc$t20std@%char_traits$tc%%@seekpos$q27std@%fpos$t13std@mbstate_t%i
+0x0041dd74	MATCH	548	-	@std@%basic_filebuf$tc$t20std@%char_traits$tc%%@sync$qv
+0x0041df98	MATCH	317	-	@std@%basic_filebuf$tc$t20std@%char_traits$tc%%@xsputn$qpxcl
+0x0041e0d8	MATCH	11	-	@std@%basic_ios$tb$t20std@%char_traits$tb%%@rdbuf$xqv
+0x0041e0e4	MATCH	1390	-	@std@%basic_ios$tb$t20std@%char_traits$tb%%@setstate$qi
+0x0041e654	MATCH	227	-	@__rwstd@%facet_maker$t14std@%ctype$tb%%@maker_func$qipxcui
+0x0041e738	MATCH	971	-	@std@%basic_ios$tb$t20std@%char_traits$tb%%@widen$xqc
+0x0041eb48	MATCH	93	-	@std@%basic_ios$tb$t20std@%char_traits$tb%%@$bdtr$qv
+0x0041eba8	MATCH	112	-	@std@%basic_ios$tb$t20std@%char_traits$tb%%@tie$qp46std@%basic_ostream$tb$t20std@%char_traits$tb%%
+0x0041ec18	MATCH	77	-	@std@%basic_ios$tb$t20std@%char_traits$tb%%@$bctr$qv
+0x0041ec68	MATCH	179	-	@std@%basic_ios$tb$t20std@%char_traits$tb%%@init$qp48std@%basic_streambuf$tb$t20std@%char_traits$tb%%
+0x0041ed1c	MATCH	43	-	@std@%basic_streambuf$tb$t20std@%char_traits$tb%%@sputc$qb
+0x0041ed48	MATCH	26	-	@std@%basic_streambuf$tb$t20std@%char_traits$tb%%@setg$qpbt1t1
+0x0041ed64	MATCH	16	-	@std@%basic_streambuf$tb$t20std@%char_traits$tb%%@pbump$qi
+0x0041ed74	MATCH	23	-	@std@%basic_streambuf$tb$t20std@%char_traits$tb%%@setp$qpbt1
+0x0041ed8c	MATCH	11	-	@std@%basic_streambuf$tb$t20std@%char_traits$tb%%@pbase$xqv
+0x0041ed98	MATCH	40	-	@std@%basic_streambuf$tb$t20std@%char_traits$tb%%@in_avail$qv
+0x0041edc0	MATCH	15	-	@std@%basic_streambuf$tb$t20std@%char_traits$tb%%@pubsync$qv
+0x0041edd0	MATCH	11	-	@std@%basic_streambuf$tb$t20std@%char_traits$tb%%@which_open_mode$qv
+0x0041eddc	MATCH	245	-	@std@%basic_streambuf$tb$t20std@%char_traits$tb%%@$bdtr$qv
+0x0041ef1c	MATCH	102	-	@std@%basic_streambuf$tb$t20std@%char_traits$tb%%@$bctr$qv
+0x0041ef84	MATCH	51	-	@std@%basic_streambuf$tb$t20std@%char_traits$tb%%@streambuf_init$q4bool
+0x0041efb8	MATCH	9	-	@std@%basic_streambuf$tb$t20std@%char_traits$tb%%@overflow$qb
+0x0041efc4	MATCH	9	-	@std@%basic_streambuf$tb$t20std@%char_traits$tb%%@pbackfail$qb
+0x0041efd0	MATCH	90	-	@std@%basic_streambuf$tb$t20std@%char_traits$tb%%@showmanyc$qv
+0x0041f02c	MATCH	9	-	@std@%basic_streambuf$tb$t20std@%char_traits$tb%%@underflow$qv
+0x0041f038	MATCH	75	-	@std@%basic_streambuf$tb$t20std@%char_traits$tb%%@uflow$qv
+0x0041f084	MATCH	195	-	@std@%basic_streambuf$tb$t20std@%char_traits$tb%%@xsgetn$qpbl
+0x0041f148	MATCH	81	-	@std@%basic_streambuf$tb$t20std@%char_traits$tb%%@xsputn$qpxbl
+0x0041f19c	MATCH	23	-	@std@%basic_streambuf$tb$t20std@%char_traits$tb%%@seekoff$qlii
+0x0041f1b4	MATCH	23	-	@std@%basic_streambuf$tb$t20std@%char_traits$tb%%@seekpos$q27std@%fpos$t13std@mbstate_t%i
+0x0041f1cc	MATCH	8	-	@std@%basic_streambuf$tb$t20std@%char_traits$tb%%@setbuf$qpbl
+0x0041f1d4	MATCH	7	-	@std@%basic_streambuf$tb$t20std@%char_traits$tb%%@sync$qv
+0x0041f1dc	MATCH	66	-	@std@%basic_streambuf$tb$t20std@%char_traits$tb%%@getloc$xqv
+0x0041f220	MATCH	24	-	@std@%basic_streambuf$tb$t20std@%char_traits$tb%%@imbue$qrx10std@locale
+0x0041f238	MATCH	173	-	@std@%basic_istream$tb$t20std@%char_traits$tb%%@$bctr$qp48std@%basic_streambuf$tb$t20std@%char_traits$tb%%
+0x0041f330	MATCH	116	-	@std@%basic_istream$tb$t20std@%char_traits$tb%%@$bdtr$qv
+0x0041f3a4	MATCH	161	-	@std@%basic_ostream$tb$t20std@%char_traits$tb%%@flush$qv
+0x0041f448	MATCH	116	-	@std@%basic_ostream$tb$t20std@%char_traits$tb%%@$bdtr$qv
+0x0041f504	MATCH	166	-	@std@%basic_ostream$tb$t20std@%char_traits$tb%%@$bctr$qp48std@%basic_streambuf$tb$t20std@%char_traits$tb%%
+0x0041f5ac	MATCH	39	-	@std@%allocator$tb%@$bctr$qv
+0x0041f5d4	MATCH	39	-	@std@%allocator$tb%@$bctr$qrx18std@%allocator$tb%
+0x0041f5fc	MATCH	55	-	@std@%allocator$tb%@$bdtr$qv
+0x0041f6d0	MATCH	268	-	@std@%basic_filebuf$tb$t20std@%char_traits$tb%%@$bctr$qi
+0x0041f7dc	MATCH	127	-	@std@%basic_filebuf$tb$t20std@%char_traits$tb%%@$bdtr$qv
+0x0041f85c	MATCH	312	-	@std@%basic_filebuf$tb$t20std@%char_traits$tb%%@close$qv
+0x0041f994	MATCH	62	-	@std@%basic_filebuf$tb$t20std@%char_traits$tb%%@showmanyc$qv
+0x0041f9d4	MATCH	3267	-	@std@%basic_filebuf$tb$t20std@%char_traits$tb%%@overflow$qb
+0x00420698	MATCH	485	-	@__rwstd@%facet_maker$t36std@%codecvt$tb$tc$t13std@mbstate_t%%@maker_func$qipxcui
+0x00420880	MATCH	42	-	@std@%codecvt$tb$tc$t13std@mbstate_t%@always_noconv$xqv
+0x004208ac	MATCH	219	-	@std@%basic_filebuf$tb$t20std@%char_traits$tb%%@pbackfail$qb
+0x00420988	MATCH	231	-	@std@%basic_filebuf$tb$t20std@%char_traits$tb%%@setbuf$qpbl
+0x00420a70	MATCH	3327	-	@std@%basic_filebuf$tb$t20std@%char_traits$tb%%@underflow$qv
+0x00421770	MATCH	3039	-	@std@%basic_filebuf$tb$t20std@%char_traits$tb%%@seekoff$qlii
+0x00422350	MATCH	42	-	@std@%codecvt$tb$tc$t13std@mbstate_t%@encoding$xqv
+0x0042237c	MATCH	1342	-	@std@%basic_filebuf$tb$t20std@%char_traits$tb%%@seekpos$q27std@%fpos$t13std@mbstate_t%i
+0x004228bc	MATCH	554	-	@std@%basic_filebuf$tb$t20std@%char_traits$tb%%@sync$qv
+0x00422ae8	MATCH	337	-	@std@%basic_filebuf$tb$t20std@%char_traits$tb%%@xsputn$qpxbl
+0x00422c3c	MATCH	19	-	@__rwstd@%numpunct_data$tc%@get_init_by_name_$qpxc
+0x00422c50	MATCH	45	-	@__rwstd@%numpunct_data$tc%@rw_init$qv
+0x00422c80	MATCH	314	-	@__rwstd@%numpunct_data$tc%@$bctr$qpx26__rwstd@%numpunct_init$tc%
+0x00422de8	MATCH	69	-	@__rwstd@%digit_writer_base_1$tc%@$bctr$qr12std@ios_baserx10std@locale
+0x00422e30	MATCH	161	-	@std@%numpunct$tc%@$bctr$quipx26__rwstd@%numpunct_init$tc%
+0x00422ef8	MATCH	854	-	@std@%numpunct$tc%@$bdtr$qv
+0x00423250	MATCH	11	-	@std@%numpunct$tc%@do_decimal_point$xqv
+0x0042325c	MATCH	11	-	@std@%numpunct$tc%@do_thousands_sep$xqv
+0x00423268	MATCH	200	-	@std@%numpunct$tc%@do_grouping$xqv
+0x00423330	MATCH	200	-	@std@%numpunct$tc%@do_falsename$xqv
+0x004233f8	MATCH	200	-	@std@%numpunct$tc%@do_truename$xqv
+0x004234c0	MATCH	889	-	@std@%numpunct$tc%@rw_init$qv
+0x0042383c	MATCH	311	-	@std@%basic_string$tc$t20std@%char_traits$tc%$t18std@%allocator$tc%%@$bdtr$qv
+0x00423974	MATCH	87	-	@std@%numpunct_byname$tc%@$bctr$qpxcui
+0x004239f8	MATCH	92	-	@std@%numpunct_byname$tc%@$bdtr$qv
+0x00423a54	MATCH	1591	-	@__rwstd@%digit_handler_base_1$tc%@$bctr$qrx10std@locale
+0x0042408c	MATCH	233	-	@__rwstd@%facet_maker$t17std@%numpunct$tc%%@maker_func$qipxcui
+0x00424178	MATCH	221	-	@__rwstd@%digit_writer$tc$t52std@%ostreambuf_iterator$tc$t20std@%char_traits$tc%%%@$bctr$qr52std@%ostreambuf_iterator$tc$t20std@%char_traits$tc%%r12std@ios_base
+0x00424258	MATCH	1435	-	@__rwstd@%digit_writer$tc$t52std@%ostreambuf_iterator$tc$t20std@%char_traits$tc%%%@put_digits$qc
+0x004247f4	MATCH	321	-	@__rwstd@%digit_writer$tc$t52std@%ostreambuf_iterator$tc$t20std@%char_traits$tc%%%@put_keyword$qrx67std@%basic_string$tc$t20std@%char_traits$tc%$t18std@%allocator$tc%%c
+0x00424938	MATCH	98	-	@std@%num_put$tc$t52std@%ostreambuf_iterator$tc$t20std@%char_traits$tc%%%@$bdtr$qv
+0x004249f8	MATCH	156	-	@std@%num_put$tc$t52std@%ostreambuf_iterator$tc$t20std@%char_traits$tc%%%@do_put$xq52std@%ostreambuf_iterator$tc$t20std@%char_traits$tc%%r12std@ios_basec4bool
+0x00424a94	MATCH	98	-	@std@%num_put$tc$t52std@%ostreambuf_iterator$tc$t20std@%char_traits$tc%%%@do_put$xq52std@%ostreambuf_iterator$tc$t20std@%char_traits$tc%%r12std@ios_basecpv
+0x00424af8	MATCH	98	-	@std@%num_put$tc$t52std@%ostreambuf_iterator$tc$t20std@%char_traits$tc%%%@do_put$xq52std@%ostreambuf_iterator$tc$t20std@%char_traits$tc%%r12std@ios_basecl
+0x00424b5c	MATCH	98	-	@std@%num_put$tc$t52std@%ostreambuf_iterator$tc$t20std@%char_traits$tc%%%@do_put$xq52std@%ostreambuf_iterator$tc$t20std@%char_traits$tc%%r12std@ios_basecul
+0x00424bc0	MATCH	100	-	@std@%num_put$tc$t52std@%ostreambuf_iterator$tc$t20std@%char_traits$tc%%%@do_put$xq52std@%ostreambuf_iterator$tc$t20std@%char_traits$tc%%r12std@ios_basecj
+0x00424c24	MATCH	100	-	@std@%num_put$tc$t52std@%ostreambuf_iterator$tc$t20std@%char_traits$tc%%%@do_put$xq52std@%ostreambuf_iterator$tc$t20std@%char_traits$tc%%r12std@ios_basecd
+0x00424c88	MATCH	105	-	@std@%num_put$tc$t52std@%ostreambuf_iterator$tc$t20std@%char_traits$tc%%%@do_put$xq52std@%ostreambuf_iterator$tc$t20std@%char_traits$tc%%r12std@ios_basecg
+0x00424cf4	MATCH	99	-	@std@%num_put$tc$t52std@%ostreambuf_iterator$tc$t20std@%char_traits$tc%%%@do_put$xq52std@%ostreambuf_iterator$tc$t20std@%char_traits$tc%%r12std@ios_basecs
+0x00424d58	MATCH	99	-	@std@%num_put$tc$t52std@%ostreambuf_iterator$tc$t20std@%char_traits$tc%%%@do_put$xq52std@%ostreambuf_iterator$tc$t20std@%char_traits$tc%%r12std@ios_basecus
+0x00424dbc	MATCH	98	-	@std@%num_put$tc$t52std@%ostreambuf_iterator$tc$t20std@%char_traits$tc%%%@do_put$xq52std@%ostreambuf_iterator$tc$t20std@%char_traits$tc%%r12std@ios_baseci
+0x00424e20	MATCH	98	-	@std@%num_put$tc$t52std@%ostreambuf_iterator$tc$t20std@%char_traits$tc%%%@do_put$xq52std@%ostreambuf_iterator$tc$t20std@%char_traits$tc%%r12std@ios_basecui
+0x00424e84	MATCH	1798	-	@std@$blsh$qr46std@%basic_ostream$tc$t20std@%char_traits$tc%%c
+0x0042558c	MATCH	861	-	@std@$blsh$qr46std@%basic_ostream$tc$t20std@%char_traits$tc%%pxc
+0x004258ec	MATCH	13	-	@std@__io_initialize$qrll
+0x00425f0c	MATCH	214	-	@std@%basic_ostream$tc$t20std@%char_traits$tc%%@sentry@$bdtr$qv
+0x0042617c	MATCH	176	-	@std@locale@$bdtr$qv
+0x0042622c	MATCH	96	-	@__rwstd@%string_ref$tc$t20std@%char_traits$tc%$t18std@%allocator$tc%%@$bdtr$qv
+0x00426300	MATCH	66	-	@std@%allocator_interface$t18std@%allocator$tc%$tc%@$bdtr$qv
+0x00426344	MATCH	66	-	@std@%allocator_interface$t18std@%allocator$tc%$t69__rwstd@%string_ref$tc$t20std@%char_traits$tc%$t18std@%allocator$tc%%%@$bdtr$qv
+0x00426474	MATCH	48	-	@std@exception@$bctr$qrx13std@exception
+0x00426654	MATCH	38	-	@std@logic_error@what$xqv
+0x0042667c	MATCH	5	-	@__rwstd@facet_imp@rw_init$qv
+0x00426684	MATCH	10	-	@std@%codecvt$tb$tc$t13std@mbstate_t%@get_id$xqv
+0x00426710	MATCH	10	-	@std@%codecvt$tc$tc$t13std@mbstate_t%@get_id$xqv
+0x00426798	MATCH	10	-	@std@%num_put$tc$t52std@%ostreambuf_iterator$tc$t20std@%char_traits$tc%%%@get_id$xqv
+0x004267a4	MATCH	10	-	@std@%numpunct$tc%@get_id$xqv
+0x00426868	MATCH	67	-	@__rwstd@facet_imp@$bdtr$qv
+0x00426908	MATCH	95	-	@std@locale@facet@$bdtr$qv
+0x00426968	MATCH	10	-	@std@%basic_ostream$tb$t20std@%char_traits$tb%%@3$vsn
+0x00426974	MATCH	10	-	@std@%basic_istream$tb$t20std@%char_traits$tb%%@3$vsn
+0x00426980	MATCH	10	-	@std@%basic_ostream$tc$t20std@%char_traits$tc%%@3$vsn
+0x0042698c	MATCH	10	-	@std@%basic_istream$tc$t20std@%char_traits$tc%%@3$vsn
+0x00426acc	MATCH	75	-	@__rwstd@%null_string_ref_rep$tb$t20std@%char_traits$tb%$t18std@%allocator$tb%%@$bdtr$qv
+0x00426b18	MATCH	75	-	@__rwstd@%null_string_ref_rep$tc$t20std@%char_traits$tc%$t18std@%allocator$tc%%@$bdtr$qv
+0x00426d18	MATCH	72	-	@__rwstd@%string_ref_rep$t18std@%allocator$tc%%@$bdtr$qv
+0x00426dbc	MATCH	72	-	@__rwstd@%string_ref_rep$t18std@%allocator$tb%%@$bdtr$qv
+0x00426e04	MATCH	847	-	@__rwstd@%numpunct_data$tc%@$bdtr$qv
+0x00427268	MATCH	850	-	@__rwstd@%numpunct_impl$tc%@$bdtr$qv
+0x004275bc	MATCH	292	-	@__rwstd@%punct_data$tc%@$bdtr$qv
+0x0042772c	MATCH	98	-	@std@%ctype$tb%@$bdtr$qv
+0x004277d8	MATCH	44	-	@_RWSTDMutex@$bdtr$qv
+0x00427804	MATCH	10	-	@std@%ctype$tb%@get_id$xqv
+0x00427810	MATCH	59	tree.cpp	_TEXT+0x0
+0x0042784c	MATCH	60	tree.cpp	_TEXT+0x3c
+0x00427888	MATCH	69	ios.cpp	_TEXT+0x0
+0x004278d0	MATCH	198	-	@std@ios_base@failure@$bctr$qrx67std@%basic_string$tc$t20std@%char_traits$tc%$t18std@%allocator$tc%%
+0x004279c0	MATCH	332	-	@std@ios_base@failure@$bdtr$qv
+0x00427b0c	MATCH	38	-	@std@ios_base@failure@what$xqv
+0x00427b34	MATCH	338	-	@std@ios_base@Init@$bctr$qv
+0x00427cac	MATCH	101	-	@std@ios_base@Init@$bdtr$qv
+0x00427d14	MATCH	110	-	@std@ios_base@$bctr$qv
+0x00427da0	MATCH	379	-	@std@ios_base@$bdtr$qv
+0x00427f6c	MATCH	360	iostream.cpp	_TEXT+0x0
+0x004280d4	MATCH	318	iostream.cpp	_TEXT+0x168
+0x00428214	MATCH	16	rwlocale.cpp	_TEXT+0x0
+0x00428224	MATCH	166	rwlocale.cpp	_TEXT+0x10
+0x004282cc	MATCH	90	rwlocale.cpp	_TEXT+0xb8
+0x00428328	MATCH	102	-	@__rwstd@ref_counted@$bdtr$qv
+0x00428390	MATCH	32	-	@__rwstd@locale_id_imp@init$xqv
+0x004283b0	MATCH	339	-	@__rwstd@locale_imp@$bctr$quiui
+0x00428504	MATCH	107	-	@__rwstd@%locale_vector$tp17__rwstd@facet_imp%@$bctr$quirxp17__rwstd@facet_imp
+0x00428570	MATCH	534	-	@__rwstd@%locale_vector$t67std@%basic_string$tc$t20std@%char_traits$tc%$t18std@%allocator$tc%%%@resize$qui67std@%basic_string$tc$t20std@%char_traits$tc%$t18std@%allocator$tc%%
+0x004287ac	MATCH	588	-	@__rwstd@locale_imp@$bdtr$qv
+0x00428a50	MATCH	51	-	@__rwstd@locale_imp@category_name$xqi
+0x00428a84	MATCH	140	-	@__rwstd@use_Clib_locale@$bctr$qpxci
+0x00428b38	MATCH	56	-	@__rwstd@use_Clib_locale@$bdtr$qv
+0x00428b70	MATCH	609	-	@std@locale@init$qv
+0x00428e70	MATCH	252	-	@std@locale@$basg$qrx10std@locale
+0x00428f6c	MATCH	335	-	@std@locale@install$xqp17__rwstd@facet_imprx13std@locale@id
+0x004290bc	MATCH	98	-	@std@%codecvt$tc$tc$t13std@mbstate_t%@$bdtr$qv
+0x00429120	MATCH	10	-	@std@%codecvt$tc$tc$t13std@mbstate_t%@do_out$xqr13std@mbstate_tpxct2rpxcpct5rpc
+0x0042912c	MATCH	10	-	@std@%codecvt$tc$tc$t13std@mbstate_t%@do_in$xqr13std@mbstate_tpxct2rpxcpct5rpc
+0x00429138	MATCH	32	-	@std@%codecvt$tc$tc$t13std@mbstate_t%@do_always_noconv$xqv
+0x00429158	MATCH	35	-	@std@%codecvt$tc$tc$t13std@mbstate_t%@do_encoding$xqv
+0x0042917c	MATCH	20	-	@std@%codecvt$tc$tc$t13std@mbstate_t%@do_length$xqrx13std@mbstate_tpxct2ui
+0x00429190	MATCH	35	-	@std@%codecvt$tc$tc$t13std@mbstate_t%@do_max_length$xqv
+0x004291b4	MATCH	98	-	@std@%codecvt$tb$tc$t13std@mbstate_t%@$bdtr$qv
+0x00429218	MATCH	122	-	@std@%codecvt$tb$tc$t13std@mbstate_t%@do_out$xqr13std@mbstate_tpxbt2rpxbpct5rpc
+0x00429294	MATCH	101	-	@std@%codecvt$tb$tc$t13std@mbstate_t%@do_in$xqr13std@mbstate_tpxct2rpxcpbt5rpb
+0x004292fc	MATCH	32	-	@std@%codecvt$tb$tc$t13std@mbstate_t%@do_always_noconv$xqv
+0x0042931c	MATCH	33	-	@std@%codecvt$tb$tc$t13std@mbstate_t%@do_encoding$xqv
+0x00429340	MATCH	74	-	@std@%codecvt$tb$tc$t13std@mbstate_t%@do_length$xqrx13std@mbstate_tpxbt2ui
+0x0042938c	MATCH	35	-	@std@%codecvt$tb$tc$t13std@mbstate_t%@do_max_length$xqv
+0x004293b0	MATCH	171	-	@__rwstd@digit_writer_base@$bctr$qr12std@ios_base
+0x00429504	MATCH	96	-	@__rwstd@%locale_vector$t67std@%basic_string$tc$t20std@%char_traits$tc%$t18std@%allocator$tc%%%@$bdtr$qv
+0x00429688	MATCH	40	-	@__rwstd@%locale_vector$tp17__rwstd@facet_imp%@$bdtr$qv
+0x004296b0	MATCH	638	-	@__rwstd@numpunct_base@get_named_init_$qpxc
+0x00429930	MATCH	68	-	@std@domain_error@$bctr$qrx67std@%basic_string$tc$t20std@%char_traits$tc%$t18std@%allocator$tc%%
+0x00429974	MATCH	95	-	@std@domain_error@$bdtr$qv
+0x00429a30	MATCH	224	-	@std@domain_error@$bctr$qrx16std@domain_error
+0x00429b30	MATCH	38	-	@__rwstd@digit_writer_base@digitize$qpv
+0x00429b58	MATCH	118	-	@__rwstd@digit_writer_base@get_pattern$qpct14bool
+0x00429bd0	MATCH	98	-	@__rwstd@digit_writer_base@digitize$qus
+0x00429c34	MATCH	98	-	@__rwstd@digit_writer_base@digitize$qs
+0x00429c98	MATCH	92	-	@__rwstd@digit_writer_base@digitize$qui
+0x00429cf4	MATCH	92	-	@__rwstd@digit_writer_base@digitize$qi
+0x00429d50	MATCH	92	-	@__rwstd@digit_writer_base@digitize$qul
+0x00429dac	MATCH	92	-	@__rwstd@digit_writer_base@digitize$ql
+0x00429e08	MATCH	97	-	@__rwstd@digit_writer_base@digitize$qj
+0x00429e6c	MATCH	142	-	@__rwstd@digit_writer_base@get_f_pattern$qpcc
+0x00429efc	MATCH	94	-	@__rwstd@digit_writer_base@digitize$qd
+0x00429f5c	MATCH	104	-	@__rwstd@digit_writer_base@digitize$qg
+0x00429fc4	MATCH	100	-	@__rwstd@digit_writer_base@calc_groups$qipxc
+0x0042a028	MATCH	8	char.cpp	_TEXT+0x0
+0x0042a030	MATCH	590	-	@std@%ctype$tc%@$bctr$qpx19std@ctype_base@mask4boolui
+0x0042a280	MATCH	146	-	@std@%ctype$tc%@$bdtr$qv
+0x0042a314	MATCH	50	-	@std@%ctype$tc%@do_toupper$xqc
+0x0042a348	MATCH	59	-	@std@%ctype$tc%@do_toupper$xqpcpxc
+0x0042a384	MATCH	50	-	@std@%ctype$tc%@do_tolower$xqc
+0x0042a3b8	MATCH	59	-	@std@%ctype$tc%@do_tolower$xqpcpxc
+0x0042a3f4	MATCH	10	-	@std@%ctype$tc%@get_id$xqv
+0x0042a400	MATCH	93	charby.cpp	_TEXT+0x0
+0x0042a460	MATCH	305	-	@std@%ctype_byname$tc%@$bctr$qpxcui
+0x0042a594	MATCH	92	-	@std@%ctype_byname$tc%@$bdtr$qv
+0x0042a5f0	MATCH	327	-	@std@%ctype_byname$tc%@get_mask_table$qpxc
+0x0042a738	MATCH	8	wchar.cpp	_TEXT+0x0
+0x0042a740	MATCH	145	-	@std@%ctype$tb%@$bctr$qui
+0x0042a7d4	MATCH	41	-	@std@%ctype$tb%@mask_of$qb
+0x0042a800	MATCH	35	-	@std@%ctype$tc%@classic_table$qv
+0x0042a824	MATCH	25	-	@std@%ctype$tb%@do_is$xq19std@ctype_base@maskb
+0x0042a840	MATCH	48	-	@std@%ctype$tb%@do_is$xqpxbt1p19std@ctype_base@mask
+0x0042a870	MATCH	45	-	@std@%ctype$tb%@do_scan_is$xq19std@ctype_base@maskpxbt2
+0x0042a8a0	MATCH	45	-	@std@%ctype$tb%@do_scan_not$xq19std@ctype_base@maskpxbt2
+0x0042a8d0	MATCH	31	-	@std@%ctype$tb%@do_toupper$xqb
+0x0042a8f0	MATCH	47	-	@std@%ctype$tb%@do_toupper$xqpbpxb
+0x0042a920	MATCH	31	-	@std@%ctype$tb%@do_tolower$xqb
+0x0042a940	MATCH	46	-	@std@%ctype$tb%@do_tolower$xqpbpxb
+0x0042a970	MATCH	10	-	@std@%ctype$tb%@do_widen$xqc
+0x0042a97c	MATCH	37	-	@std@%ctype$tb%@do_widen$xqpxct1pb
+0x0042a9a4	MATCH	25	-	@std@%ctype$tb%@do_narrow$xqbc
+0x0042a9c0	MATCH	58	-	@std@%ctype$tb%@do_narrow$xqpxbt1cpc
+0x0042a9fc	MATCH	30	memchr.ASM	___org_memchr
+0x0042aa1c	MATCH	36	memcpy.ASM	___org_memcpy
+0x0042aa40	MATCH	74	memmove.ASM	___org_memmove
+0x0042aa8c	MATCH	138	memset.ASM	___org_memset
+0x0042ab18	MATCH	24	wmemset.ASM	__wmemset
+0x0042ab30	MATCH	60	strcat.ASM	___org_strcat
+0x0042ab6c	MATCH	83	strchr.ASM	___org_strchr
+0x0042abc0	MATCH	75	strcmp.ASM	___org_strcmp
+0x0042ac0c	MATCH	47	strcpy.ASM	___org_strcpy
+0x0042ac3c	MATCH	90	strlen.ASM	___org_strlen
+0x0042ac98	MATCH	110	strncat.ASM	___org_strncat
+0x0042ad08	MATCH	39	strncmp.ASM	___org_strncmp
+0x0042ad30	MATCH	5	__strchr.ASM	@std@strchr$qpxci
+0x0042ad35	MATCH	5	__strchr.ASM	@std@strchr$qpci
+0x0042ad3c	MATCH	5	__strrch.ASM	@std@strrchr$qpxci
+0x0042ad41	MATCH	5	__strrch.ASM	@std@strrchr$qpci
+0x0042ad48	MATCH	108	memcmp.ASM	___org_memcmp
+0x0042adb4	MATCH	69	stricmp.c	___org_stricmp
+0x0042adfc	MATCH	79	strncpy.c	___org_strncpy
+0x0042ae4c	MATCH	93	strnicmp.c	___org_strnicmp
+0x0042aeac	MATCH	41	strrchr.c	___org_strrchr
+0x0042aed8	MATCH	110	strtok.c	___org_strtok
+0x0042af48	MATCH	24	wcslen.c	_wcslen
+0x0042af60	MATCH	63	wcscpy.c	_wcscpy
+0x0042afa0	MATCH	59	-	@__InitExceptBlockLDTC
+0x0042afdc	MATCH	1120	xxtype.cpp	_TEXT+0x0
+0x0042b43c	MATCH	55	-	@__typeIDname$qp4tpid
+0x0042b474	MATCH	219	-	@__isSameTypeID$qp4tpidt1
+0x0042b550	MATCH	271	-	@__isCompatTypeID$qp4tpidt1ipp4tpid
+0x0042b660	MATCH	31	-	@type_info@$bdtr$qv
+0x0042b680	MATCH	270	-	@__GetTypeInfo$qpvt1t1
+0x0042b790	MATCH	103	-	@type_info@name$xqv
+0x0042b7f8	MATCH	232	-	@__DynamicCast$qpvt1t1t1i
+0x0042b8e0	MATCH	122	-	@__adjustClassAdr$qpvp4tpidt2
+0x0042b9fc	MATCH	38	-	@type_info_hash@$bdtr$qv
+0x0042ba24	MATCH	43	xxv.cpp	_TEXT+0x0
+0x0042ba50	MATCH	91	-	@terminate$qv
+0x0042baac	MATCH	123	-	___call_terminate
+0x0042bb28	MATCH	37	-	@unexpected$qv
+0x0042bb50	MATCH	63	-	___call_unexpected
+0x0042bb90	MATCH	116	-	__ExceptInit
+0x0042bc04	MATCH	39	-	__GetExceptDLLinfoInternal
+0x0042bc2c	MATCH	10	defhandl.c	___DefHandler
+0x0042bc38	MATCH	237	except.c	_TEXT+0x0
+0x0042bd28	MATCH	26	except.c	__setexc
+0x0042bd44	MATCH	15	except.c	__unsetexc
+0x0042bd54	MATCH	19	except.c	__SetUserHandler
+0x0042bd68	MATCH	11	except.c	__unsetuserhandler
+0x0042bd74	MATCH	21	except.c	__init_except
+0x0042bd8c	MATCH	17	except.c	__exit_except
+0x0042bda0	MATCH	17	except.c	__InitDefaultHander
+0x0042bdb4	MATCH	21	setexc.ASM	__SetExceptionHandler
+0x0042bdc9	MATCH	44	setexc.ASM	__UnsetExceptionHandler
+0x0042bdf5	MATCH	5	setexc.ASM	__UnwindException
+0x0042bdfc	MATCH	6	ta.ASM	@jump$qv
+0x0042be02	MATCH	21	ta.ASM	___doGlobalUnwind
+0x0042be17	MATCH	7	ta.ASM	@invokeHnd$qv
+0x0042be20	MATCH	96	__close.c	___close
+0x0042be80	MATCH	45	__isatty.c	___isatty
+0x0042beb0	MATCH	23	__isatty.c	___isatty_osfhandle
+0x0042bec8	MATCH	132	__lseek.c	___lseek
+0x0042bf4c	MATCH	512	__open.c	___open
+0x0042bf4c	COPY	512	__wopen.c	___wopen	address already matched by __open.c: this copy is not the original's
+0x0042c14c	MATCH	107	__read.c	_TEXT+0x0
+0x0042c1b8	MATCH	326	__read.c	___read
+0x0042c300	MATCH	183	__write.c	_TEXT+0x0
+0x0042c3b8	MATCH	248	__write.c	___write
+0x0042c4b0	MATCH	17	_cfinfo.c	_TEXT+0x0
+0x0042c4c4	MATCH	66	_flshall.c	__flushall
+0x0042c508	MATCH	70	_read.c	___org__rtl_read
+0x0042c550	MATCH	25	_read.c	___org__read
+0x0042c56c	MATCH	70	_write.c	___org__rtl_write
+0x0042c5b4	MATCH	25	_write.c	___org__write
+0x0042c5d0	MATCH	125	allocbuf.c	__allocbuf
+0x0042c650	MATCH	7	close.ASM	___org_close
+0x0042c658	MATCH	143	fflush.c	___org_fflush
+0x0042c6e8	MATCH	100	flushout.c	__flushout
+0x0042c74c	MATCH	13	fmodeptr.c	__initfmode
+0x0042c75c	MATCH	217	fputn.c	___fputn
+0x0042c75c	COPY	59	fputnw.c	___fputnw	address already matched by fputn.c: this copy is not the original's
+0x0042c838	MATCH	13	handles.c	__lock_all_handles
+0x0042c848	MATCH	35	handles.c	__cleanup_handle_locks
+0x0042c86c	MATCH	13	handles.c	__unlock_all_handles
+0x0042c87c	MATCH	148	handles.c	__lock_handle
+0x0042c910	MATCH	37	handles.c	__unlock_handle
+0x0042c938	MATCH	64	handles.c	__get_handle
+0x0042c978	MATCH	104	handles.c	__dup_handle
+0x0042c9e0	MATCH	182	handles.c	__free_handle
+0x0042ca98	MATCH	339	handles.c	__init_handles
+0x0042cbec	MATCH	9	ioerror.c	___doserrno
+0x0042cbf8	MATCH	76	ioerror.c	___IOerror
+0x0042cc44	MATCH	32	ioerror.c	___DOSerror
+0x0042cc64	MATCH	18	ioerror.c	___NTerror
+0x0042cc78	MATCH	272	lputc.c	__lputc
+0x0042cd88	MATCH	7	lseek.ASM	___org_lseek
+0x0042cd90	MATCH	59	printf.c	___org_printf
+0x0042cd90	MATCH	59	printfw.c	_wprintf
+0x0042cdcc	MATCH	7	read.ASM	___org_read
+0x0042cdd4	MATCH	2217	scanner.c	__scanner
+0x0042cdd4	COPY	2378	scannerw.c	__scannerw	address already matched by scanner.c: this copy is not the original's
+0x0042d680	MATCH	552	scn2i64.c	___scantoint64
+0x0042d8a8	MATCH	40	sprintf.c	_TEXT+0x0
+0x0042d8d0	MATCH	36	sprintf.c	___org_sprintf
+0x0042d8f4	MATCH	36	sprintf.c	___org_vsprintf
+0x0042d918	MATCH	42	sscanf.c	_TEXT+0x0
+0x0042d918	COPY	43	sscanfw.c	_TEXT+0x0	address already matched by sscanf.c: this copy is not the original's
+0x0042d944	MATCH	35	sscanf.c	___org_sscanf
+0x0042d944	MATCH	35	sscanfw.c	_swscanf
+0x0042d968	MATCH	35	sscanf.c	___org_vsscanf
+0x0042d968	MATCH	35	sscanfw.c	_vswscanf
+0x0042d98c	MATCH	193	streams.c	__init_streams
+0x0042da50	MATCH	87	streams.c	__exit_streams
+0x0042daa8	MATCH	13	streams.c	__lock_all_streams
+0x0042dab8	MATCH	13	streams.c	__unlock_all_streams
+0x0042dac8	MATCH	164	streams.c	__lock_stream
+0x0042db6c	MATCH	35	streams.c	__cleanup_stream_locks
+0x0042db90	MATCH	52	streams.c	__unlock_stream
+0x0042dbc4	MATCH	45	vprinter.c	_TEXT+0x0
+0x0042dbf4	MATCH	38	vprinter.c	_TEXT+0x30
+0x0042dc1c	MATCH	52	vprinter.c	_TEXT+0x58
+0x0042dc50	MATCH	2349	vprinter.c	___vprinter
+0x0042dc50	COPY	2386	vprintrw.c	___vprinterw	address already matched by vprinter.c: this copy is not the original's
+0x0042e580	MATCH	7	write.ASM	___org_write
+0x0042e588	MATCH	49	xfflush.c	__xfflush
+0x0042e5bc	MATCH	6	cconv.c	_localeconv
+0x0042e5c4	MATCH	816	getinfo.c	__getLocaleTimeInfo
+0x0042e8f4	MATCH	4	getinfo.c	_TEXT+0x330
+0x0042e8f8	MATCH	339	getinfo.c	__getLocaleMonetaryInfo
+0x0042ea4c	MATCH	12	getinfo.c	__getLocaleMonetaryNegFmt
+0x0042ea58	MATCH	81	getinfo.c	__getLocaleNumericInfo
+0x0042eaac	MATCH	160	getinfo.c	__getLocaleEra
+0x0042eb4c	MATCH	22	is.c	_isalnum
+0x0042eb64	MATCH	18	is.c	_isascii
+0x0042eb78	MATCH	22	is.c	_isalpha
+0x0042eb90	MATCH	19	is.c	_iscntrl
+0x0042eba4	MATCH	19	is.c	_isdigit
+0x0042ebb8	MATCH	22	is.c	_isgraph
+0x0042ebd0	MATCH	19	is.c	_islower
+0x0042ebe4	MATCH	22	is.c	_isprint
+0x0042ebfc	MATCH	19	is.c	_ispunct
+0x0042ec10	MATCH	19	is.c	_isspace
+0x0042ec24	MATCH	19	is.c	_isupper
+0x0042ec38	MATCH	22	is.c	_isxdigit
+0x0042ec50	MATCH	23	wis.c	_iswalnum
+0x0042ec68	MATCH	20	wis.c	_iswascii
+0x0042ec7c	MATCH	23	wis.c	_iswalpha
+0x0042ec94	MATCH	20	wis.c	_iswcntrl
+0x0042eca8	MATCH	20	wis.c	_iswdigit
+0x0042ecbc	MATCH	23	wis.c	_iswgraph
+0x0042ecd4	MATCH	20	wis.c	_iswlower
+0x0042ece8	MATCH	23	wis.c	_iswprint
+0x0042ed00	MATCH	20	wis.c	_iswpunct
+0x0042ed14	MATCH	20	wis.c	_iswspace
+0x0042ed28	MATCH	20	wis.c	_iswupper
+0x0042ed3c	MATCH	23	wis.c	_iswxdigit
+0x0042ed54	MATCH	63	isctype.c	___isctype
+0x0042ed94	MATCH	85	iswctype.c	___iswctype
+0x0042edec	MATCH	122	mbyte1.c	___org_mblen
+0x0042ee68	MATCH	204	mbyte1.c	___org_mbtowc
+0x0042ef34	MATCH	113	mbyte1.c	___org_wctomb
+0x0042efa8	MATCH	357	mbyte1.c	___org_mbstowcs
+0x0042f110	MATCH	420	mbyte1.c	___org_wcstombs
+0x0042f2b4	MATCH	70	setlocal.c	___org_setlocale
+0x0042f2fc	MATCH	41	tolower.c	_tolower
+0x0042f328	MATCH	41	toupper.c	_toupper
+0x0042f354	MATCH	35	_ll.ASM	__llmul
+0x0042f377	MATCH	120	_ll.ASM	__lldiv
+0x0042f3ef	MATCH	73	_ll.ASM	__lludiv
+0x0042f438	MATCH	122	_ll.ASM	__llmod
+0x0042f4b2	MATCH	78	_ll.ASM	__llumod
+0x0042f500	MATCH	28	_ll.ASM	__llshl
+0x0042f51c	MATCH	28	_ll.ASM	__llshr
+0x0042f538	MATCH	28	_ll.ASM	__llushr
+0x0042f554	MATCH	19	clear87.ASM	__clear87
+0x0042f568	MATCH	40	ctrl87.ASM	__control87
+0x0042f590	MATCH	6	cvtentry.ASM	___realcvt
+0x0042f596	MATCH	6	cvtentry.ASM	___nextreal
+0x0042f59c	MATCH	6	cvtentry.ASM	__scantod
+0x0042f5a2	MATCH	6	cvtentry.ASM	__scanrslt
+0x0042f5a8	MATCH	13	fabs.ASM	_fabs
+0x0042f5b8	MATCH	22	fpreset.ASM	__fpreset
+0x0042f5d0	MATCH	40	ftol.ASM	@_ftol$qv
+0x0042f5f8	MATCH	45	fuildq.ASM	__fuildq
+0x0042f628	MATCH	33	fuistq.ASM	__fuistq
+0x0042f64c	MATCH	17	fxam.ASM	__fxam
+0x0042f660	MATCH	177	int64toa.c	___int64toa
+0x0042f714	MATCH	37	qdiv10.ASM	__qdiv10
+0x0042f73c	MATCH	46	qmul10.ASM	__qmul10
+0x0042f76c	MATCH	58	sqrt.ASM	___org_sqrt
+0x0042f7a8	MATCH	103	atol.c	___org_atol
+0x0042f810	MATCH	15	atol.c	___org_atoi
+0x0042f820	MATCH	12	cvtfak.c	_TEXT+0x0
+0x0042f82c	MATCH	12	cvtfak.c	_TEXT+0xc
+0x0042f838	MATCH	12	cvtfakw.c	_TEXT+0x0
+0x0042f844	MATCH	12	cvtfakw.c	_TEXT+0xc
+0x0042f850	MATCH	253	ldtrunc.c	___ldtrunc
+0x0042f950	MATCH	113	longtoa.c	___longtoa
+0x0042f950	COPY	140	longtow.c	___longtow	address already matched by longtoa.c: this copy is not the original's
+0x0042f9c4	MATCH	27	longtoa.c	___utoa
+0x0042f9c4	MATCH	27	longtow.c	___utow
+0x0042f9e0	MATCH	42	matherr.c	___org__matherr
+0x0042fa0c	MATCH	46	matherrl.c	___org__matherrl
+0x0042fa3c	MATCH	22	mathptr.c	__initmatherr
+0x0042fa54	MATCH	738	realcvt.c	_TEXT+0x0
+0x0042fd38	MATCH	21	realcvt.c	__cvt_init
+0x0042fd50	MATCH	794	realcvtw.c	_TEXT+0x0
+0x0043006c	MATCH	21	realcvtw.c	__cvt_initw
+0x00430084	MATCH	116	scantod.c	_TEXT+0x0
+0x004300f8	MATCH	1112	scantod.c	_TEXT+0x74
+0x00430550	MATCH	21	scantod.c	__scan_init
+0x00430568	MATCH	1228	scanwtod.c	_TEXT+0x0
+0x00430a34	MATCH	21	scanwtod.c	__scan_initw
+0x00430a4c	MATCH	713	xcvt.c	___xcvt
+0x00430d18	MATCH	744	xcvtw.c	___xcvtw
+0x00431000	MATCH	176	_matherr.c	___matherr
+0x004310b0	MATCH	376	_pow10.c	__pow10
+0x00431228	MATCH	289	mbctype.c	__setmbcp
+0x0043134c	MATCH	13	mbctype.c	__initMBCSTable
+0x0043135c	MATCH	32	mbisspc.c	__ismbcspace
+0x0043137c	MATCH	86	mbsrchr.c	__mbsrchr
+0x004313d4	MATCH	18	errormsg.c	_TEXT+0x0
+0x004313e8	MATCH	70	errormsg.c	_TEXT+0x14
+0x00431430	MATCH	223	errormsg.c	__ErrorMessage
+0x00431510	MATCH	15	errormsg.c	___ErrorMessage
+0x00431520	MATCH	23	errormsg.c	__ErrorExit
+0x00431538	MATCH	93	ermsghlp.c	_TEXT+0x0
+0x00431598	MATCH	91	ermsghlp.c	__ErrorMessageHelper
+0x004315f4	MATCH	137	platform.c	_TEXT+0x0
+0x00431680	MATCH	69	assert.c	_TEXT+0x0
+0x004316c8	MATCH	94	assert.c	__assert
+0x00431728	MATCH	9	errno.c	___errno
+0x00431734	MATCH	16	-	__pure_error_
+0x00431744	MATCH	38	qsort.c	_TEXT+0x0
+0x0043176c	MATCH	482	qsort.c	_TEXT+0x28
+0x00431950	MATCH	42	qsort.c	___org_qsort
+0x0043197c	MATCH	20	abort.c	__abort
+0x00431990	MATCH	14	abort.c	_abort
+0x004319a0	MATCH	1	exit.c	_TEXT+0x0
+0x004319a4	MATCH	115	exit.c	_TEXT+0x4
+0x00431a18	MATCH	21	exit.c	_exit
+0x00431a30	MATCH	21	exit.c	__exit
+0x00431a48	MATCH	15	exit.c	__cexit
+0x00431a58	MATCH	15	exit.c	__c_exit
+0x00431a68	MATCH	1	nowild.c	__initwild
+0x00431a6c	MATCH	404	setargv.c	__setargv
+0x00431c00	MATCH	60	setargv.c	__exitargv
+0x00431c00	MATCH	60	wsetargv.c	__wexitargv
+0x00431c3c	MATCH	115	setargv.c	_TEXT+0x1d0
+0x00431cb0	MATCH	176	setargv.c	__addarg
+0x00431cb0	COPY	151	strerror.c	_TEXT+0x0	address already matched by setargv.c: this copy is not the original's
+0x00431cb0	COPY	102	strtod.c	___org__strtold	address already matched by setargv.c: this copy is not the original's
+0x00431cb0	COPY	49	strtod.c	___org_strtod	address already matched by setargv.c: this copy is not the original's
+0x00431cb0	COPY	104	wcstod.c	__wcstold	address already matched by setargv.c: this copy is not the original's
+0x00431cb0	COPY	49	wcstod.c	_wcstod	address already matched by setargv.c: this copy is not the original's
+0x00431d60	MATCH	19	atof.c	___org_atof
+0x00431d60	MATCH	19	atold.c	___org__atold
+0x00431d60	MATCH	19	setargv.c	_TEXT+0x2f4
+0x00431d60	MATCH	19	strerror.c	___org_strerror
+0x00431d60	MATCH	19	wtof.c	__wtof
+0x00431d60	MATCH	19	wtold.c	__wtold
+0x00431d74	MATCH	55	setargv0.c	_TEXT+0x0
+0x00431dac	MATCH	13	setargv0.c	_TEXT+0x38
+0x00431dbc	MATCH	13	setenvp.c	__lock_env
+0x00431dcc	MATCH	13	setenvp.c	__unlock_env
+0x00431ddc	MATCH	49	setenvp.c	_TEXT+0x20
+0x00431e10	MATCH	330	setenvp.c	__expandblock
+0x00431f5c	MATCH	50	setenvp.c	_TEXT+0x1a0
+0x00431f90	MATCH	457	signal.c	_TEXT+0x0
+0x0043215c	MATCH	179	signal.c	_signal
+0x00432210	MATCH	156	signal.c	___org_raise
+0x004322ac	MATCH	14	initexit.c	__terminate
+0x004322bc	MATCH	3	initexit.c	__create_shmem
+0x004322c0	MATCH	3	initexit.c	_TEXT+0x14
+0x004322c4	MATCH	170	initexit.c	__init_exit_proc
+0x00432370	MATCH	118	initexit.c	__cleanup
+0x004323e8	MATCH	13	initexit.c	__lock_exit
+0x004323f8	MATCH	13	initexit.c	__unlock_exit
+0x00432408	MATCH	19	initexit.c	_TEXT+0x15c
+0x0043241c	MATCH	362	startup.c	__startup
+0x00432588	MATCH	32	startup.c	_TEXT+0x16c
+0x00432588	COPY	32	wstartup.c	_TEXT+0x190	address already matched by startup.c: this copy is not the original's
+0x004325a8	MATCH	12	tls.c	___GetTlsIndex
+0x004325b4	MATCH	12	tls.c	___GetStkIndex
+0x004325c0	MATCH	79	tls.c	__init_tls
+0x00432610	MATCH	38	thrddata.c	__thread_data
+0x00432638	MATCH	150	thrddata.c	__thread_data_new
+0x004326d0	MATCH	49	thrddata.c	__thread_data_del
+0x00432704	MATCH	19	thrddata.c	_TEXT+0xf4
+0x00432718	MATCH	175	thrddata.c	_TEXT+0x108
+0x004327c8	MATCH	100	_lock.c	__create_lock
+0x0043282c	MATCH	14	_lock.c	__lock_nt
+0x0043283c	MATCH	14	_lock.c	__unlock_nt
+0x0043284c	MATCH	58	_lock.c	__lock_error
+0x00432888	MATCH	21	_lock.c	_TEXT+0xc0
+0x004328a0	MATCH	42	getdate.c	___org_getdate
+0x004328cc	MATCH	56	getdate.c	___org_gettime
+0x00432904	MATCH	43	xx.cpp	_TEXT+0x0
+0x0043292f	MATCH	618	xx.cpp	___JumpToCatch__
+0x00432b99	MATCH	247	xx.cpp	___raiseDebuggerException
+0x00432c90	MATCH	698	xx.cpp	_TEXT+0x38c
+0x00432f4a	MATCH	53	xx.cpp	@_ThrowExceptionLDTC$qpvt1t1t1uiuiuipuct1
+0x00432f7f	MATCH	107	xx.cpp	@_ReThrowException$quipuc
+0x00432fea	MATCH	316	xx.cpp	__Global_unwind
+0x00433126	MATCH	954	xx.cpp	@_CatchCleanup$qv
+0x004334e0	MATCH	363	xx.cpp	_TEXT+0xbdc
+0x0043364b	MATCH	19	xx.cpp	__Local_unwind
+0x0043365e	MATCH	105	xx.cpp	__Return_unwind
+0x004336c7	MATCH	2317	xx.cpp	__ExceptionHandler
+0x00433fd4	MATCH	1156	xx.cpp	_TEXT+0x16d0
+0x00434458	MATCH	84	xx.cpp	__CurrExcContext
+-	UNUSED	80	-	@%Vector$t10VolumeItem%@begin$qv	not laid out: nothing the link lays out refers to it (ilink32 keeps a virtual segment only when a laid-out segment refers to it, the first copy in link order); its bytes occur at 1 address of the original, the first 0x004020e8 (@%Vector$tui%@begin$qv MATCHes there)
+-	UNUSED	107	-	@%Vector$t36Persistent@AbstractTaggedClass@Field%@increment$qv	not laid out: nothing the link lays out refers to it (ilink32 keeps a virtual segment only when a laid-out segment refers to it, the first copy in link order); its bytes occur at 3 addresses of the original, the first 0x004028c8 (@%Vector$ti%@increment$qv MATCHes there)
+-	UNUSED	116	-	@%Vector$t36Persistent@AbstractTaggedClass@Field%@setSize$qi	not laid out: nothing the link lays out refers to it (ilink32 keeps a virtual segment only when a laid-out segment refers to it, the first copy in link order); its bytes occur at 1 address of the original, the first 0x00413d88 (@%Vector$tui%@setSize$qi MATCHes there)
+-	UNUSED	10	-	@%Vector$t36Persistent@AbstractTaggedClass@Field%@size$xqv	not laid out: nothing the link lays out refers to it (ilink32 keeps a virtual segment only when a laid-out segment refers to it, the first copy in link order); its bytes occur at 6 addresses of the original, the first 0x00402064 (@%Vector$t12MPMFileEntry%@size$xqv MATCHes there)
+-	UNUSED	82	-	@%Vector$tp6HKEY__%@$bctr$qs	not laid out: nothing the link lays out refers to it (ilink32 keeps a virtual segment only when a laid-out segment refers to it, the first copy in link order); its bytes occur at 4 addresses of the original, the first 0x00402a18 (@%Vector$ti%@$bctr$qs MATCHes there)
+-	UNUSED	58	-	@%Vector$tp6HKEY__%@$bdtr$qv	not laid out: nothing the link lays out refers to it (ilink32 keeps a virtual segment only when a laid-out segment refers to it, the first copy in link order); its bytes occur at 4 addresses of the original, the first 0x00402144 (@%Vector$tui%@$bdtr$qv MATCHes there)
+-	UNUSED	88	-	@%Vector$tp6HKEY__%@decrement$qv	not laid out: nothing the link lays out refers to it (ilink32 keeps a virtual segment only when a laid-out segment refers to it, the first copy in link order); its bytes occur at 1 address of the original, the first 0x00402934 (@%Vector$ti%@decrement$qv MATCHes there)
+-	UNUSED	107	-	@%Vector$tp6HKEY__%@increment$qv	not laid out: nothing the link lays out refers to it (ilink32 keeps a virtual segment only when a laid-out segment refers to it, the first copy in link order); its bytes occur at 3 addresses of the original, the first 0x004028c8 (@%Vector$ti%@increment$qv MATCHes there)
+-	UNUSED	93	-	@%Vector$tp6HKEY__%@last$qv	not laid out: nothing the link lays out refers to it (ilink32 keeps a virtual segment only when a laid-out segment refers to it, the first copy in link order); its bytes occur at 1 address of the original, the first 0x00403684 (@%Vector$ti%@last$qv MATCHes there)
+-	UNUSED	83	-	@%Vector$tp6HKEY__%@pop_back$qv	not laid out: nothing the link lays out refers to it (ilink32 keeps a virtual segment only when a laid-out segment refers to it, the first copy in link order); its bytes occur at 1 address of the original, the first 0x0040284c (@%Vector$ti%@pop_back$qv MATCHes there)
+-	UNUSED	103	-	@%Vector$tp6HKEY__%@push_back$qrxp6HKEY__	not laid out: nothing the link lays out refers to it (ilink32 keeps a virtual segment only when a laid-out segment refers to it, the first copy in link order); its bytes occur at 2 addresses of the original, the first 0x00402780 (@%Vector$ti%@push_back$qrxi MATCHes there)
+-	UNUSED	392	-	@%Vector$tp6HKEY__%@resize$qi	not laid out: nothing the link lays out refers to it (ilink32 keeps a virtual segment only when a laid-out segment refers to it, the first copy in link order); its bytes occur at 3 addresses of the original, the first 0x00402a88 (@%Vector$ti%@resize$qi MATCHes there)
+-	UNUSED	10	-	@%Vector$tp6HKEY__%@size$xqv	not laid out: nothing the link lays out refers to it (ilink32 keeps a virtual segment only when a laid-out segment refers to it, the first copy in link order); its bytes occur at 6 addresses of the original, the first 0x00402064 (@%Vector$t12MPMFileEntry%@size$xqv MATCHes there)
+-	UNUSED	10	-	@%Vector$tpc%@size$xqv	not laid out: nothing the link lays out refers to it (ilink32 keeps a virtual segment only when a laid-out segment refers to it, the first copy in link order); its bytes occur at 6 addresses of the original, the first 0x00402064 (@%Vector$t12MPMFileEntry%@size$xqv MATCHes there)
+-	UNUSED	82	-	@%Vector$tpv%@$bctr$qs	not laid out: nothing the link lays out refers to it (ilink32 keeps a virtual segment only when a laid-out segment refers to it, the first copy in link order); its bytes occur at 4 addresses of the original, the first 0x00402a18 (@%Vector$ti%@$bctr$qs MATCHes there)
+-	UNUSED	58	-	@%Vector$tpv%@$bdtr$qv	not laid out: nothing the link lays out refers to it (ilink32 keeps a virtual segment only when a laid-out segment refers to it, the first copy in link order); its bytes occur at 4 addresses of the original, the first 0x00402144 (@%Vector$tui%@$bdtr$qv MATCHes there)
+-	UNUSED	81	-	@%Vector$tpv%@clear$qv	not laid out: nothing the link lays out refers to it (ilink32 keeps a virtual segment only when a laid-out segment refers to it, the first copy in link order); its bytes occur at 1 address of the original, the first 0x00402da4 (@%Vector$t12MPMFileEntry%@clear$qv MATCHes there)
+-	UNUSED	93	-	@%Vector$tpv%@last$qv	not laid out: nothing the link lays out refers to it (ilink32 keeps a virtual segment only when a laid-out segment refers to it, the first copy in link order); its bytes occur at 1 address of the original, the first 0x00403684 (@%Vector$ti%@last$qv MATCHes there)
+-	UNUSED	68	-	@%VectorPtr$tp25VolumeRStream@SearchPathA%@$bdtr$qv	not laid out: nothing the link lays out refers to it (ilink32 keeps a virtual segment only when a laid-out segment refers to it, the first copy in link order); its bytes occur at 3 addresses of the original, the first 0x00402278 (@BitVector@$bdtr$qv MATCHes there)
+-	UNUSED	68	-	@%VectorPtr$tpc%@$bdtr$qv	not laid out: nothing the link lays out refers to it (ilink32 keeps a virtual segment only when a laid-out segment refers to it, the first copy in link order); its bytes occur at 3 addresses of the original, the first 0x00402278 (@BitVector@$bdtr$qv MATCHes there)
+-	UNUSED	14	-	@%VectorPtr$tpc%@last$qv	not laid out: nothing the link lays out refers to it (ilink32 keeps a virtual segment only when a laid-out segment refers to it, the first copy in link order); its bytes occur at 6 addresses of the original, the first 0x00401d90 (@MPMFileList@getNumFiles$xqv MATCHes there)
+-	UNUSED	19	-	@%VectorPtr$tpc%@push_back$qrxpc	not laid out: nothing the link lays out refers to it (ilink32 keeps a virtual segment only when a laid-out segment refers to it, the first copy in link order); its bytes occur at 4 addresses of the original, the first 0x0040f83c (@%VectorPtr$tpv%@$bsubs$qi MATCHes there)
+-	UNUSED	68	-	@%VectorPtr$tpv%@$bdtr$qv	not laid out: nothing the link lays out refers to it (ilink32 keeps a virtual segment only when a laid-out segment refers to it, the first copy in link order); its bytes occur at 3 addresses of the original, the first 0x00402278 (@BitVector@$bdtr$qv MATCHes there)
+-	UNUSED	60	-	@AlphaColorMatcher@$bctr$qv	not laid out: nothing the link lays out refers to it (ilink32 keeps a virtual segment only when a laid-out segment refers to it, the first copy in link order); its bytes occur at 2 addresses of the original, the first 0x004058ac (@std@bad_alloc@$bctr$qv MATCHes there)
+-	UNUSED	89	-	@AlphaColorMatcher@$bdtr$qv	not laid out: nothing the link lays out refers to it (ilink32 keeps a virtual segment only when a laid-out segment refers to it, the first copy in link order); its bytes occur at 1 address of the original, the first 0x0040d420 (@BlockStream@$bdtr$qv MATCHes there)
+-	UNUSED	61	-	@BlockRWStream@$bctr$qv	not laid out: nothing the link lays out refers to it (ilink32 keeps a virtual segment only when a laid-out segment refers to it, the first copy in link order); its bytes occur at 1 address of the original, the first 0x0040dacc (@BlockRStream@$bctr$qv MATCHes there)
+-	UNUSED	101	-	@BlockRWStream@$bdtr$qv	not laid out: nothing the link lays out refers to it (ilink32 keeps a virtual segment only when a laid-out segment refers to it, the first copy in link order); its bytes occur at 1 address of the original, the first 0x0040db28 (@BlockRStream@$bdtr$qv MATCHes there)
+-	UNUSED	133	-	@BlockRWStream@open$qr8StreamIO	not laid out: nothing the link lays out refers to it (ilink32 keeps a virtual segment only when a laid-out segment refers to it, the first copy in link order); its bytes occur at 1 address of the original, the first 0x0040db90 (@BlockRStream@open$qr8StreamIO MATCHes there)
+-	UNUSED	135	-	@GFXBitmap@load$qpxcul	not laid out: nothing the link lays out refers to it (ilink32 keeps a virtual segment only when a laid-out segment refers to it, the first copy in link order); its bytes occur at 1 address of the original, the first 0x0040ff40 (@GFXBitmap@load$qp8StreamIOul MATCHes there)
+-	UNUSED	135	-	@GFXBitmapArray@load$qpxcul	not laid out: nothing the link lays out refers to it (ilink32 keeps a virtual segment only when a laid-out segment refers to it, the first copy in link order); its bytes occur at 1 address of the original, the first 0x00410d8c (@GFXBitmapArray@load$qp8StreamIOul MATCHes there)
+-	UNUSED	5	-	@GFXFont@dump$qv	not laid out: nothing the link lays out refers to it (ilink32 keeps a virtual segment only when a laid-out segment refers to it, the first copy in link order); its bytes occur at 5 addresses of the original, the first 0x0040be50 (@ColorMatcher@setZeroColor$qrx15tagPALETTEENTRY MATCHes there)
+-	UNUSED	11	-	@GFXFont@getSpacing$qv	not laid out: nothing the link lays out refers to it (ilink32 keeps a virtual segment only when a laid-out segment refers to it, the first copy in link order); its bytes occur at 3 addresses of the original, the first 0x004094ac (@MPMOptions@getNumShadeLevels$xqv MATCHes there)
+-	UNUSED	5	-	@GFXObsoleteFont@dump$qv	not laid out: nothing the link lays out refers to it (ilink32 keeps a virtual segment only when a laid-out segment refers to it, the first copy in link order); its bytes occur at 5 addresses of the original, the first 0x0040be50 (@ColorMatcher@setZeroColor$qrx15tagPALETTEENTRY MATCHes there)
+-	UNUSED	7	-	@GFXPalette@getSaveSize$qv	not laid out: nothing the link lays out refers to it (ilink32 keeps a virtual segment only when a laid-out segment refers to it, the first copy in link order); its bytes occur at 11 addresses of the original, the first 0x004088c0 (@std@value_type$qpx11quantVector MATCHes there)
+-	UNUSED	68	-	@MemRWStream@$bdtr$qv	not laid out: nothing the link lays out refers to it (ilink32 keeps a virtual segment only when a laid-out segment refers to it, the first copy in link order); its bytes occur at 3 addresses of the original, the first 0x00402278 (@BitVector@$bdtr$qv MATCHes there)
+-	UNUSED	13	-	@Phoenix_Assert@installCallback$qpqpxct1$v	not laid out: nothing the link lays out refers to it (ilink32 keeps a virtual segment only when a laid-out segment refers to it, the first copy in link order); its bytes occur at 3 addresses of the original, the first 0x004024f0 (@MPMGlobalState@setVerbosityLevel$qxi MATCHes there)
+-	UNUSED	141	-	@RGBColorMatcher@$bdtr$qv	not laid out: nothing the link lays out refers to it (ilink32 keeps a virtual segment only when a laid-out segment refers to it, the first copy in link order); its bytes occur at 1 address of the original, the first 0x0040bef4 (@RGBBVColorMatcher@$bdtr$qv MATCHes there)
+-	UNUSED	68	-	@RLERStream@$bdtr$qv	not laid out: nothing the link lays out refers to it (ilink32 keeps a virtual segment only when a laid-out segment refers to it, the first copy in link order); its bytes occur at 3 addresses of the original, the first 0x00402278 (@BitVector@$bdtr$qv MATCHes there)
+-	UNUSED	19	-	@ResourceManager@setWriteablePath$qpxc	not laid out: nothing the link lays out refers to it (ilink32 keeps a virtual segment only when a laid-out segment refers to it, the first copy in link order); its bytes occur at 4 addresses of the original, the first 0x0040f83c (@%VectorPtr$tpv%@$bsubs$qi MATCHes there)
+-	UNUSED	36	-	@ResourceObject@$bdtr$qv	not laid out: nothing the link lays out refers to it (ilink32 keeps a virtual segment only when a laid-out segment refers to it, the first copy in link order); its bytes occur at 3 addresses of the original, the first 0x0040c4a0 (@Phoenix_Assert@$bdtr$qv MATCHes there)
+-	UNUSED	11	-	@ResourceObject@getNext$xqv	not laid out: nothing the link lays out refers to it (ilink32 keeps a virtual segment only when a laid-out segment refers to it, the first copy in link order); its bytes occur at 2 addresses of the original, the first 0x0040eea8 (@StreamIO@getLastSize$xqv MATCHes there)
+-	UNUSED	11	-	@ResourceType@getTimeoutDelay$xqv	not laid out: nothing the link lays out refers to it (ilink32 keeps a virtual segment only when a laid-out segment refers to it, the first copy in link order); its bytes occur at 1 address of the original, the first 0x0040ee9c (@StreamIO@getStatus$xqv MATCHes there)
+-	UNUSED	23	-	@StreamIO@write$qc	not laid out: nothing the link lays out refers to it (ilink32 keeps a virtual segment only when a laid-out segment refers to it, the first copy in link order); its bytes occur at 1 address of the original, the first 0x0040e78c (@StreamIO@write$quc MATCHes there)
+-	UNUSED	23	-	@StreamIO@write$qs	not laid out: nothing the link lays out refers to it (ilink32 keeps a virtual segment only when a laid-out segment refers to it, the first copy in link order); its bytes occur at 1 address of the original, the first 0x00413d58 (@StreamIO@write$qus MATCHes there)
+-	UNUSED	10	-	@String@c_str$xqv	not laid out: nothing the link lays out refers to it (ilink32 keeps a virtual segment only when a laid-out segment refers to it, the first copy in link order); its bytes occur at 6 addresses of the original, the first 0x00402064 (@%Vector$t12MPMFileEntry%@size$xqv MATCHes there)
+-	UNUSED	292	-	@TDiagGroup@$bdtr$qv	not laid out: nothing the link lays out refers to it (ilink32 keeps a virtual segment only when a laid-out segment refers to it, the first copy in link order); its bytes occur at 1 address of the original, the first 0x004275bc (@__rwstd@%punct_data$tc%@$bdtr$qv MATCHes there)
+-	UNUSED	5	-	@__rwstd@%digit_map$tc%@init$qrx14std@%ctype$tc%	not laid out: nothing the link lays out refers to it (ilink32 keeps a virtual segment only when a laid-out segment refers to it, the first copy in link order); its bytes occur at 5 addresses of the original, the first 0x0040be50 (@ColorMatcher@setZeroColor$qrx15tagPALETTEENTRY MATCHes there)
+-	UNUSED	221	-	@__rwstd@%digit_writer$tb$t52std@%ostreambuf_iterator$tb$t20std@%char_traits$tb%%%@$bctr$qr52std@%ostreambuf_iterator$tb$t20std@%char_traits$tb%%r12std@ios_base	not laid out: nothing the link lays out refers to it (ilink32 keeps a virtual segment only when a laid-out segment refers to it, the first copy in link order); its bytes occur at 1 address of the original, the first 0x00424178 (@__rwstd@%digit_writer$tc$t52std@%ostreambuf_iterator$tc$t20std@%char_traits$tc%%%@$bctr$qr52std@%ostreambuf_iterator$tc$t20std@%char_traits$tc%%r12std@ios_base MATCHes there)
+-	UNUSED	69	-	@__rwstd@%digit_writer_base_1$tb%@$bctr$qr12std@ios_baserx10std@locale	not laid out: nothing the link lays out refers to it (ilink32 keeps a virtual segment only when a laid-out segment refers to it, the first copy in link order); its bytes occur at 1 address of the original, the first 0x00422de8 (@__rwstd@%digit_writer_base_1$tc%@$bctr$qr12std@ios_baserx10std@locale MATCHes there)
+-	UNUSED	485	-	@__rwstd@%facet_maker$t72std@%num_get$tb$t52std@%istreambuf_iterator$tb$t20std@%char_traits$tb%%%%@maker_func$qipxcui	not laid out: nothing the link lays out refers to it (ilink32 keeps a virtual segment only when a laid-out segment refers to it, the first copy in link order); its bytes occur at 1 address of the original, the first 0x0041938c (@__rwstd@%facet_maker$t72std@%num_put$tc$t52std@%ostreambuf_iterator$tc$t20std@%char_traits$tc%%%%@maker_func$qipxcui MATCHes there)
+-	UNUSED	485	-	@__rwstd@%facet_maker$t72std@%num_get$tc$t52std@%istreambuf_iterator$tc$t20std@%char_traits$tc%%%%@maker_func$qipxcui	not laid out: nothing the link lays out refers to it (ilink32 keeps a virtual segment only when a laid-out segment refers to it, the first copy in link order); its bytes occur at 1 address of the original, the first 0x0041938c (@__rwstd@%facet_maker$t72std@%num_put$tc$t52std@%ostreambuf_iterator$tc$t20std@%char_traits$tc%%%%@maker_func$qipxcui MATCHes there)
+-	UNUSED	485	-	@__rwstd@%facet_maker$t72std@%num_put$tb$t52std@%ostreambuf_iterator$tb$t20std@%char_traits$tb%%%%@maker_func$qipxcui	not laid out: nothing the link lays out refers to it (ilink32 keeps a virtual segment only when a laid-out segment refers to it, the first copy in link order); its bytes occur at 1 address of the original, the first 0x0041938c (@__rwstd@%facet_maker$t72std@%num_put$tc$t52std@%ostreambuf_iterator$tc$t20std@%char_traits$tc%%%%@maker_func$qipxcui MATCHes there)
+-	UNUSED	5	-	@__rwstd@%moneypunct_data$tb%@rw_init$qv	not laid out: nothing the link lays out refers to it (ilink32 keeps a virtual segment only when a laid-out segment refers to it, the first copy in link order); its bytes occur at 5 addresses of the original, the first 0x0040be50 (@ColorMatcher@setZeroColor$qrx15tagPALETTEENTRY MATCHes there)
+-	UNUSED	5	-	@__rwstd@%moneypunct_data$tc%@rw_init$qv	not laid out: nothing the link lays out refers to it (ilink32 keeps a virtual segment only when a laid-out segment refers to it, the first copy in link order); its bytes occur at 5 addresses of the original, the first 0x0040be50 (@ColorMatcher@setZeroColor$qrx15tagPALETTEENTRY MATCHes there)
+-	UNUSED	45	-	@__rwstd@%numpunct_data$tb%@rw_init$qv	not laid out: nothing the link lays out refers to it (ilink32 keeps a virtual segment only when a laid-out segment refers to it, the first copy in link order); its bytes occur at 1 address of the original, the first 0x00422c50 (@__rwstd@%numpunct_data$tc%@rw_init$qv MATCHes there)
+-	UNUSED	292	-	@__rwstd@%punct_data$tb%@$bdtr$qv	not laid out: nothing the link lays out refers to it (ilink32 keeps a virtual segment only when a laid-out segment refers to it, the first copy in link order); its bytes occur at 1 address of the original, the first 0x004275bc (@__rwstd@%punct_data$tc%@$bdtr$qv MATCHes there)
+-	UNUSED	96	-	@__rwstd@%string_ref$tb$t20std@%char_traits$tb%$t18std@%allocator$tb%%@$bdtr$qv	not laid out: nothing the link lays out refers to it (ilink32 keeps a virtual segment only when a laid-out segment refers to it, the first copy in link order); its bytes occur at 1 address of the original, the first 0x0042622c (@__rwstd@%string_ref$tc$t20std@%char_traits$tc%$t18std@%allocator$tc%%@$bdtr$qv MATCHes there)
+-	UNUSED	5	-	@__rwstd@messages_impl@close_cat_$xqi	not laid out: nothing the link lays out refers to it (ilink32 keeps a virtual segment only when a laid-out segment refers to it, the first copy in link order); its bytes occur at 5 addresses of the original, the first 0x0040be50 (@ColorMatcher@setZeroColor$qrx15tagPALETTEENTRY MATCHes there)
+-	UNUSED	7	-	@__rwstd@messages_impl@get_mess_$xqiii	not laid out: nothing the link lays out refers to it (ilink32 keeps a virtual segment only when a laid-out segment refers to it, the first copy in link order); its bytes occur at 11 addresses of the original, the first 0x004088c0 (@std@value_type$qpx11quantVector MATCHes there)
+-	UNUSED	8	-	@__rwstd@messages_impl@open_cat_$xqrx67std@%basic_string$tc$t20std@%char_traits$tc%$t18std@%allocator$tc%%rx10std@locale	not laid out: nothing the link lays out refers to it (ilink32 keeps a virtual segment only when a laid-out segment refers to it, the first copy in link order); its bytes occur at 3 addresses of the original, the first 0x00418d58 (@std@%basic_streambuf$tc$t20std@%char_traits$tc%%@overflow$qi MATCHes there)
+-	UNUSED	39	-	@std@%allocator$t4bool%@$bctr$qrx22std@%allocator$t4bool%	not laid out: nothing the link lays out refers to it (ilink32 keeps a virtual segment only when a laid-out segment refers to it, the first copy in link order); its bytes occur at 6 addresses of the original, the first 0x004057c0 (@std@%allocator$tf%@$bctr$qv MATCHes there)
+-	UNUSED	55	-	@std@%allocator$t4bool%@$bdtr$qv	not laid out: nothing the link lays out refers to it (ilink32 keeps a virtual segment only when a laid-out segment refers to it, the first copy in link order); its bytes occur at 2 addresses of the original, the first 0x00415e14 (@std@%allocator$tc%@$bdtr$qv MATCHes there)
+-	UNUSED	37	-	@std@%allocator$tb%@$basg$qrx18std@%allocator$tb%	not laid out: nothing the link lays out refers to it (ilink32 keeps a virtual segment only when a laid-out segment refers to it, the first copy in link order); its bytes occur at 1 address of the original, the first 0x00417610 (@std@%allocator$tc%@$basg$qrx18std@%allocator$tc% MATCHes there)
+-	UNUSED	57	-	@std@%allocator_interface$t18std@%allocator$tb%$t69__rwstd@%string_ref$tb$t20std@%char_traits$tb%$t18std@%allocator$tb%%%@$bctr$qrx18std@%allocator$tb%	not laid out: nothing the link lays out refers to it (ilink32 keeps a virtual segment only when a laid-out segment refers to it, the first copy in link order); its bytes occur at 2 addresses of the original, the first 0x00415d9c (@std@%allocator_interface$t18std@%allocator$tc%$t69__rwstd@%string_ref$tc$t20std@%char_traits$tc%$t18std@%allocator$tc%%%@$bctr$qrx18std@%allocator$tc% MATCHes there)
+-	UNUSED	66	-	@std@%allocator_interface$t18std@%allocator$tb%$t69__rwstd@%string_ref$tb$t20std@%char_traits$tb%$t18std@%allocator$tb%%%@$bdtr$qv	not laid out: nothing the link lays out refers to it (ilink32 keeps a virtual segment only when a laid-out segment refers to it, the first copy in link order); its bytes occur at 2 addresses of the original, the first 0x00426300 (@std@%allocator_interface$t18std@%allocator$tc%$tc%@$bdtr$qv MATCHes there)
+-	UNUSED	57	-	@std@%allocator_interface$t18std@%allocator$tb%$tb%@$bctr$qrx18std@%allocator$tb%	not laid out: nothing the link lays out refers to it (ilink32 keeps a virtual segment only when a laid-out segment refers to it, the first copy in link order); its bytes occur at 2 addresses of the original, the first 0x00415d9c (@std@%allocator_interface$t18std@%allocator$tc%$t69__rwstd@%string_ref$tc$t20std@%char_traits$tc%$t18std@%allocator$tc%%%@$bctr$qrx18std@%allocator$tc% MATCHes there)
+-	UNUSED	66	-	@std@%allocator_interface$t18std@%allocator$tb%$tb%@$bdtr$qv	not laid out: nothing the link lays out refers to it (ilink32 keeps a virtual segment only when a laid-out segment refers to it, the first copy in link order); its bytes occur at 2 addresses of the original, the first 0x00426300 (@std@%allocator_interface$t18std@%allocator$tc%$tc%@$bdtr$qv MATCHes there)
+-	UNUSED	5	-	@std@%allocator_interface$t18std@%allocator$tb%$tb%@destroy$qpb	not laid out: nothing the link lays out refers to it (ilink32 keeps a virtual segment only when a laid-out segment refers to it, the first copy in link order); its bytes occur at 5 addresses of the original, the first 0x0040be50 (@ColorMatcher@setZeroColor$qrx15tagPALETTEENTRY MATCHes there)
+-	UNUSED	5	-	@std@%allocator_interface$t18std@%allocator$tc%$tc%@destroy$qpc	not laid out: nothing the link lays out refers to it (ilink32 keeps a virtual segment only when a laid-out segment refers to it, the first copy in link order); its bytes occur at 5 addresses of the original, the first 0x0040be50 (@ColorMatcher@setZeroColor$qrx15tagPALETTEENTRY MATCHes there)
+-	UNUSED	57	-	@std@%allocator_interface$t22std@%allocator$t4bool%$tui%@$bctr$qrx22std@%allocator$t4bool%	not laid out: nothing the link lays out refers to it (ilink32 keeps a virtual segment only when a laid-out segment refers to it, the first copy in link order); its bytes occur at 2 addresses of the original, the first 0x00415d9c (@std@%allocator_interface$t18std@%allocator$tc%$t69__rwstd@%string_ref$tc$t20std@%char_traits$tc%$t18std@%allocator$tc%%%@$bctr$qrx18std@%allocator$tc% MATCHes there)
+-	UNUSED	66	-	@std@%allocator_interface$t22std@%allocator$t4bool%$tui%@$bdtr$qv	not laid out: nothing the link lays out refers to it (ilink32 keeps a virtual segment only when a laid-out segment refers to it, the first copy in link order); its bytes occur at 2 addresses of the original, the first 0x00426300 (@std@%allocator_interface$t18std@%allocator$tc%$tc%@$bdtr$qv MATCHes there)
+-	UNUSED	5	-	@std@%allocator_interface$t22std@%allocator$t4bool%$tui%@destroy$qpui	not laid out: nothing the link lays out refers to it (ilink32 keeps a virtual segment only when a laid-out segment refers to it, the first copy in link order); its bytes occur at 5 addresses of the original, the first 0x0040be50 (@ColorMatcher@setZeroColor$qrx15tagPALETTEENTRY MATCHes there)
+-	UNUSED	18	-	@std@%basic_ios$tb$t20std@%char_traits$tb%%@good$xqv	not laid out: nothing the link lays out refers to it (ilink32 keeps a virtual segment only when a laid-out segment refers to it, the first copy in link order); its bytes occur at 1 address of the original, the first 0x00418188 (@std@%basic_ios$tc$t20std@%char_traits$tc%%@good$xqv MATCHes there)
+-	UNUSED	11	-	@std@%basic_ios$tb$t20std@%char_traits$tb%%@tie$xqv	not laid out: nothing the link lays out refers to it (ilink32 keeps a virtual segment only when a laid-out segment refers to it, the first copy in link order); its bytes occur at 2 addresses of the original, the first 0x004094b8 (@MPMOptions@getNumHazeLevels$xqv MATCHes there)
+-	UNUSED	946	-	@std@%basic_ios$tc$t20std@%char_traits$tc%%@narrow$xqcc	not laid out: nothing the link lays out refers to it (ilink32 keeps a virtual segment only when a laid-out segment refers to it, the first copy in link order); its bytes occur at 1 address of the original, the first 0x004183fc (@std@%basic_ios$tc$t20std@%char_traits$tc%%@widen$xqc MATCHes there)
+-	UNUSED	502	-	@std@%basic_ostream$tb$t20std@%char_traits$tb%%@sentry@$bctr$qr46std@%basic_ostream$tb$t20std@%char_traits$tb%%	not laid out: nothing the link lays out refers to it (ilink32 keeps a virtual segment only when a laid-out segment refers to it, the first copy in link order); its bytes occur at 1 address of the original, the first 0x0041911c (@std@%basic_ostream$tc$t20std@%char_traits$tc%%@sentry@$bctr$qr46std@%basic_ostream$tc$t20std@%char_traits$tc%% MATCHes there)
+-	UNUSED	214	-	@std@%basic_ostream$tb$t20std@%char_traits$tb%%@sentry@$bdtr$qv	not laid out: nothing the link lays out refers to it (ilink32 keeps a virtual segment only when a laid-out segment refers to it, the first copy in link order); its bytes occur at 1 address of the original, the first 0x00425f0c (@std@%basic_ostream$tc$t20std@%char_traits$tc%%@sentry@$bdtr$qv MATCHes there)
+-	UNUSED	39	-	@std@%basic_streambuf$tb$t20std@%char_traits$tb%%@pubseekoff$qlii	not laid out: nothing the link lays out refers to it (ilink32 keeps a virtual segment only when a laid-out segment refers to it, the first copy in link order); its bytes occur at 1 address of the original, the first 0x00418abc (@std@%basic_streambuf$tc$t20std@%char_traits$tc%%@pubseekoff$qlii MATCHes there)
+-	UNUSED	25	-	@std@%basic_streambuf$tb$t20std@%char_traits$tb%%@sputn$qpxbl	not laid out: nothing the link lays out refers to it (ilink32 keeps a virtual segment only when a laid-out segment refers to it, the first copy in link order); its bytes occur at 1 address of the original, the first 0x00418a1c (@std@%basic_streambuf$tc$t20std@%char_traits$tc%%@sputn$qpxcl MATCHes there)
+-	UNUSED	92	-	@std@%codecvt_byname$tb$tc$t13std@mbstate_t%@$bdtr$qv	not laid out: nothing the link lays out refers to it (ilink32 keeps a virtual segment only when a laid-out segment refers to it, the first copy in link order); its bytes occur at 1 address of the original, the first 0x0042a594 (@std@%ctype_byname$tc%@$bdtr$qv MATCHes there)
+-	UNUSED	32	-	@std@%codecvt_byname$tb$tc$t13std@mbstate_t%@do_always_noconv$xqv	not laid out: nothing the link lays out refers to it (ilink32 keeps a virtual segment only when a laid-out segment refers to it, the first copy in link order); its bytes occur at 1 address of the original, the first 0x004292fc (@std@%codecvt$tb$tc$t13std@mbstate_t%@do_always_noconv$xqv MATCHes there)
+-	UNUSED	10	-	@std@%codecvt_byname$tb$tc$t13std@mbstate_t%@do_in$xqr13std@mbstate_tpxct2rpxcpbt5rpb	not laid out: nothing the link lays out refers to it (ilink32 keeps a virtual segment only when a laid-out segment refers to it, the first copy in link order); its bytes occur at 1 address of the original, the first 0x00412428 (@GFXFont@version$qv MATCHes there)
+-	UNUSED	10	-	@std@%codecvt_byname$tb$tc$t13std@mbstate_t%@do_out$xqr13std@mbstate_tpxbt2rpxbpct5rpc	not laid out: nothing the link lays out refers to it (ilink32 keeps a virtual segment only when a laid-out segment refers to it, the first copy in link order); its bytes occur at 1 address of the original, the first 0x00412428 (@GFXFont@version$qv MATCHes there)
+-	UNUSED	92	-	@std@%codecvt_byname$tc$tc$t13std@mbstate_t%@$bdtr$qv	not laid out: nothing the link lays out refers to it (ilink32 keeps a virtual segment only when a laid-out segment refers to it, the first copy in link order); its bytes occur at 1 address of the original, the first 0x0042a594 (@std@%ctype_byname$tc%@$bdtr$qv MATCHes there)
+-	UNUSED	32	-	@std@%codecvt_byname$tc$tc$t13std@mbstate_t%@do_always_noconv$xqv	not laid out: nothing the link lays out refers to it (ilink32 keeps a virtual segment only when a laid-out segment refers to it, the first copy in link order); its bytes occur at 1 address of the original, the first 0x004292fc (@std@%codecvt$tb$tc$t13std@mbstate_t%@do_always_noconv$xqv MATCHes there)
+-	UNUSED	10	-	@std@%codecvt_byname$tc$tc$t13std@mbstate_t%@do_in$xqr13std@mbstate_tpxct2rpxcpct5rpc	not laid out: nothing the link lays out refers to it (ilink32 keeps a virtual segment only when a laid-out segment refers to it, the first copy in link order); its bytes occur at 1 address of the original, the first 0x00412428 (@GFXFont@version$qv MATCHes there)
+-	UNUSED	10	-	@std@%codecvt_byname$tc$tc$t13std@mbstate_t%@do_out$xqr13std@mbstate_tpxct2rpxcpct5rpc	not laid out: nothing the link lays out refers to it (ilink32 keeps a virtual segment only when a laid-out segment refers to it, the first copy in link order); its bytes occur at 1 address of the original, the first 0x00412428 (@GFXFont@version$qv MATCHes there)
+-	UNUSED	98	-	@std@%collate$tb%@$bdtr$qv	not laid out: nothing the link lays out refers to it (ilink32 keeps a virtual segment only when a laid-out segment refers to it, the first copy in link order); its bytes occur at 4 addresses of the original, the first 0x00424938 (@std@%num_put$tc$t52std@%ostreambuf_iterator$tc$t20std@%char_traits$tc%%%@$bdtr$qv MATCHes there)
+-	UNUSED	98	-	@std@%collate$tc%@$bdtr$qv	not laid out: nothing the link lays out refers to it (ilink32 keeps a virtual segment only when a laid-out segment refers to it, the first copy in link order); its bytes occur at 4 addresses of the original, the first 0x00424938 (@std@%num_put$tc$t52std@%ostreambuf_iterator$tc$t20std@%char_traits$tc%%%@$bdtr$qv MATCHes there)
+-	UNUSED	7	-	@std@%collate_byname$tb%@do_compare$xqpxbt1t1t1	not laid out: nothing the link lays out refers to it (ilink32 keeps a virtual segment only when a laid-out segment refers to it, the first copy in link order); its bytes occur at 11 addresses of the original, the first 0x004088c0 (@std@value_type$qpx11quantVector MATCHes there)
+-	UNUSED	98	-	@std@%money_get$tb$t52std@%istreambuf_iterator$tb$t20std@%char_traits$tb%%%@$bdtr$qv	not laid out: nothing the link lays out refers to it (ilink32 keeps a virtual segment only when a laid-out segment refers to it, the first copy in link order); its bytes occur at 4 addresses of the original, the first 0x00424938 (@std@%num_put$tc$t52std@%ostreambuf_iterator$tc$t20std@%char_traits$tc%%%@$bdtr$qv MATCHes there)
+-	UNUSED	98	-	@std@%money_get$tc$t52std@%istreambuf_iterator$tc$t20std@%char_traits$tc%%%@$bdtr$qv	not laid out: nothing the link lays out refers to it (ilink32 keeps a virtual segment only when a laid-out segment refers to it, the first copy in link order); its bytes occur at 4 addresses of the original, the first 0x00424938 (@std@%num_put$tc$t52std@%ostreambuf_iterator$tc$t20std@%char_traits$tc%%%@$bdtr$qv MATCHes there)
+-	UNUSED	98	-	@std@%money_put$tb$t52std@%ostreambuf_iterator$tb$t20std@%char_traits$tb%%%@$bdtr$qv	not laid out: nothing the link lays out refers to it (ilink32 keeps a virtual segment only when a laid-out segment refers to it, the first copy in link order); its bytes occur at 4 addresses of the original, the first 0x00424938 (@std@%num_put$tc$t52std@%ostreambuf_iterator$tc$t20std@%char_traits$tc%%%@$bdtr$qv MATCHes there)
+-	UNUSED	98	-	@std@%money_put$tc$t52std@%ostreambuf_iterator$tc$t20std@%char_traits$tc%%%@$bdtr$qv	not laid out: nothing the link lays out refers to it (ilink32 keeps a virtual segment only when a laid-out segment refers to it, the first copy in link order); its bytes occur at 4 addresses of the original, the first 0x00424938 (@std@%num_put$tc$t52std@%ostreambuf_iterator$tc$t20std@%char_traits$tc%%%@$bdtr$qv MATCHes there)
+-	UNUSED	11	-	@std@%moneypunct$tb$i4bool$0%@do_frac_digits$xqv	not laid out: nothing the link lays out refers to it (ilink32 keeps a virtual segment only when a laid-out segment refers to it, the first copy in link order); its bytes occur at 1 address of the original, the first 0x00401ecc (@MPMOptions@getOutputPalName$xqv MATCHes there)
+-	UNUSED	11	-	@std@%moneypunct$tb$i4bool$0%@do_pos_format$xqv	not laid out: nothing the link lays out refers to it (ilink32 keeps a virtual segment only when a laid-out segment refers to it, the first copy in link order); its bytes occur at 1 address of the original, the first 0x00401e1c (@MPMOptions@getBasePalName$xqv MATCHes there)
+-	UNUSED	11	-	@std@%moneypunct$tb$i4bool$1%@do_frac_digits$xqv	not laid out: nothing the link lays out refers to it (ilink32 keeps a virtual segment only when a laid-out segment refers to it, the first copy in link order); its bytes occur at 1 address of the original, the first 0x00401ecc (@MPMOptions@getOutputPalName$xqv MATCHes there)
+-	UNUSED	11	-	@std@%moneypunct$tb$i4bool$1%@do_pos_format$xqv	not laid out: nothing the link lays out refers to it (ilink32 keeps a virtual segment only when a laid-out segment refers to it, the first copy in link order); its bytes occur at 1 address of the original, the first 0x00401e1c (@MPMOptions@getBasePalName$xqv MATCHes there)
+-	UNUSED	11	-	@std@%moneypunct$tc$i4bool$0%@do_frac_digits$xqv	not laid out: nothing the link lays out refers to it (ilink32 keeps a virtual segment only when a laid-out segment refers to it, the first copy in link order); its bytes occur at 1 address of the original, the first 0x00401ecc (@MPMOptions@getOutputPalName$xqv MATCHes there)
+-	UNUSED	11	-	@std@%moneypunct$tc$i4bool$0%@do_pos_format$xqv	not laid out: nothing the link lays out refers to it (ilink32 keeps a virtual segment only when a laid-out segment refers to it, the first copy in link order); its bytes occur at 1 address of the original, the first 0x00401e1c (@MPMOptions@getBasePalName$xqv MATCHes there)
+-	UNUSED	11	-	@std@%moneypunct$tc$i4bool$1%@do_frac_digits$xqv	not laid out: nothing the link lays out refers to it (ilink32 keeps a virtual segment only when a laid-out segment refers to it, the first copy in link order); its bytes occur at 1 address of the original, the first 0x00401ecc (@MPMOptions@getOutputPalName$xqv MATCHes there)
+-	UNUSED	11	-	@std@%moneypunct$tc$i4bool$1%@do_pos_format$xqv	not laid out: nothing the link lays out refers to it (ilink32 keeps a virtual segment only when a laid-out segment refers to it, the first copy in link order); its bytes occur at 1 address of the original, the first 0x00401e1c (@MPMOptions@getBasePalName$xqv MATCHes there)
+-	UNUSED	98	-	@std@%num_get$tb$t52std@%istreambuf_iterator$tb$t20std@%char_traits$tb%%%@$bdtr$qv	not laid out: nothing the link lays out refers to it (ilink32 keeps a virtual segment only when a laid-out segment refers to it, the first copy in link order); its bytes occur at 4 addresses of the original, the first 0x00424938 (@std@%num_put$tc$t52std@%ostreambuf_iterator$tc$t20std@%char_traits$tc%%%@$bdtr$qv MATCHes there)
+-	UNUSED	98	-	@std@%num_get$tc$t52std@%istreambuf_iterator$tc$t20std@%char_traits$tc%%%@$bdtr$qv	not laid out: nothing the link lays out refers to it (ilink32 keeps a virtual segment only when a laid-out segment refers to it, the first copy in link order); its bytes occur at 4 addresses of the original, the first 0x00424938 (@std@%num_put$tc$t52std@%ostreambuf_iterator$tc$t20std@%char_traits$tc%%%@$bdtr$qv MATCHes there)
+-	UNUSED	98	-	@std@%num_put$tb$t52std@%ostreambuf_iterator$tb$t20std@%char_traits$tb%%%@$bdtr$qv	not laid out: nothing the link lays out refers to it (ilink32 keeps a virtual segment only when a laid-out segment refers to it, the first copy in link order); its bytes occur at 4 addresses of the original, the first 0x00424938 (@std@%num_put$tc$t52std@%ostreambuf_iterator$tc$t20std@%char_traits$tc%%%@$bdtr$qv MATCHes there)
+-	UNUSED	161	-	@std@%numpunct$tb%@$bctr$quipx26__rwstd@%numpunct_init$tb%	not laid out: nothing the link lays out refers to it (ilink32 keeps a virtual segment only when a laid-out segment refers to it, the first copy in link order); its bytes occur at 1 address of the original, the first 0x00422e30 (@std@%numpunct$tc%@$bctr$quipx26__rwstd@%numpunct_init$tc% MATCHes there)
+-	UNUSED	200	-	@std@%numpunct$tb%@do_grouping$xqv	not laid out: nothing the link lays out refers to it (ilink32 keeps a virtual segment only when a laid-out segment refers to it, the first copy in link order); its bytes occur at 1 address of the original, the first 0x00423268 (@std@%numpunct$tc%@do_grouping$xqv MATCHes there)
+-	UNUSED	87	-	@std@%numpunct_byname$tb%@$bctr$qpxcui	not laid out: nothing the link lays out refers to it (ilink32 keeps a virtual segment only when a laid-out segment refers to it, the first copy in link order); its bytes occur at 1 address of the original, the first 0x00423974 (@std@%numpunct_byname$tc%@$bctr$qpxcui MATCHes there)
+-	UNUSED	92	-	@std@%numpunct_byname$tb%@$bdtr$qv	not laid out: nothing the link lays out refers to it (ilink32 keeps a virtual segment only when a laid-out segment refers to it, the first copy in link order); its bytes occur at 1 address of the original, the first 0x004239f8 (@std@%numpunct_byname$tc%@$bdtr$qv MATCHes there)
+-	UNUSED	98	-	@std@%time_get$tb$t52std@%istreambuf_iterator$tb$t20std@%char_traits$tb%%%@$bdtr$qv	not laid out: nothing the link lays out refers to it (ilink32 keeps a virtual segment only when a laid-out segment refers to it, the first copy in link order); its bytes occur at 4 addresses of the original, the first 0x00424938 (@std@%num_put$tc$t52std@%ostreambuf_iterator$tc$t20std@%char_traits$tc%%%@$bdtr$qv MATCHes there)
+-	UNUSED	7	-	@std@%time_get$tb$t52std@%istreambuf_iterator$tb$t20std@%char_traits$tb%%%@do_date_order$xqv	not laid out: nothing the link lays out refers to it (ilink32 keeps a virtual segment only when a laid-out segment refers to it, the first copy in link order); its bytes occur at 11 addresses of the original, the first 0x004088c0 (@std@value_type$qpx11quantVector MATCHes there)
+-	UNUSED	98	-	@std@%time_get$tc$t52std@%istreambuf_iterator$tc$t20std@%char_traits$tc%%%@$bdtr$qv	not laid out: nothing the link lays out refers to it (ilink32 keeps a virtual segment only when a laid-out segment refers to it, the first copy in link order); its bytes occur at 4 addresses of the original, the first 0x00424938 (@std@%num_put$tc$t52std@%ostreambuf_iterator$tc$t20std@%char_traits$tc%%%@$bdtr$qv MATCHes there)
+-	UNUSED	7	-	@std@%time_get$tc$t52std@%istreambuf_iterator$tc$t20std@%char_traits$tc%%%@do_date_order$xqv	not laid out: nothing the link lays out refers to it (ilink32 keeps a virtual segment only when a laid-out segment refers to it, the first copy in link order); its bytes occur at 11 addresses of the original, the first 0x004088c0 (@std@value_type$qpx11quantVector MATCHes there)
+-	UNUSED	92	-	@std@%time_get_byname$tb$t52std@%istreambuf_iterator$tb$t20std@%char_traits$tb%%%@$bdtr$qv	not laid out: nothing the link lays out refers to it (ilink32 keeps a virtual segment only when a laid-out segment refers to it, the first copy in link order); its bytes occur at 1 address of the original, the first 0x0042a594 (@std@%ctype_byname$tc%@$bdtr$qv MATCHes there)
+-	UNUSED	92	-	@std@%time_get_byname$tc$t52std@%istreambuf_iterator$tc$t20std@%char_traits$tc%%%@$bdtr$qv	not laid out: nothing the link lays out refers to it (ilink32 keeps a virtual segment only when a laid-out segment refers to it, the first copy in link order); its bytes occur at 1 address of the original, the first 0x0042a594 (@std@%ctype_byname$tc%@$bdtr$qv MATCHes there)
+-	UNUSED	98	-	@std@%time_put$tb$t52std@%ostreambuf_iterator$tb$t20std@%char_traits$tb%%%@$bdtr$qv	not laid out: nothing the link lays out refers to it (ilink32 keeps a virtual segment only when a laid-out segment refers to it, the first copy in link order); its bytes occur at 4 addresses of the original, the first 0x00424938 (@std@%num_put$tc$t52std@%ostreambuf_iterator$tc$t20std@%char_traits$tc%%%@$bdtr$qv MATCHes there)
+-	UNUSED	98	-	@std@%time_put$tc$t52std@%ostreambuf_iterator$tc$t20std@%char_traits$tc%%%@$bdtr$qv	not laid out: nothing the link lays out refers to it (ilink32 keeps a virtual segment only when a laid-out segment refers to it, the first copy in link order); its bytes occur at 4 addresses of the original, the first 0x00424938 (@std@%num_put$tc$t52std@%ostreambuf_iterator$tc$t20std@%char_traits$tc%%%@$bdtr$qv MATCHes there)
+-	UNUSED	92	-	@std@%time_put_byname$tb$t52std@%ostreambuf_iterator$tb$t20std@%char_traits$tb%%%@$bdtr$qv	not laid out: nothing the link lays out refers to it (ilink32 keeps a virtual segment only when a laid-out segment refers to it, the first copy in link order); its bytes occur at 1 address of the original, the first 0x0042a594 (@std@%ctype_byname$tc%@$bdtr$qv MATCHes there)
+-	UNUSED	92	-	@std@%time_put_byname$tc$t52std@%ostreambuf_iterator$tc$t20std@%char_traits$tc%%%@$bdtr$qv	not laid out: nothing the link lays out refers to it (ilink32 keeps a virtual segment only when a laid-out segment refers to it, the first copy in link order); its bytes occur at 1 address of the original, the first 0x0042a594 (@std@%ctype_byname$tc%@$bdtr$qv MATCHes there)
+-	UNUSED	13	-	@std@__initialize$qruiui	not laid out: nothing the link lays out refers to it (ilink32 keeps a virtual segment only when a laid-out segment refers to it, the first copy in link order); its bytes occur at 3 addresses of the original, the first 0x004024f0 (@MPMGlobalState@setVerbosityLevel$qxi MATCHes there)
+-	UNUSED	37	-	@std@exception@$basg$qrx13std@exception	not laid out: nothing the link lays out refers to it (ilink32 keeps a virtual segment only when a laid-out segment refers to it, the first copy in link order); its bytes occur at 1 address of the original, the first 0x00417610 (@std@%allocator$tc%@$basg$qrx18std@%allocator$tc% MATCHes there)
+-	UNUSED	208	-	@std@runtime_error@$bctr$qrx17std@runtime_error	not laid out: nothing the link lays out refers to it (ilink32 keeps a virtual segment only when a laid-out segment refers to it, the first copy in link order); its bytes occur at 2 addresses of the original, the first 0x00416590 (@std@logic_error@$bctr$qrx15std@logic_error MATCHes there)
+-	UNUSED	197	-	@std@runtime_error@$bctr$qrx67std@%basic_string$tc$t20std@%char_traits$tc%$t18std@%allocator$tc%%	not laid out: nothing the link lays out refers to it (ilink32 keeps a virtual segment only when a laid-out segment refers to it, the first copy in link order); its bytes occur at 1 address of the original, the first 0x00416314 (@std@logic_error@$bctr$qrx67std@%basic_string$tc$t20std@%char_traits$tc%$t18std@%allocator$tc%% MATCHes there)
+-	UNUSED	333	-	@std@runtime_error@$bdtr$qv	not laid out: nothing the link lays out refers to it (ilink32 keeps a virtual segment only when a laid-out segment refers to it, the first copy in link order); its bytes occur at 1 address of the original, the first 0x004163dc (@std@logic_error@$bdtr$qv MATCHes there)
+-	UNUSED	38	-	@std@runtime_error@what$xqv	not laid out: nothing the link lays out refers to it (ilink32 keeps a virtual segment only when a laid-out segment refers to it, the first copy in link order); its bytes occur at 2 addresses of the original, the first 0x00426654 (@std@logic_error@what$xqv MATCHes there)
+-	UNUSED	7	-	@std@strstreambuf@doallocate$qv	not laid out: nothing the link lays out refers to it (ilink32 keeps a virtual segment only when a laid-out segment refers to it, the first copy in link order); its bytes occur at 11 addresses of the original, the first 0x004088c0 (@std@value_type$qpx11quantVector MATCHes there)
+-	UNUSED	8	-	@type_info@$basg$qrx9type_info	not laid out: nothing the link lays out refers to it (ilink32 keeps a virtual segment only when a laid-out segment refers to it, the first copy in link order); its bytes occur at 2 addresses of the original, the first 0x00418f4c (@std@%basic_streambuf$tc$t20std@%char_traits$tc%%@setbuf$qpcl MATCHes there)
+-	UNUSED	67	-	@xerror@$bdtr$qv	not laid out: nothing the link lays out refers to it (ilink32 keeps a virtual segment only when a laid-out segment refers to it, the first copy in link order); its bytes occur at 1 address of the original, the first 0x00426868 (@__rwstd@facet_imp@$bdtr$qv MATCHes there)

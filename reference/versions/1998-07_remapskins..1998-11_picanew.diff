@@ -1,0 +1,462 @@
+1998-07_remapskins -> 1998-11_picanew (blank lines, address-marker lines left out; --all shows them)
+  M  Core/code/base.cpp         +2 -2
+  M  Core/code/streamio.cpp     -58
+  M  Core/code/stringTable.cpp  +63 -26
+  M  Core/inc/streamio.h        -6
+  M  Core/inc/stringTable.h     +7 -2
+  M  Core/inc/tVector.h         +3 -3
+  M  Dgfx/code/g_bitmap.cpp     +9 -22
+  M  Dgfx/code/g_pal.cpp        +12 -4
+  M  Dgfx/inc/g_bitmap.h        +6 -2
+9 files differ: 9 changed, 0 added, 0 removed; lines +102 -125
+
+--- 1998-07_remapskins/Core/code/base.cpp	src/1998-07_remapskins/Core/code/base.cpp
++++ 1998-11_picanew/Core/code/base.cpp	src/1998-11_picanew/Core/code/base.cpp
+@@ -228,7 +228,7 @@
+ //================================================================
+ const char* __cdecl avar(const char *in_msg, ...)
+ {
+-   static char buffer[256];
++   static char buffer[1024];
+    va_list pArgs;
+    va_start(pArgs, in_msg);
+    vsprintf(buffer, in_msg, pArgs);
+@@ -257,7 +257,7 @@
+ //================================================================
+ void Phoenix_Assert::process(Phoenix_AssertType in_type, const char *in_pFile, UInt32 in_line, const char *in_msg)
+ {
+-   char sFileLine[256];
++   char sFileLine[1024];
+    switch (in_type)
+    {
+       case ASSERT_MSG:
+
+--- 1998-07_remapskins/Core/code/streamio.cpp	src/1998-07_remapskins/Core/code/streamio.cpp
++++ 1998-11_picanew/Core/code/streamio.cpp	src/1998-11_picanew/Core/code/streamio.cpp
+@@ -14,7 +14,6 @@
+ //---------------------------------------------------------------------------
+ #include "streamio.h"
+ #include "tString.h"
+-#include "stringTable.h"
+ //---------------------------------------------------------------------------
+ StreamIO::StreamIO()
+ {
+@@ -138,60 +137,3 @@
+    }
+    return true;
+ }
+-//---------------------------------------------------------------------------
+-Bool StreamIO::writeCharString(const char* str)
+-{
+-	AssertFatal(str ? strlen(str) < 256 : true,
+-			"StreamIO::write(const char*): String longer than 255 char.");
+-	UInt8 size = str ? strlen(str): 0;
+-	if (write(size)) {
+-		if (size)
+-			return write(size,str);
+-		return true;
+-	}
+-	return false;
+-}
+-Bool StreamIO::readCharString(char** str)
+-{
+-	UInt8 size;
+-	if (read(&size)) {
+-		if (size) {
+-			*str = new char[size+1];
+-			if (read(size,*str)) {
+-				(*str)[size] = '\0';
+-				return true;
+-			}
+-			delete *str;
+-		}
+-		else {
+-			*str = 0;
+-			return true;
+-		}
+-	}
+-	*str = 0;
+-	return false;
+-}
+-//---------------------------------------------------------------------------
+-void StreamIO::writeString(const char *string)
+-{
+-   int len = string ? strlen(string) : 0;
+-   AssertWarn(len < 256, "String too long in StreamIO::writeString");
+-   if(len > 255)
+-      len = 255;
+-   write(BYTE(len));
+-   if(len)
+-      write(len, string);
+-}
+-void StreamIO::readString(char buf[256])
+-{
+-   BYTE len;
+-   read(&len);
+-   read(int(len), buf);
+-   buf[len] = 0;
+-}
+-const char *StreamIO::readSTString(bool casesens)
+-{
+-   char buf[256];
+-   readString(buf);
+-   return stringTable.insert(buf, casesens);
+-}
+
+--- 1998-07_remapskins/Core/code/stringTable.cpp	src/1998-07_remapskins/Core/code/stringTable.cpp
++++ 1998-11_picanew/Core/code/stringTable.cpp	src/darkstar/Core/code/stringTable.cpp
+@@ -9,18 +9,53 @@
+ #include <alloc.h>
+ #endif
+ #define ST_INIT_SIZE 29
++StringTable stringTable;
+ //---------------------------------------------------------------
+ //
+ // DataChunker functions
+ //
+ //---------------------------------------------------------------
+-DataChunker::DataChunker()
++DataChunker::DataChunker(int size)
+ {
+-   curBlock = new DataBlock;
++   chunkSize = size;
++   curBlock  = new DataBlock(size);
+    curBlock->next = NULL;
+    curBlock->curIndex = 0;
+ }
+ DataChunker::~DataChunker()
++{
++#ifdef _MSC_VER
++   int hc = _heapchk();
++   AssertFatal((hc == _HEAPOK) || (hc == _HEAPEMPTY), "Heap error.");
++#else
++   int hc = heapcheck();
++   AssertFatal(hc != _HEAPCORRUPT, "Heap error.");
++#endif
++   freeBlocks();
++}
++void *DataChunker::alloc(int size)
++{
++   AssertFatal(size <= chunkSize, "Data chunk too large.");
++   if(!curBlock || size + curBlock->curIndex > chunkSize)
++   {
++      DataBlock *temp = new DataBlock(chunkSize);
++      temp->next = curBlock;
++      temp->curIndex = 0;
++      curBlock = temp;
++   }
++   void *ret = curBlock->data + curBlock->curIndex;
++   curBlock->curIndex += (size + 3) & ~3; // dword align
++   return ret;
++}
++DataChunker::DataBlock::DataBlock(int size)
++{
++   data = new BYTE[size];
++}
++DataChunker::DataBlock::~DataBlock()
++{
++   delete[] data;
++}
++void DataChunker::freeBlocks()
+ {
+    while(curBlock)
+    {
+@@ -32,19 +72,6 @@
+       delete curBlock;
+       curBlock = temp;
+    }
+-}
+-void *DataChunker::alloc(int size)
+-{
+-   if(size + curBlock->curIndex > ChunkSize)
+-   {
+-      DataBlock *temp = new DataBlock;
+-      temp->next = curBlock;
+-      temp->curIndex = 0;
+-      curBlock = temp;
+-   }
+-   void *ret = curBlock->data + curBlock->curIndex;
+-   curBlock->curIndex += (size + 3) & ~3; // dword align
+-   return ret;
+ }
+ //---------------------------------------------------------------
+ //
+@@ -79,27 +105,28 @@
+ }
+ StringTable::~StringTable()
+ {
++#ifdef _MSC_VER
++   int hc = _heapchk();
++   AssertFatal((hc == _HEAPOK) || (hc == _HEAPEMPTY), "Heap error.");
++#else
++   int hc = heapcheck();
++   AssertFatal(hc != _HEAPCORRUPT, "Heap error.");
++#endif
+    free(buckets);
+ }
+ StringTableEntry StringTable::insert(const char * val, bool caseSens)
+ {
+ 	Node **walk, *temp;
+-	char *ret = 0;
+ 	unsigned int key = HashString(val);
+ 	walk = &buckets[key % numBuckets];
+ 	while((temp = *walk) != NULL)	{
+-      if(caseSens) {
+-         if(!strcmp(temp->val, val)) {
+-            ret = temp->val;
+-            break;
+-         }
+-      }
+-      else if(!caseSens && !stricmp(temp->val, val)) {
+-   		ret = temp->val;
+-         break;
+-      }
++      if(caseSens && !strcmp(temp->val, val))
++         return temp->val;
++      else if(!caseSens && !stricmp(temp->val, val))
++   		return temp->val;
+ 		walk = &(temp->next);
+ 	}
++	char *ret = 0;
+ 	if(!*walk) {
+ 		*walk = (Node *) mempool.alloc(sizeof(Node));
+ 		(*walk)->next = 0;
+@@ -114,6 +141,20 @@
+ 		resize(4 * numBuckets - 1);
+ 	}
+ 	return ret;
++}
++StringTableEntry StringTable::lookup(const char * val, bool caseSens)
++{
++	Node **walk, *temp;
++	unsigned int key = HashString(val);
++	walk = &buckets[key % numBuckets];
++	while((temp = *walk) != NULL)	{
++      if(caseSens && !strcmp(temp->val, val))
++            return temp->val;
++      else if(!caseSens && !stricmp(temp->val, val))
++   		return temp->val;
++		walk = &(temp->next);
++	}
++   return NULL;
+ }
+ void StringTable::resize(int newSize)
+ {
+
+--- 1998-07_remapskins/Core/inc/streamio.h	src/1998-07_remapskins/Core/inc/streamio.h
++++ 1998-11_picanew/Core/inc/streamio.h	src/1998-11_picanew/Core/inc/streamio.h
+@@ -145,12 +145,6 @@
+ 	Bool 	read(RealF*  d);		     
+ 	Bool 	read(RealD*  d);
+    Bool  read(String* out_rStr);
+-   void readString(char stringBuf[256]);
+-   void writeString(const char *stringBuf);
+-   const char *readSTString(bool casesens = false);
+-   //
+-   Bool   writeCharString(const char* str);
+-   Bool   readCharString(char** str);
+ 	//
+ 	Bool 	write(int d);
+ 	Bool 	write(unsigned int d);
+
+--- 1998-07_remapskins/Core/inc/stringTable.h	src/1998-07_remapskins/Core/inc/stringTable.h
++++ 1998-11_picanew/Core/inc/stringTable.h	src/darkstar/Core/inc/stringTable.h
+@@ -12,13 +12,17 @@
+    struct DataBlock
+    {
+       DataBlock *next;
+-      BYTE data[ChunkSize];
++      BYTE *data;
+       int curIndex;
++      DataBlock(int size);
++      ~DataBlock();
+    };
+    DataBlock *curBlock;
++   int chunkSize;
+ public:
+    void *alloc(int size);
+-   DataChunker();
++   void freeBlocks();
++   DataChunker(int size=ChunkSize);
+    ~DataChunker();
+ };
+ class StringTable
+@@ -37,6 +41,7 @@
+    DataChunker mempool;
+ public:
+    StringTableEntry insert(const char *string, bool caseSens = false);
++   StringTableEntry lookup(const char *string, bool caseSens = false);
+    void resize(int newSize);
+    StringTable();
+    ~StringTable();
+
+--- 1998-07_remapskins/Core/inc/tVector.h	src/1998-07_remapskins/Core/inc/tVector.h
++++ 1998-11_picanew/Core/inc/tVector.h	src/darkstar/Core/inc/tVector.h
+@@ -121,12 +121,12 @@
+ 	void merge(const Vector& p);
+ };
+ //-----------------------------------------------------------------------------
+-template<class T> inline Vector<T>::~Vector()
++template<class T> Vector<T>::~Vector()
+ {
+ 	if( array && (flags & Flags_OwnArray) )
+ 		free(array);
+ }
+-template<class T> inline Vector<T>::Vector(short bsize)
++template<class T> Vector<T>::Vector(short bsize)
+ {
+    flags = 0;
+ 	array = 0;
+@@ -411,7 +411,7 @@
+ 			element_count = ec;
+ 	}
+ }
+-template<class T> inline bool Vector<T>::resize(int ecount)
++template<class T> bool Vector<T>::resize(int ecount)
+ {
+    AssertFatal( !(flags & Flags_ReadOnly), 
+       "Vector::resize: vector is read only" );
+
+--- 1998-07_remapskins/Dgfx/code/g_bitmap.cpp	src/1998-07_remapskins/Dgfx/code/g_bitmap.cpp
++++ 1998-11_picanew/Dgfx/code/g_bitmap.cpp	src/1998-11_picanew/Dgfx/code/g_bitmap.cpp
+@@ -68,13 +68,9 @@
+    bm->height  = in_height;
+    bm->bitDepth= in_bpp;
+    bm->imageSize = bm->getHeight() * bm->getStride();
+-   bm->pBits = new BYTE[bm->getHeight() * bm->getStride()];
++   bm->pBitsBase= new BYTE[(bm->getHeight() + 2) * bm->getStride()];
++   bm->pBits = bm->pBitsBase + bm->getStride();
+    bm->attribute |= BMA_OWN_MEM;
+-   if (bm->pBits == NULL)
+-   {
+-      delete bm;
+-      return NULL;
+-   }
+    bm->detailLevels = 1;
+    bm->pMipBits[0]  = bm->pBits;
+    return bm;
+@@ -339,15 +334,10 @@
+                return (FALSE);
+             }
+             imageSize = size;
+-            if (pBits)
+-               delete [] pBits;
+-            pBits = new BYTE[size];
+-            if (!pBits)
+-            {
+-               AssertWarn(0, avar("GFXBitmap::read: New failed. %d BYTES", size));
+-               free();
+-               return (FALSE);
+-            }
++            if (pBitsBase)
++               delete [] pBitsBase;
++            pBitsBase = new BYTE[size + stride * 2];
++            pBits = pBitsBase + stride;
+             attribute |= BMA_OWN_MEM;
+             in_stream->read(size, (BYTE*)pBits);
+             break;
+@@ -441,14 +433,10 @@
+       pPalette->set((RGBQUAD*)pPalette->palette[0].color); //convert from RGBQUAD to PALETTEENTRY
+    }
+    else if ( bitDepth != 24 )
+-      in_stream->setPosition(in_stream->getPosition() + (bi.biClrUsed? bi.biClrUsed:256) * sizeof(RGBQUAD));
++      in_stream->setPosition( (bi.biClrUsed? bi.biClrUsed:256) * sizeof(RGBQUAD) + in_stream->getPosition());
+    imageSize = height * stride;
+-   pBits = new BYTE[imageSize];
+-   if (!pBits)
+-   {
+-      AssertWarn(0,"GFXBitmap::read: NEW Failed, Unable to load bitmap.");
+-      return (FALSE);
+-   }
++   pBitsBase = new BYTE[imageSize + stride * 2];
++   pBits = pBitsBase + stride;
+    attribute |= BMA_OWN_MEM;
+    in_stream->read(imageSize, (BYTE*)pBits);
+    if (bi.biHeight >= 1)         //DOH! a bottom-up DIB those Microsoft guys
+
+--- 1998-07_remapskins/Dgfx/code/g_pal.cpp	src/1998-07_remapskins/Dgfx/code/g_pal.cpp
++++ 1998-11_picanew/Dgfx/code/g_pal.cpp	src/1998-11_picanew/Dgfx/code/g_pal.cpp
+@@ -436,7 +436,9 @@
+          remapTableSize += 256 * shadeLevels * (hazeLevels + 1);
+          remapTableSize += sizeof(BYTE) * 256;
+          remapTableSize += 4 * (sizeof(float) * 256);
+-      } else if(palette[i].paletteType == TranslucentPaletteType) {
++      } else if(palette[i].paletteType == TranslucentPaletteType ||
++                palette[i].paletteType == AdditivePaletteType    ||
++                palette[i].paletteType == SubtractivePaletteType) {
+          remapTableSize += 65536;
+          remapTableSize += sizeof(BYTE) * 256;
+          remapTableSize += 4 * (sizeof(float) * 256);
+@@ -469,7 +471,9 @@
+             palette[i].hazeMap = remap + 256 * shadeLevels * hazeLevels;
+             remap += 256 * shadeLevels * (hazeLevels + 1);
+          }
+-         else if (palette[i].paletteType == TranslucentPaletteType)
++         else if (palette[i].paletteType == TranslucentPaletteType  ||
++                  palette[i].paletteType == AdditivePaletteType     ||
++                  palette[i].paletteType == SubtractivePaletteType)
+          {
+             palette[i].transMap = remap;
+             remap += 65536;
+@@ -478,7 +482,9 @@
+       for(i = 0; i < numPalettes; i++)
+       {
+          if(palette[i].paletteType == ShadeHazePaletteType   ||
+-            palette[i].paletteType == TranslucentPaletteType)
++            palette[i].paletteType == TranslucentPaletteType ||
++            palette[i].paletteType == AdditivePaletteType    ||
++            palette[i].paletteType == SubtractivePaletteType)
+          {
+             // All remap palettes have these maps...
+             //
+@@ -755,7 +761,9 @@
+          remapTableSize += 256 * shadeLevels * (hazeLevels + 1);
+          remapTableSize += 256 * sizeof(BYTE);
+          remapTableSize += 4 * (256 * sizeof(float));
+-      } else if(palette[i].paletteType == TranslucentPaletteType) {
++      } else if(palette[i].paletteType == TranslucentPaletteType ||
++                palette[i].paletteType == AdditivePaletteType    ||
++                palette[i].paletteType == SubtractivePaletteType) {
+          remapTableSize += 65536;
+          remapTableSize += 256 * sizeof(BYTE);
+          remapTableSize += 4 * (256 * sizeof(float));
+
+--- 1998-07_remapskins/Dgfx/inc/g_bitmap.h	src/1998-07_remapskins/Dgfx/inc/g_bitmap.h
++++ 1998-11_picanew/Dgfx/inc/g_bitmap.h	src/1998-11_picanew/Dgfx/inc/g_bitmap.h
+@@ -77,6 +77,7 @@
+    Int32       stride;     // (width+3)&~3
+    Int32       bitDepth;   // # of bits per pixel
+    Int32       imageSize;  // number of bytes pointed to by pBits
++   BYTE        *pBitsBase;
+    BYTE        *pBits;
+    GFXPalette  *pPalette;
+    DWORD       attribute;
+@@ -174,6 +175,7 @@
+ inline GFXBitmap::GFXBitmap()
+ {
+    pBits   = NULL;
++   pBitsBase = NULL;
+    pPalette= NULL;
+    width   = 0;
+    stride  = 0;
+@@ -208,7 +210,8 @@
+    bm->height  = in_height;
+    bm->bitDepth= in_bpp;
+    bm->imageSize = bm->getHeight() * bm->getStride();
+-   bm->pBits = new BYTE[bm->getHeight() * bm->getStride()];
++   bm->pBitsBase = new BYTE[(bm->getHeight()+2) * bm->getStride()];
++   bm->pBits = bm->pBitsBase + bm->getStride();
+    bm->attribute |= BMA_OWN_MEM;
+    bm->detailLevels = 1;
+    bm->pMipBits[0]  = bm->pBits;
+@@ -226,8 +229,9 @@
+ inline void GFXBitmap::free()
+ {
+    if (pPalette) delete pPalette;
+-   if (pBits && (attribute & BMA_OWN_MEM)) delete [] pBits;
++   if (pBitsBase && (attribute & BMA_OWN_MEM)) delete [] pBitsBase;
+    pBits    = NULL;
++   pBitsBase= NULL;
+    pPalette = NULL;
+    attribute= BMA_NORMAL;
+ }

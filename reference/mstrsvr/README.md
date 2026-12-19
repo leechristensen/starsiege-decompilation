@@ -41,7 +41,7 @@ Why it is taken to be the studio's, and Starsiege's:
 
 ## The build
 
-The sources are `src/engine/Tools/MasterServer/{code,inc}` (the studio's tree had them as
+The sources are `src/tools/MasterServer/{code,inc}` (the view's `tools/MasterServer`; the studio's tree had them as
 `Tools\MasterServer` beside the engine's libraries), built as `bin/ssm --build mstrsvr CMD`: `scan`,
 `link` and `image` end in `file: identical` (README.md, "The master server"). The
 studio's make file builds it as a console program against the runtime DLL (`CONSOLE`, `DYNAMIC`,

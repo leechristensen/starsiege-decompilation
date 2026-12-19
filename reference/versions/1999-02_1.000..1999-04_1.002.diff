@@ -1,0 +1,4294 @@
+1999-02_1.000 -> 1999-04_1.002 (blank lines, address-marker lines left out; --all shows them)
+  M  engine/Dgfx/code/gOGLDev.cpp                      +18 -5
+  M  engine/Dgfx/code/gOGLFn.cpp                       +140 -25
+  M  engine/Dgfx/code/gOGLSfc.cpp                      +19 -21
+  M  engine/Dgfx/code/gOGLTx.cpp                       +319 -387
+  M  engine/Dgfx/code/gglidedev.cpp                    +5
+  M  engine/Dgfx/code/glidesfc.cpp                     +41 -39
+  M  engine/Dgfx/code/glidetx.cpp                      +202 -250
+  M  engine/Dgfx/inc/gOGLSfc.h                         +1
+  M  engine/Dgfx/inc/gOGLTx.h                          +16 -18
+  M  engine/Dgfx/inc/glidetx.h                         +23 -36
+  M  engine/Sim/code/netCSDelegate.cpp                 +14 -5
+  M  engine/Sim/code/netPacketStream.cpp               +4
+  M  engine/Sim/code/simCanvas.cpp                     +8
+  M  engine/Sim/code/simTerrain.cpp                    +5
+  M  engine/Sim/inc/simCanvas.h                        +1
+  M  engine/Sim/inc/simTerrain.h                       +1
+  M  engine/SimGui/code/ssGuiMisBriefController.cpp    +13 -1
+  M  engine/SimGui/code/ssHudMtrIntDamage.cpp          +1 -1
+  M  engine/SimObjects/Code/gfxPlugin.cpp              +25 -12
+  M  engine/SimObjects/Code/shellOpenPlugin.cpp        +2 -2
+  M  engine/SimObjects/Code/simStarField.cpp           +1 -1
+  M  engine/Ts3/Code/ts_shadow.cpp                     +4
+  M  engine/common/Sim/Code/baseShadowRenderImage.cpp  +3 -1
+  M  engine/common/Sim/Code/simVolumetric.cpp          -9
+  M  engine/inc/buildStamp.h                           +3 -3
+  M  game/code/ESCSDelegate.cpp                        +36 -2
+  M  game/code/MDFmem.cpp                              +29 -62
+  M  game/code/dlgMainMenu.cpp                         +8 -1
+  M  game/code/dlgOptions.cpp                          +35 -10
+  M  game/code/esBasePlugin.cpp                        +62 -19
+  M  game/code/main.cpp                                +23 -2
+  M  game/code/ssCampaignScreen.cpp                    +10 -4
+  M  game/code/ssCampaignState.cpp                     +26 -1
+  M  game/code/ssHercPlugin.cpp                        +51
+  M  game/code/ssHostDelegate.cpp                      +1 -3
+  M  game/code/ssHudDlgPrefPopUp.cpp                   +1 -1
+  M  game/code/ssIRCDelegate.cpp                       +4
+  M  game/code/ssIRCListBox.cpp                        +3
+  M  game/code/ssInputBindList.cpp                     +61 -14
+  M  game/code/ssJoinDelegate.cpp                      +9 -1
+  M  game/code/ssRecPlayerDelegate.cpp                 +8 -1
+  M  game/code/ssSensorAiModule.cpp                    +8
+  M  game/code/ssServerList.cpp                        +16 -3
+  M  game/code/ssSplashDelegate.cpp                    +5 -3
+  M  game/code/ssSquadMissionHistory.cpp               +1 -1
+  M  game/code/ssStatusDisp.cpp                        +1 -1
+  M  game/code/ssVehicleModule.cpp                     +2 -1
+  M  game/inc/esBasePlugin.h                           +3 -2
+  M  game/inc/hercPlugin.h                             +1
+  M  game/inc/memory.h                                 +4 -7
+  M  game/inc/optionsDelegate.h                        +2
+  M  game/inc/ssCampaignSquadState.h                   +1
+  M  game/inc/ssCdRomInfo.h                            +1
+53 files differ: 53 changed, 0 added, 0 removed; lines +1281 -955
+
+--- 1999-02_1.000/engine/Dgfx/code/gOGLDev.cpp	src/1999-02_1.000/engine/Dgfx/code/gOGLDev.cpp
++++ 1999-04_1.002/engine/Dgfx/code/gOGLDev.cpp	src/1999-08_1.004/engine/Dgfx/code/gOGLDev.cpp
+@@ -34,6 +34,10 @@
+  : GFXDevice(io_hApp, io_hSurface),
+    m_pSurface(NULL)
+ {
++   resVector.clear();
++   for (int i = 0; i < sm_resVector.size(); i++) {
++      resVector.push_back(sm_resVector[i]);
++   }
+ }
+ OGLDevice::~OGLDevice()
+ {
+@@ -131,8 +135,7 @@
+ //   if (bpp < 15) {
+ //      return false;
+ //   }
+-   // 1.000 refuses Windows' software renderer here (the test below, without the MGAICD.DLL exception)
+-   if (stricmp(g_pRendererName, "GDI Generic") == 0)
++   if (g_oglDisabled == true)
+       return false;
+ //   // Disallow software OpenGL
+ //   if (stricmp(g_pRendererName, "GDI Generic") == 0) {
+@@ -171,9 +174,8 @@
+       memset(&devMode, 0, sizeof(devMode));
+       devMode.dmSize = sizeof(devMode);
+       test = EnumDisplaySettings(NULL, modeNum++, &devMode);
+-      // 1.000 offers OpenGL modes up to 800x600 only
+-      if (devMode.dmPelsWidth  >= 640 && devMode.dmPelsWidth  <= 800 &&
+-          devMode.dmPelsHeight >= 480 && devMode.dmPelsHeight <= 600  &&
++      if (devMode.dmPelsWidth  >= 640 && devMode.dmPelsWidth  <= 1600 &&
++          devMode.dmPelsHeight >= 480 && devMode.dmPelsHeight <= 1200  &&
+           devMode.dmBitsPerPel == 16) {
+          bool alreadyThere = false;
+          for (int i = 0; i < sm_resVector.size(); i++) {
+@@ -205,16 +207,21 @@
+       currentSize = io_rRes;
+       return false;
+    }
++   float gamma = -1.0f;
+    // Set res to io_rRes.(x, y)
+    //
+    GFXPalette* pPalette = NULL;
+    if (m_pSurface != NULL) {
+       pPalette = m_pSurface->getPalette();
++      gamma = m_pSurface->gamma;
+       delete m_pSurface;
+       m_pSurface = NULL;
+    }
+    m_pSurface = Surface::create(clientWind, io_rRes.x, io_rRes.y);
+    if (m_pSurface != NULL) {
++      if (gamma != -1) {
++         m_pSurface->setGamma(gamma);
++      }
+       if (pPalette != NULL)
+          m_pSurface->setPalette(pPalette);
+       currentSize = io_rRes;
+@@ -390,6 +397,12 @@
+       strcpy(g_pRendererNameBuffer, g_pRendererName);
+       g_pRendererName = g_pRendererNameBuffer;
+    }
++   char bppBuff[32];
++	HDC deskHDC = GetDC( GetDesktopWindow() );
++	int bpp = GetDeviceCaps( deskHDC, BITSPIXEL );
++   ReleaseDC(GetDesktopWindow(), deskHDC);
++   wsprintf(bppBuff, " @%d Bits", bpp);
++   strcat(g_pRendererNameBuffer, bppBuff);
+    wglMakeCurrent(hDC, NULL);
+    ReleaseDC(hWnd, hDC);
+    wglDeleteContext(hRC);
+
+--- 1999-02_1.000/engine/Dgfx/code/gOGLFn.cpp	src/1999-02_1.000/engine/Dgfx/code/gOGLFn.cpp
++++ 1999-04_1.002/engine/Dgfx/code/gOGLFn.cpp	src/1999-06_1.003/engine/Dgfx/code/gOGLFn.cpp
+@@ -37,6 +37,7 @@
+ extern UInt32 g_oglFrameKeyAccum;
+ extern UInt32 g_oglFrameKeyNum;
+ extern float  g_oglAverageFrameKey;
++bool g_prefOGLNoAddFade = false;
+ namespace OpenGL {
+ inline bool
+ checkOGLError(const int in_lineNo)
+@@ -192,10 +193,9 @@
+ {
+    Surface::TextureCache* pTxCache = pSurface->getTextureCache();
+    GLfloat hazeColor[4] = {
+-      // 1.000: the haze colour without gamma correction
+-      pSurface->m_hazeColor.red,
+-      pSurface->m_hazeColor.green,
+-      pSurface->m_hazeColor.blue
++      pow(pSurface->m_hazeColor.red,   1.0f / pSurface->getGamma()),
++      pow(pSurface->m_hazeColor.green, 1.0f / pSurface->getGamma()),
++      pow(pSurface->m_hazeColor.blue,  1.0f / pSurface->getGamma())
+    };
+    if (m_currentVertex != 0) {
+       pTxCache->enableTexUnits(false);
+@@ -215,8 +215,8 @@
+    if (m_numFans != 0) {
+       int vertexIndex = 0;
+       for (UInt32 i = 0; i < m_numFans; i++) {
+-         glBegin(GL_POLYGON);
+-         for (int j = vertexIndex; j < m_fanCache[i]; j++) {
++         glBegin(GL_TRIANGLE_FAN);
++         for (UInt32 j = vertexIndex; j < m_fanCache[i]; j++) {
+             hazeColor[3] = m_hazeFanCache[j];
+             glColor4fv(hazeColor);
+             glVertex4fv(&m_vertexFanCache[j * 4]);
+@@ -259,6 +259,8 @@
+                             DWORD    in_color)
+ {
+    PALETTEENTRY* pColors = io_pSurface->getPalette()->palette[0].color;
++   Surface::TextureCache* pTxCache = io_pSurface->getTextureCache();
++   float gamma = pTxCache->m_gamma;
+    ColorF finalColor;
+    finalColor.red   = float(pColors[in_color].peRed)   / 255.0f;
+    finalColor.green = float(pColors[in_color].peGreen) / 255.0f;
+@@ -269,6 +271,9 @@
+       finalColor.green *= io_pSurface->m_constantShadeColor.green;
+       finalColor.blue  *= io_pSurface->m_constantShadeColor.blue;
+    }
++   finalColor.set(pow(finalColor.red,   1.0f / gamma),
++                  pow(finalColor.green, 1.0f / gamma),
++                  pow(finalColor.blue,  1.0f / gamma));
+    glColor4f(GLfloat(finalColor.red),
+              GLfloat(finalColor.green),
+              GLfloat(finalColor.blue),
+@@ -577,8 +582,13 @@
+          bmp.bitDepth = 8;
+          pEntry->cb(pEntry->handle, &bmp, 0);
+          pTextureCache->cacheBitmap(&bmp, pEntry->bitmapCacheInfo, 0, true);
++         if (pTextureCache->supportsEdgeClamp() == false) {
+             glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP);
+             glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP);
++         } else {
++            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
++            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
++         }
+       }
+    } else {
+       // Normal...
+@@ -737,16 +747,51 @@
+             glVertex4fv((GLfloat*)&pSurface->m_pVertexArray[i]);
+          }
+          glEnd();
++      } else if (pSurface->m_fillMode == GFX_FILL_LIGHTMAP) {
++         HandleCache* pHandleCache = pSurface->getHandleCache();
++         HandleCacheEntry* pEntry  = pHandleCache->getCurrentEntry();
++         // Texture: lightmap
++         pTxCache->enableTexUnits(true, false);
++         pTxCache->setTexMode(GL_REPLACE);
++         pTxCache->setBlendMode(GL_ZERO, GL_SRC_COLOR);
++         glBegin(GL_POLYGON);
++         for (int i = 0; i < pSurface->getCurrVertexIndex(); i++) {
++            // The entry's lightmap transform, glTexCoord2f.
++            Point2F lmapCoord(pSurface->m_pTexCoord0Array[i].s,
++                              pSurface->m_pTexCoord0Array[i].t);
++            transformLMap(lmapCoord, pEntry);
++            glTexCoord2f(lmapCoord.x, lmapCoord.y);
++            glVertex4fv((GLfloat*)&pSurface->m_pVertexArray[i]);
++         }
++         glEnd();
++      } else if (pSurface->m_fillMode == GFX_FILL_TEXTUREP1) {
++         HandleCache* pHandleCache = pSurface->getHandleCache();
++         HandleCacheEntry* pEntry  = pHandleCache->getCurrentEntry();
++         // Texture: lightmap
++         pTxCache->enableTexUnits(true, false);
++         pTxCache->setTexMode(GL_REPLACE);
++         pTxCache->setBlendMode(GL_ONE, GL_ZERO);
++         glBegin(GL_POLYGON);
++         for (int i = 0; i < pSurface->getCurrVertexIndex(); i++) {
++            // The entry's own scale and translation.
++            float coords[2];
++            coords[0] = pSurface->m_pTexCoord0Array[i].s * pEntry->coordScale.x;
++            coords[1] = pSurface->m_pTexCoord0Array[i].t * pEntry->coordScale.y;
++            coords[0] += pEntry->coordTrans.x;
++            coords[1] += pEntry->coordTrans.y;
++            glTexCoord2fv(coords);
++            glVertex4fv((GLfloat*)&pSurface->m_pVertexArray[i]);
++         }
++         glEnd();
+       } else {
+          // Texture
+          pTxCache->enableTexUnits(true, false);
+          pTxCache->setTexMode(GL_MODULATE);
+          glBegin(GL_POLYGON);
++         setupGLConstantColor(pSurface);
+          for (int i = 0; i < pSurface->getCurrVertexIndex(); i++) {
+             if (pSurface->m_colorEnabled == true)
+                glColor4fv((GLfloat*)&pSurface->m_pColorArray[i]);
+-            else
+-               setupGLConstantColor(pSurface);   // 1.000: per vertex, when there are no vertex colours
+             glTexCoord2fv((GLfloat*)&pSurface->m_pTexCoord0Array[i]);
+             glVertex4fv((GLfloat*)&pSurface->m_pVertexArray[i]);
+          }
+@@ -858,21 +1013,29 @@
+          bmp.bitDepth = 8;
+          pEntry->cb(pEntry->handle, &bmp, 0);
+          pTextureCache->cacheBitmap(&bmp, pEntry->bitmapCacheInfo, 0, true);
++      } else {
++         pTextureCache->touchEntryIfNecessary(pEntry->bitmapCacheInfo);
+       }
+    } else {
+       // Normal...
+       if (pTextureCache->isCurrent(pEntry->pBmp->getCacheInfo()) == false) {
+          pTextureCache->cacheBitmap(pEntry->pBmp, pEntry->pBmp->getCacheInfo(), 0,
+                                     pEntry->isTerrain == true);
++      } else {
++         pTextureCache->touchEntryIfNecessary(pEntry->pBmp->getCacheInfo());
+       }
+    }
+    if (pTextureCache->supportsSGIMultiTexture() == true) {
+       if (pTextureCache->isCurrentLM(*pEntry->pLightmapCacheInfo) == false) {
+          pTextureCache->cacheLightmap(pEntry->pLMap, *pEntry->pLightmapCacheInfo, 1);
++      } else {
++         pTextureCache->touchEntryIfNecessary(*pEntry->pLightmapCacheInfo);
+       }
+    } else {
+       if (pTextureCache->isCurrentLM(*pEntry->pLightmapCacheInfo) == false) {
+          pTextureCache->cacheLightmap(pEntry->pLMap, *pEntry->pLightmapCacheInfo, 0);
++      } else {
++         pTextureCache->touchEntryIfNecessary(*pEntry->pLightmapCacheInfo);
+       }
+    }
+ }
+@@ -916,13 +1079,12 @@
+                        float(in_offsetY) / float(in_pTexture->getHeight()));
+    float scx = float(in_sizeX) / float(1 << in_lightScale);
+    float scy = float(in_sizeY) / float(1 << in_lightScale);
+-   // 1.000: one power of two per axis, no common square dimension and no minimum of 8
+-   float baseoffX = 0.5f / float(getNextPow2(io_pLightMap->size.x));
+-   float baseoffY = 0.5f / float(getNextPow2(io_pLightMap->size.y));
++   float dim = max(getNextPow2(max(io_pLightMap->size.x, io_pLightMap->size.y)), 8UL);
++   float baseoffX = 0.5f / dim;
++   float baseoffY = 0.5f / dim;
+    Point2F lmapScale;
+    Point2F lmapTrans;
+-   lmapScale.set(scx / float(getNextPow2(io_pLightMap->size.x)),
+-                 scy / float(getNextPow2(io_pLightMap->size.y)));
++   lmapScale.set(scx / dim, scy / dim);
+    lmapTrans.set(baseoffX + (lmapScale.x * io_pLightMap->offset.x) / float(in_sizeX),
+                  baseoffY + (lmapScale.y * io_pLightMap->offset.y) / float(in_sizeY));
+    ent->m_col0.set(lmapScale.x, 0);
+@@ -985,14 +1148,14 @@
+    AssertFatal((getNextPow2(realSizeX) == UInt32(realSizeX) &&
+                 getNextPow2(realSizeY) == UInt32(realSizeY)),
+                "Invalid terrain lightmap.  Must be pow2.");
+-   // 1.000: one size per axis, no square realDim of at least 8
++   float realDim = float(max(realSizeX, 8L));
+    float m0[3][3];
+    float temp[3][3];
+    Point2F lmapScale, lmapTrans;
+-   lmapTrans.x = (float(in_rSubSection.upperL.x) + 0.5f) / float(realSizeX);
+-   lmapTrans.y = (float(in_rSubSection.upperL.y) + 0.5f) / float(realSizeY);
+-   lmapScale.x = float(in_rSubSection.lowerR.x - in_rSubSection.upperL.x) / float(realSizeX);
+-   lmapScale.y = float(in_rSubSection.lowerR.y - in_rSubSection.upperL.y) / float(realSizeY);
++   lmapTrans.x = (float(in_rSubSection.upperL.x) + 0.5f) / realDim;
++   lmapTrans.y = (float(in_rSubSection.upperL.y) + 0.5f) / realDim;
++   lmapScale.x = float(in_rSubSection.lowerR.x - in_rSubSection.upperL.x) / realDim;
++   lmapScale.y = float(in_rSubSection.lowerR.y - in_rSubSection.upperL.y) / realDim;
+    enum TerrainRotation {
+       Plain      = 0,
+       Rotate     = 1,
+@@ -1098,7 +1262,7 @@
+    ent->isTerrain = false;
+    ent->coordScale.set(1.0f, 1.0f);
+    ent->coordTrans.set(0.0f, 0.0f);
+-   float spow   = float(getNextPow2(io_pLightMap->size.x));   // 1.000: no minimum of 8
++   float spow   = float(max(getNextPow2(io_pLightMap->size.x), 8UL));
+    float scale  = (io_pLightMap->size.x - 1) / spow;
+    float offset = 0.5f / spow; // half a texel offset;
+    Point2F lmapScale, lmapTrans;
+@@ -1158,14 +1322,59 @@
+    AssertFatal((getNextPow2(realSizeX) == UInt32(realSizeX) &&
+                 getNextPow2(realSizeY) == UInt32(realSizeY)),
+                "Invalid terrain lightmap.  Must be pow2.");
+-   // 1.000: one size per axis, no square realDim of at least 8
++   float realDim = float(max(realSizeX, 8L));
+    float m0[3][3];
+    float temp[3][3];
+    Point2F lmapScale, lmapTrans;
+-   lmapTrans.x = (float(in_rSubSection.upperL.x) + 0.5f) / float(realSizeX);
+-   lmapTrans.y = (float(in_rSubSection.upperL.y) + 0.5f) / float(realSizeY);
+-   lmapScale.x = float(in_rSubSection.lowerR.x - in_rSubSection.upperL.x) / float(realSizeX);
+-   lmapScale.y = float(in_rSubSection.lowerR.y - in_rSubSection.upperL.y) / float(realSizeY);
++   lmapTrans.x = (float(in_rSubSection.upperL.x) + 0.5f) / realDim;
++   lmapTrans.y = (float(in_rSubSection.upperL.y) + 0.5f) / realDim;
++   lmapScale.x = float(in_rSubSection.lowerR.x - in_rSubSection.upperL.x) / realDim;
++   lmapScale.y = float(in_rSubSection.lowerR.y - in_rSubSection.upperL.y) / realDim;
++   ent->m_col0.set(lmapScale.x, 0);
++   ent->m_col1.set(0,           -lmapScale.y);
++   ent->m_col2.set(lmapTrans.x, lmapTrans.y + lmapScale.y);
++   delete ent->pLightmapCacheInfo;
++   ent->pLightmapCacheInfo = io_pCacheInfo;
++   AssertFatal(io_pCacheInfo->bitmapSequenceNum == 0xfffffffd, "Bad terrain cacheinfo");
++   pHandleCache->HashInsert(ent);
++   precacheTextureHandle(pSurface, ent);
++}
++void
++RegisterTextureTerCover(GFXSurface*           io_pSurface,
++                        GFXTextureHandle      in_handle,
++                        GFXLightMap*          io_pLightMap,
++                        const GFXBitmap*      in_pTexture,
++                        GFXBitmap::CacheInfo* io_pCacheInfo)
++{
++   AssertFatal(dynamic_cast<Surface*>(io_pSurface) != NULL, "Error, not an opengl surface!");
++   Surface* pSurface = static_cast<Surface*>(io_pSurface);
++   Surface::TextureCache* pTxCache = pSurface->getTextureCache();
++   HandleCache* pHandleCache       = pSurface->getHandleCache();
++   HandleCacheEntry* ent           = pHandleCache->getFreeEntry(pTxCache);
++   ent->handle    = in_handle;
++   ent->flags     = 0;
++   ent->cb        = NULL;
++   ent->pBmp      = in_pTexture;
++   ent->pLMap     = io_pLightMap;
++   ent->isTerrain = true;
++   ent->coordScale.set(1.0f, 1.0f);
++   ent->coordTrans.set(0.0f, 0.0f);
++   Int32 realSizeX = io_pLightMap->size.x ? io_pLightMap->size.x : 256;
++   Int32 realSizeY = io_pLightMap->size.y ? io_pLightMap->size.y : 256;
++   if (realSizeX == 256) {
++      AssertFatal(io_pCacheInfo->bitmapSequenceNum == 0xfffffffd,
++                  "WTF!");
++   }
++   AssertFatal(realSizeX == realSizeY, "Invalid terrain lightmap, must be square");
++   AssertFatal((getNextPow2(realSizeX) == UInt32(realSizeX) &&
++                getNextPow2(realSizeY) == UInt32(realSizeY)),
++               "Invalid terrain lightmap.  Must be pow2.");
++   float realDim = float(max(realSizeX, 8L));
++   Point2F lmapScale, lmapTrans;
++   lmapTrans.x = 0.5f / realDim;
++   lmapTrans.y = 0.5f / realDim;
++   lmapScale.x = float(realDim - 1) / realDim;
++   lmapScale.y = float(realDim - 1) / realDim;
+    ent->m_col0.set(lmapScale.x, 0);
+    ent->m_col1.set(0,           -lmapScale.y);
+    ent->m_col2.set(lmapTrans.x, lmapTrans.y + lmapScale.y);
+@@ -1384,6 +1605,8 @@
+              const GFXBitmap* in_pTexture,
+              const bool       /*in_reload*/)
+ {
++   if (in_pTexture == NULL)
++      return;
+ //   AssertFatal(in_reload == true, "flush not supported");
+    // Remove specific texture from the cache.
+    //
+@@ -1439,6 +1662,7 @@
+    pSurface->m_in3dmode = true;
+    g_texDownloadThisFrame = 0;
+    g_lmDownloadThisFrame  = 0;
++   g_lmDownloadBytes      = 0;
+    g_oglEntriesTouched    = 0;
+    g_oglFrameKey++;
+    glEnable(GL_CULL_FACE);
+@@ -1453,6 +1677,11 @@
+ {
+    Surface* pSurface = static_cast<Surface*>(io_pSurface);
+    g_hazeTriCache.flushCache(pSurface);
++   if (g_oglFrameKeyNum != 0) {
++      g_oglAverageFrameKey = float(g_oglFrameKeyAccum) / float(g_oglFrameKeyNum);
++   } else {
++      g_oglAverageFrameKey = 0.0f;
++   }
+    Surface::TextureCache* pTxCache = pSurface->getTextureCache();
+    pTxCache->enableZBuffering(true, false, GL_ALWAYS);
+    pSurface->m_in3dmode = false;
+@@ -1688,6 +1917,7 @@
+ {
+    Surface* pSurface = static_cast<Surface*>(io_pSurface);
+    Surface::TextureCache* pTxCache = pSurface->getTextureCache();
++   pSurface->m_zTest = (GFXZBufferMode)in_enable;
+ #ifdef FAKE_W_BUFFER
+    const GLenum test = GL_GEQUAL;
+ #else
+@@ -1761,7 +1991,11 @@
+       pTxCache->setTexMode(GL_MODULATE);
+       break;
+      case GFX_ALPHA_ADD:
+-      pTxCache->setBlendMode(GL_SRC_ALPHA, GL_ONE);   // 1.000: no NoAddFade preference
++      if (g_prefOGLNoAddFade == true) {
++         pTxCache->setBlendMode(GL_ONE, GL_ONE);
++      } else {
++         pTxCache->setBlendMode(GL_SRC_ALPHA, GL_ONE);
++      }
+       pTxCache->setTexMode(GL_MODULATE);
+       break;
+      case GFX_ALPHA_SUB:
+@@ -1845,8 +2079,13 @@
+    //  cause edge clamping are passed.
+    //
+    Surface* pSurface = static_cast<Surface*>(io_pSurface);
++   if (pSurface->getTextureCache()->supportsEdgeClamp() == false) {
+       glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, in_wrapEnable == false ? GL_CLAMP : GL_REPEAT);
+       glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, in_wrapEnable == false ? GL_CLAMP : GL_REPEAT);
++   } else {
++      glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, in_wrapEnable == false ? GL_CLAMP_TO_EDGE : GL_REPEAT);
++      glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, in_wrapEnable == false ? GL_CLAMP_TO_EDGE : GL_REPEAT);
++   }
+    OGL_ERROR_CHECK(__LINE__);
+ }
+ void 
+
+--- 1999-02_1.000/engine/Dgfx/code/gOGLSfc.cpp	src/1999-02_1.000/engine/Dgfx/code/gOGLSfc.cpp
++++ 1999-04_1.002/engine/Dgfx/code/gOGLSfc.cpp	src/1999-06_1.003/engine/Dgfx/code/gOGLSfc.cpp
+@@ -26,6 +26,8 @@
+ #else
+ #define OGL_ERROR_CHECK(line) ;
+ #endif
++bool g_oglDisableLightUpdates = false;
++bool g_prefOGLOverrideLights  = false;
+ namespace OpenGL {
+ Surface* g_surfaceActive = NULL;
+ namespace {
+@@ -107,28 +109,13 @@
+    BOOL   test    = TRUE;
+    bool   found   = false;
+    UInt32 modeNum = 0;
+-   // 1.000 takes 16-bit modes only and keeps the one with the lowest refresh rate of at least
+-   // 60 Hz (0 or 1, the hardware default, counts as 60); that mode is enumerated again below
+-   UInt32 bestFreq = 200;
+-   UInt32 bestMode = 0xffffffff;
+    DEVMODE devMode;
+    while (test == TRUE) {
+       memset(&devMode, 0, sizeof(devMode));
+       devMode.dmSize = sizeof(devMode);
+       test = EnumDisplaySettings(NULL, modeNum, &devMode);
+       if (devMode.dmPelsWidth        == (UInt32)in_width  &&
+-          devMode.dmPelsHeight       == (UInt32)in_height &&
+-          devMode.dmBitsPerPel       == 16 &&
+-          (devMode.dmDisplayFrequency >= 60 ||
+-           devMode.dmDisplayFrequency == 0  ||
+-           devMode.dmDisplayFrequency == 1)) {
+-         if (devMode.dmDisplayFrequency == 0 || devMode.dmDisplayFrequency == 1) {
+-            bestFreq = 60;
+-            bestMode = modeNum;
+-         } else if (devMode.dmDisplayFrequency <= bestFreq) {
+-            bestFreq = devMode.dmDisplayFrequency;
+-            bestMode = modeNum;
+-         }
++          devMode.dmPelsHeight       == (UInt32)in_height) {
+          found = true;
+       }
+       modeNum++;
+@@ -151,20 +138,23 @@
+    LONG exStyle = GetWindowLong(io_clientWnd, GWL_EXSTYLE);
+    exStyle |= WS_EX_TOPMOST;
+    SetWindowLong(io_clientWnd, GWL_EXSTYLE, exStyle);
++   BOOL posSuccess = SetWindowPos(io_clientWnd, 0, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_FRAMECHANGED);
++   AssertFatal(posSuccess == TRUE, "Error setting pos");
+    // Annnnd, set the new display mode.  Desktop icons?
+    //
+    memset(&devMode, 0, sizeof(devMode));
+    devMode.dmSize = sizeof(devMode);
+-   EnumDisplaySettings(NULL, bestMode, &devMode);
+-   devMode.dmFields = DM_BITSPERPEL | DM_PELSWIDTH | DM_PELSHEIGHT |
+-                      DM_DISPLAYFLAGS | DM_DISPLAYFREQUENCY;
++   devMode.dmPelsWidth  = in_width;
++   devMode.dmPelsHeight = in_height;
++   devMode.dmFields = DM_PELSWIDTH  |
++                      DM_PELSHEIGHT;
+ #if 1
+    AssertMessage(false, avar("Changing display settings: (%d, %d)", devMode.dmPelsWidth, devMode.dmPelsHeight));
+-   ChangeDisplaySettings(&devMode, 0);
++   ChangeDisplaySettings(&devMode, CDS_FULLSCREEN);
+    VidModeChecker::sm_theInstance.changedDisplaySettings();
+ #endif
+    SetForegroundWindow(io_clientWnd);
+-   BOOL posSuccess = SetWindowPos(io_clientWnd, HWND_TOPMOST, 0, 0, in_width, in_height, SWP_FRAMECHANGED);
++   posSuccess = SetWindowPos(io_clientWnd, HWND_TOPMOST, 0, 0, in_width, in_height, SWP_FRAMECHANGED);
+    AssertFatal(posSuccess == TRUE, "Error setting pos");
+    pRetSurf->m_windowStyleChanged = true;
+ #endif
+@@ -317,11 +307,13 @@
+ {
+    AssertFatal(g_surfaceActive == NULL, "only 1 opengl surface allowed at a time!");
+    g_surfaceActive = this;
++   g_oglDisableLightUpdates = true;
+    functionTable = &opengl_table;
+    m_fillMode    = GFX_FILL_CONSTANT;
+    m_shadeSource = GFX_SHADE_NONE;
+    m_hazeSource  = GFX_HAZE_NONE;
+    m_alphaSource = GFX_ALPHA_NONE;
++   m_zTest       = GFX_NO_ZTEST;
+    m_nearClipPlane = 0.1;
+    m_farClipPlane  = 10000.0f;
+    m_alphaBlend = 0.0f;
+@@ -342,6 +334,7 @@
+ {
+    AssertFatal(g_surfaceActive == this, "We're not the active surface?");
+    g_surfaceActive = NULL;
++   g_oglDisableLightUpdates = false;
+    // Remove our texture cache...
+    //
+    delete m_pHandleCache;
+@@ -408,6 +401,10 @@
+    //
+    if (m_oldPixelFormat != -1) {
+       AssertFatal(m_hDC != NULL, "old pixel format with no DC?");
++      BOOL success = SetPixelFormat(m_hDC,
++                                    m_oldPixelFormat,
++                                    &m_oldPixelFormatDescriptor);
++      AssertWarn(success == TRUE, "Couldn't set the pixel format to 0?");
+    }
+    if (m_hDC != NULL && m_hWnd != NULL) {
+       ReleaseDC(m_hWnd, m_hDC);
+@@ -491,6 +488,7 @@
+    }
+    m_alphaBlend = 0.0f;
+    // Swap buffers
++   glFinish();
+    BOOL sbSuccess = SwapBuffers(m_hDC);
+    if (sbSuccess == FALSE) {
+       char buffer[1024];
+
+--- 1999-02_1.000/engine/Dgfx/code/gOGLTx.cpp	src/1999-02_1.000/engine/Dgfx/code/gOGLTx.cpp
++++ 1999-04_1.002/engine/Dgfx/code/gOGLTx.cpp	src/1999-06_1.003/engine/Dgfx/code/gOGLTx.cpp
+@@ -21,19 +21,19 @@
+ #else
+ #define OGL_ERROR_CHECK(line) ;
+ #endif
++UInt32 g_oglFrameKeyAccum   = 0;
++UInt32 g_oglFrameKeyNum     = 0;
++float  g_oglAverageFrameKey = 0.0f;
+ bool g_prefOGLAlwaysRGBA       = false;
+ bool g_prefOGLUse32BitTex      = false;
+-// 1.000: two more preferences, both true by default: paletted textures off (0x7024ba), and one the
+-// dump functions read (0x7024bc; its name is a guess)
+-bool g_prefOGLNoPalettedTex    = true;
+ bool g_prefOGLNoPackedTex      = false;
+-bool g_prefOGLBuildMipmaps     = true;
+ bool g_prefOGLNoMipmapping     = false;
+ UInt32 g_handleSearches  = 0;
+ UInt32 g_handleCompares  = 0;
+ float  g_handleSearchLen = 0.0f;
+ UInt32 g_texDownloadThisFrame = 0;
+ UInt32 g_lmDownloadThisFrame = 0;
++UInt32 g_lmDownloadBytes     = 0;
+ UInt32 g_oglFrameKey = 1;
+ UInt32 g_oglEntriesTouched = 0;
+ namespace {
+@@ -114,16 +114,31 @@
+ UInt32            Surface::TextureCache::sm_currFlushNum        = 1;
+ char const* const Surface::TextureCache::sm_pMultiTextureExtStringARB = "GL_ARB_multitextureBOOGY";
+ char const* const Surface::TextureCache::sm_pMultiTextureExtStringSGI = "GL_SGIS_multitexture";
+-char const* const Surface::TextureCache::sm_pPalettedTextureExtString = "GL_EXT_paletted_texture";
+-char const* const Surface::TextureCache::sm_pSharedPaletteExtString   = "GL_EXT_shared_texture_palette";
+ char const* const Surface::TextureCache::sm_pPackedPixelsExtString    = "GL_EXT_packed_pixels";
++char const* const Surface::TextureCache::sm_pEdgeClampString          = "GL_EXT_texture_edge_clamp";
+ UInt32       Surface::TextureCache::sm_cacheMagic        = 0xDEAD;
+-const UInt32 Surface::TextureCache::csm_numDynamicEntries = 0x1000;
++const UInt32 Surface::TextureCache::csm_sizeIndices[6] = {    8,   16,   32,  64, 128, 256 };
++const UInt32 Surface::TextureCache::csm_cacheDSize[6]  = { 2048, 1024, 1024, 512,  32,   2 };
++inline UInt32
++Surface::TextureCache::getEntryArena(const GFXBitmap::CacheInfo& in_rCI)
++{
++   return (in_rCI.cacheDefined0 >> 16) & 0x000000FF;
++}
+ inline Surface::TextureCache::DynamicCacheEntry*
+ Surface::TextureCache::getCacheEntry(const GFXBitmap::CacheInfo& in_rCI)
+ {
+-   // 1.000: cacheDefined0 holds the entry's address
+-   return (DynamicCacheEntry*)in_rCI.cacheDefined0;
++   DCEntryVector* pVector = &(m_dynamicEntries[getEntryArena(in_rCI)]);
++   return &((*pVector)[in_rCI.cacheDefined0 & 0x0000FFFF]);
++}
++UInt32
++Surface::TextureCache::getArena(const UInt32 in_dim) const
++{
++   for (int i = 0; i < sizeof(csm_sizeIndices) / sizeof(UInt32); i++) {
++      if (in_dim <= csm_sizeIndices[i])
++         return i;
++   }
++   AssertFatal(0, "Should never be here, texture dim too large");
++   return 0xF00FF00F;
+ }
+ GLuint
+ Surface::TextureCache::getTexName(const GFXBitmap::CacheInfo& in_rCI) const
+@@ -178,12 +194,23 @@
+ {
+    return isCurrentDynamic(in_rCI);
+ }
++bool
++Surface::TextureCache::isCurrent(GFXBitmap::CacheInfo& in_rCacheInfo)
++{
++   return isFromCurrentRound(in_rCacheInfo);
++}
++bool
++Surface::TextureCache::isCurrentLM(GFXBitmap::CacheInfo& in_rCacheInfo)
++{
++   return isFromCurrentRoundLM(in_rCacheInfo);
++}
+ Surface::TextureCache::TextureCache(Surface* io_pSurface)
+  : m_pSurface(io_pSurface),
+    m_currFrameKey(0),
+    m_currNormalNames(128),
+    m_gamma(1.0f),
+-   m_supportsPackedPixels(false)
++   m_supportsPackedPixels(false),
++   m_supportsEdgeClamp(false)
+ {
+    sm_cacheMagic++;
+    m_pPalette = NULL;
+@@ -197,33 +226,48 @@
+    m_pTranslationBuffer = new UInt8[256 * 256 * 4];
+    memset(&m_multiTexExtSGI, 0, sizeof(m_multiTexExtSGI));
+    memset(&m_multiTexExtARB, 0, sizeof(m_multiTexExtARB));
+-   memset(&m_glColorTableEXT, 0, sizeof(m_glColorTableEXT));
+    determineExtensions();
+-   // 1.000: one cache of 0x1000 entries; the texture names are made when an entry is chosen
+-   // (chooseDynamicName), no dummy downloads here
+-   m_dynamicEntries.setSize(csm_numDynamicEntries);
+-   int i;
+-   for (i = 0; i < m_dynamicEntries.size(); i++) {
+-      DynamicCacheEntry& rCEntry = m_dynamicEntries[i];
+-      rCEntry.pPrev      = NULL;
+-      rCEntry.pNext      = NULL;
+-      rCEntry.wrapNumber = 1;
+-      rCEntry.texName    = 0;
++   // 1.003: no g_prefOGLNoPackedTex arm, the source format is always GL_RGBA, and the dummy texels are
++   // zeroed, not 0xFF.  1.004 has the arm, the source format and the 0xFF.
++   GLenum dstFmt;
++   if (g_prefOGLUse32BitTex)
++      dstFmt = GL_RGBA8;
++   else
++      dstFmt = GL_RGB5_A1;
++   UInt8* pDummyData = new UInt8[256 * 256 * 4];
++   memset(pDummyData, 0, 256 * 256 * 2);
++   for (int i = 0; i < sizeof(csm_sizeIndices) / sizeof(UInt32); i++) {
++      DCEntryVector& rVector = m_dynamicEntries[i];
++      rVector.setSize(csm_cacheDSize[i]);
++      for (int j = 0; j < rVector.size(); j++) {
++         DynamicCacheEntry& rCEntry = rVector[j];
++         rCEntry.pNext = &(rVector[j + 1]);
++         rCEntry.pPrev = &(rVector[j - 1]);
++         rCEntry.wrapNumber = 1;
++         glGenTextures(1, &rCEntry.texName);
++         glBindTexture(GL_TEXTURE_2D, rCEntry.texName);
++         glTexImage2D(GL_TEXTURE_2D,
++                      0,
++                      dstFmt,
++                      csm_sizeIndices[i], csm_sizeIndices[i],
++                      0,
++                      GL_RGBA,
++                      GL_UNSIGNED_BYTE,
++                      pDummyData);
++         rCEntry.frameKey   = 0xFFFFFFFF;
++      }
++      // (no g_totalNumBytes tally here in the original body)
++      rVector[rVector.size() - 1].pPrev = &(rVector[rVector.size() - 2]);
++      rVector[rVector.size() - 1].pNext = NULL;
++      rVector[0].pPrev = &m_freeListSentrys[i];
++      m_freeListSentrys[i].pNext = &(rVector[0]);
++      m_freeListSentrys[i].pPrev = (DynamicCacheEntry*)0xffffffff;
++      m_inuseSentryHeads[i].pNext = &m_inuseSentryTails[i];
++      m_inuseSentryHeads[i].pPrev = (DynamicCacheEntry*)0xffffffff;
++      m_inuseSentryTails[i].pPrev = &m_inuseSentryHeads[i];
++      m_inuseSentryTails[i].pNext = (DynamicCacheEntry*)0xffffffff;
+    }
+-   for (i = 1; i < m_dynamicEntries.size() - 1; i++) {
+-      DynamicCacheEntry& rCEntry = m_dynamicEntries[i];
+-      rCEntry.pNext = &(m_dynamicEntries[i + 1]);
+-      rCEntry.pPrev = &(m_dynamicEntries[i - 1]);
+-   }
+-   m_dynamicEntries[m_dynamicEntries.size() - 1].pPrev = &(m_dynamicEntries[m_dynamicEntries.size() - 2]);
+-   m_dynamicEntries[0].pPrev = &m_freeListSentry;
+-   m_dynamicEntries[0].pNext = &(m_dynamicEntries[1]);
+-   m_freeListSentry.pNext = &(m_dynamicEntries[0]);
+-   m_freeListSentry.pPrev = (DynamicCacheEntry*)0xffffffff;
+-   m_inuseSentryHead.pNext = &m_inuseSentryTail;
+-   m_inuseSentryHead.pPrev = (DynamicCacheEntry*)0xffffffff;
+-   m_inuseSentryTail.pPrev = &m_inuseSentryHead;
+-   m_inuseSentryTail.pNext = (DynamicCacheEntry*)0xffffffff;
++   delete [] pDummyData;
+ }
+ Surface::TextureCache::~TextureCache()
+ {
+@@ -240,6 +290,15 @@
+    delete [] m_pTranslationBuffer;
+    m_pTranslationBuffer = 0;
+    clearState();
++   TextureNameVector tempNameVector;
++   for (int i = 0; i < sizeof(csm_sizeIndices) / sizeof(UInt32); i++) {
++      DCEntryVector& rVector = m_dynamicEntries[i];
++      for (int j = 0; j < rVector.size(); j++) {
++         tempNameVector.push_back(rVector[j].texName);
++      }
++   }
++   glDeleteTextures(tempNameVector.size(),
++                    tempNameVector.begin());
+    m_pSurface = NULL;
+ }
+ void
+@@ -262,13 +322,14 @@
+       m_multiTexExtSGI.glMTexCoord4fv  = (void (__stdcall*)(GLenum, GLfloat*)) wglGetProcAddress("glMultiTexCoord4fvSGIS");
+       m_multiTexExtSGI.glSelectTexture = (void (__stdcall*)(GLenum))           wglGetProcAddress("glSelectTextureSGIS");
+    }
+-   // 1.000: paletted textures
+-   if (strstr(pExtString, sm_pPalettedTextureExtString) != NULL)
+-      m_glColorTableEXT = (void (__stdcall*)(GLenum, GLenum, GLsizei, GLenum, GLenum, const GLvoid*)) wglGetProcAddress("glColorTableEXT");
+    if (strstr(pExtString, sm_pPackedPixelsExtString) != NULL)
+       m_supportsPackedPixels = true;
+    else
+       m_supportsPackedPixels = false;
++   if (strstr(pExtString, sm_pEdgeClampString) != NULL)
++      m_supportsEdgeClamp = true;
++   else
++      m_supportsEdgeClamp = false;
+ }
+ void
+ Surface::TextureCache::setTexMode(const GLenum in_mode0,
+@@ -324,41 +384,43 @@
+    m_texUnitState[0] = desired0;
+    m_texUnitState[1] = desired1;
+ }
+-// 1.000: one cache; a reused entry's name is deleted and every chosen entry gets a new one
+ GLuint
+-Surface::TextureCache::chooseDynamicName(GFXBitmap::CacheInfo& in_rCacheInfo)
++Surface::TextureCache::chooseDynamicName(GFXBitmap::CacheInfo& in_rCacheInfo,
++                                         const UInt32          in_arena)
+ {
+    DynamicCacheEntry* pEntry;
+-   if (m_freeListSentry.pNext != NULL) {
++   if (m_freeListSentrys[in_arena].pNext != NULL) {
+       // Still a few textures left on the free list...
+       //
+-      pEntry = m_freeListSentry.pNext;
+-      m_freeListSentry.pNext = pEntry->pNext;
++      pEntry = m_freeListSentrys[in_arena].pNext;
++      m_freeListSentrys[in_arena].pNext = pEntry->pNext;
+       if (pEntry->pNext)
+-         pEntry->pNext->pPrev = &m_freeListSentry;
++         pEntry->pNext->pPrev = &m_freeListSentrys[in_arena];
++      pEntry->frameKey = m_currFrameKey;
+    } else {
+       // Reuse LRU
+       //
+-      pEntry = m_inuseSentryTail.pPrev;
+-      AssertFatal(pEntry != &m_inuseSentryHead, "Bogus!  Tail shouldn't point to head here");
++      pEntry = m_inuseSentryTails[in_arena].pPrev;
++      AssertFatal(pEntry != &m_inuseSentryHeads[in_arena], "Bogus!  Tail shouldn't point to head here");
++      g_oglFrameKeyAccum += m_currFrameKey - pEntry->frameKey;
++      g_oglFrameKeyNum++;
+       pEntry->pPrev->pNext = pEntry->pNext;
+       pEntry->pNext->pPrev = pEntry->pPrev;
+-      glDeleteTextures(1, &pEntry->texName);
+-      pEntry->texName = 0;
+       pEntry->wrapNumber++;
++      pEntry->frameKey = m_currFrameKey;
+    }
+    AssertFatal(pEntry != NULL, "No Entry?");
+-   glGenTextures(1, &pEntry->texName);
+-   in_rCacheInfo.cacheDefined0 = UInt32(pEntry);
++   in_rCacheInfo.cacheDefined0 = ((in_arena << 16) & 0x00FF0000) |
++                                 (pEntry - m_dynamicEntries[in_arena].begin()) & 0x0000FFFF;
+    in_rCacheInfo.cacheDefined1 = pEntry->wrapNumber;
+    in_rCacheInfo.cacheDefined2 = ((in_rCacheInfo.cacheDefined2 & 0xffff0000) |
+                                   sm_cacheMagic);
+    // Insert our entry at the head of the use list...
+    //
+-   pEntry->pNext                  = m_inuseSentryHead.pNext;
+-   pEntry->pNext->pPrev           = pEntry;
+-   m_inuseSentryHead.pNext        = pEntry;
+-   pEntry->pPrev                  = &m_inuseSentryHead;
++   pEntry->pNext                      = m_inuseSentryHeads[in_arena].pNext;
++   pEntry->pNext->pPrev               = pEntry;
++   m_inuseSentryHeads[in_arena].pNext = pEntry;
++   pEntry->pPrev                      = &m_inuseSentryHeads[in_arena];
+    return pEntry->texName;
+ }
+ void
+@@ -377,12 +442,13 @@
+       if ((in_rCacheInfo.cacheDefined2 & 0x0000ffff) == sm_cacheMagic) {
+          // Really necessary...
+          DynamicCacheEntry* pEntry = getCacheEntry(in_rCacheInfo);
++         UInt32         arenaIndex = getEntryArena(in_rCacheInfo);
+          pEntry->pPrev->pNext = pEntry->pNext;
+          pEntry->pNext->pPrev = pEntry->pPrev;
+-         pEntry->pNext           = m_inuseSentryHead.pNext;
+-         pEntry->pPrev           = &m_inuseSentryHead;
+-         pEntry->pNext->pPrev    = pEntry;
+-         m_inuseSentryHead.pNext = pEntry;
++         pEntry->pNext                        = m_inuseSentryHeads[arenaIndex].pNext;
++         pEntry->pPrev                        = &m_inuseSentryHeads[arenaIndex];
++         pEntry->pNext->pPrev                 = pEntry;
++         m_inuseSentryHeads[arenaIndex].pNext = pEntry;
+       }
+    }
+ }
+@@ -423,8 +489,6 @@
+          } else {
+             minFilter = GL_LINEAR;
+          }
+-         // 1.000: paletted textures first
+-         if (supportsPalettedTextures() == false || g_prefOGLNoPalettedTex == true) {
+          if (supportsPackedPixels() == false || (g_prefOGLUse32BitTex || g_prefOGLNoPackedTex)) {
+             if (in_pBitmap->attribute      & BMA_TRANSLUCENT) dumpOGLTextureAlpha(in_pBitmap, in_clampMode);
+             else if (in_pBitmap->attribute & BMA_TRANSPARENT) dumpOGLTextureTransparent(in_pBitmap, in_clampMode);
+@@ -435,29 +499,21 @@
+                                  (in_pBitmap->attribute & BMA_TRANSPARENT) != 0,
+                                  in_clampMode);
+          }
+-         } else {
+-            dumpOGLTexturePaletted(in_pBitmap,
+-                                   (in_pBitmap->attribute & BMA_TRANSPARENT) != 0,
+-                                   in_clampMode);
+-         }
+       } else {
+          // Ah, callback texture!
+          //
++         UInt32 arena = getArena(max(getNextPow2(in_pBitmap->getWidth()),
++                                     getNextPow2(in_pBitmap->getHeight())));
+          GLuint texName;
+-         texName = chooseDynamicName(in_rCacheInfo);
++         texName = chooseDynamicName(in_rCacheInfo, arena);
+          glBindTexture(GL_TEXTURE_2D, texName);
+          m_currentTexName[in_texUnit] = texName;
+          magFilter = GL_LINEAR;
+          minFilter = GL_LINEAR;
+-         // 1.000: no Dyn forms; paletted, then packed, then normal
+-         if (supportsPalettedTextures() == false || g_prefOGLNoPalettedTex == true) {
+-            if (supportsPackedPixels() == false || (g_prefOGLUse32BitTex || g_prefOGLNoPackedTex)) {
+-               dumpOGLTextureNormal(in_pBitmap, in_clampMode);
+-            } else {
+-               dumpOGLTexturePacked(in_pBitmap, false, in_clampMode);
+-            }
++         if (supportsPackedPixels() == false || (g_prefOGLUse32BitTex || g_prefOGLNoPackedTex)) {
++            dumpOGLTextureNormalDyn(in_pBitmap, in_clampMode);
+          } else {
+-            dumpOGLTexturePaletted(in_pBitmap, false, in_clampMode);
++            dumpOGLTexturePackedDyn(in_pBitmap, false, in_clampMode);
+          }
+       }
+    }
+@@ -484,7 +541,6 @@
+       setTexUnit(0);
+       glBindTexture(GL_TEXTURE_2D, getTexName(in_rCacheInfo));
+       m_currentTexName[0] = getTexName(in_rCacheInfo);
+-      if (supportsPalettedTextures() == false || g_prefOGLNoPalettedTex == true) {
+       if (supportsPackedPixels() == false || (g_prefOGLUse32BitTex || g_prefOGLNoPackedTex)) {
+          if (in_pBitmap->attribute      & BMA_TRANSLUCENT) refreshOGLTextureAlpha(in_pBitmap, true);
+          else if (in_pBitmap->attribute & BMA_TRANSPARENT) refreshOGLTextureTransparent(in_pBitmap, true);
+@@ -495,38 +551,21 @@
+                                  (in_pBitmap->attribute & BMA_TRANSPARENT) != 0,
+                                  true);
+       }
+-      } else {
+-         refreshOGLTexturePaletted(in_pBitmap, true);
+-      }
+    }
+-}
+-// 1.000 defines these two here, after refreshBitmap; 1.003 and 1.004 before the constructor.
+-bool
+-Surface::TextureCache::isCurrent(GFXBitmap::CacheInfo& in_rCacheInfo)
+-{
+-   return isFromCurrentRound(in_rCacheInfo);
+-}
+-bool
+-Surface::TextureCache::isCurrentLM(GFXBitmap::CacheInfo& in_rCacheInfo)
+-{
+-   return isFromCurrentRoundLM(in_rCacheInfo);
+ }
+ bool
+ Surface::TextureCache::setTexture(GFXBitmap::CacheInfo& in_rCacheInfo, int in_texUnit)
+ {
+    if (isFromCurrentRound(in_rCacheInfo) == false)
+       return false;
+-   // 1.000 touches the entry after the test and after the bind
+-   if (m_currentTexName[in_texUnit] == (int)getTexName(in_rCacheInfo)) {
+-      touchEntryIfNecessary(in_rCacheInfo);
++   touchEntryIfNecessary(in_rCacheInfo);
++   if (m_currentTexName[in_texUnit] == (int)getTexName(in_rCacheInfo))
+       return true;
+-   }
+    // Bind the texture
+    setTexUnit(in_texUnit);
+    glBindTexture(GL_TEXTURE_2D, getTexName(in_rCacheInfo));
+    m_currentTexName[in_texUnit] = getTexName(in_rCacheInfo);
+    OGL_ERROR_CHECK(__LINE__);
+-   touchEntryIfNecessary(in_rCacheInfo);
+    return true;
+ }
+ bool
+@@ -698,17 +734,14 @@
+ {
+    if (isFromCurrentRoundLM(in_rCacheInfo) == false)
+       return false;
+-   // 1.000 touches the entry after the test and after the bind
+-   if (m_currentTexName[in_texUnit] == (int)getTexName(in_rCacheInfo)) {
+-      touchEntryIfNecessary(in_rCacheInfo);
++   touchEntryIfNecessary(in_rCacheInfo);
++   if (m_currentTexName[in_texUnit] == (int)getTexName(in_rCacheInfo))
+       return true;
+-   }
+    // Bind the texture
+    setTexUnit(in_texUnit);
+    glBindTexture(GL_TEXTURE_2D, getTexName(in_rCacheInfo));
+    m_currentTexName[in_texUnit] = getTexName(in_rCacheInfo);
+    OGL_ERROR_CHECK(__LINE__);
+-   touchEntryIfNecessary(in_rCacheInfo);
+    return true;
+ }
+ void
+@@ -723,7 +756,11 @@
+    AssertFatal(io_pLightmap != NULL, "Error, no bitmap");
+    if (isFromCurrentRoundLM(in_rCacheInfo) == false) {
+       // Lightmap has not been set in this cache round, download it
+-      GLuint name = chooseDynamicName(in_rCacheInfo);
++      UInt32 realX = (io_pLightmap->size.x != 0) ? io_pLightmap->size.x : 256;
++      UInt32 realY = (io_pLightmap->size.y != 0) ? io_pLightmap->size.y : 256;
++      UInt32 arena = getArena(max(getNextPow2(realX),
++                                  getNextPow2(realY)));
++      GLuint name = chooseDynamicName(in_rCacheInfo, arena);
+       setTexUnit(in_texUnit);
+       glBindTexture(GL_TEXTURE_2D, name);
+       m_currentTexName[in_texUnit] = getTexName(name);
+@@ -766,24 +804,20 @@
+                     m_currNormalNames.begin());
+    m_currNormalNames.clear();
+    OGL_ERROR_CHECK(__LINE__);
+-   // 1.000: the names of the entries in use are deleted here too
+-   TextureNameVector tempNameVector(csm_numDynamicEntries);
+-   while (m_inuseSentryHead.pNext != &m_inuseSentryTail) {
+-      DynamicCacheEntry* pEntry = m_inuseSentryHead.pNext;
+-      tempNameVector.push_back(pEntry->texName);
+-      pEntry->texName = 0;
+-      pEntry->wrapNumber++;
+-      AssertFatal(pEntry->pPrev == &m_inuseSentryHead, "Hrmph.");
+-      pEntry->pNext->pPrev    = pEntry->pPrev;
+-      m_inuseSentryHead.pNext = pEntry->pNext;
+-      pEntry->pPrev           = &m_freeListSentry;
+-      pEntry->pNext           = m_freeListSentry.pNext;
+-      m_freeListSentry.pNext  = pEntry;
+-      if (pEntry->pNext)
+-         pEntry->pNext->pPrev = pEntry;
++   for (int i = 0; i < sizeof(csm_sizeIndices) / sizeof(UInt32); i++) {
++      while (m_inuseSentryHeads[i].pNext != &m_inuseSentryTails[i]) {
++         DynamicCacheEntry* pEntry = m_inuseSentryHeads[i].pNext;
++         pEntry->wrapNumber++;
++         AssertFatal(pEntry->pPrev == &m_inuseSentryHeads[i], "Hrmph.");
++         pEntry->pNext->pPrev        = pEntry->pPrev;
++         m_inuseSentryHeads[i].pNext = pEntry->pNext;
++         pEntry->pPrev               = &m_freeListSentrys[i];
++         pEntry->pNext               = m_freeListSentrys[i].pNext;
++         m_freeListSentrys[i].pNext  = pEntry;
++         if (pEntry->pNext)
++            pEntry->pNext->pPrev     = pEntry;
++      }
+    }
+-   glDeleteTextures(tempNameVector.size(),
+-                    tempNameVector.begin());
+    clearState();
+ }
+ void
+@@ -1099,9 +1133,6 @@
+          dstFmt = GL_RGB8;
+       else
+          dstFmt = GL_RGB5;
+-   // 1.000: the levels are downloaded only when the bitmap has mip levels or BuildMipmaps is set;
+-   //  otherwise level 0 is translated and nothing is downloaded
+-   if (in_pBitmap->detailLevels > 1 || g_prefOGLBuildMipmaps == true) {
+    // Download the miplevels, translating as we go...
+    //
+    for (int i = 0; i < in_pBitmap->detailLevels; i++) {
+@@ -1139,25 +1170,57 @@
+                    GL_UNSIGNED_BYTE,
+                    m_pTranslationBuffer);
+    }
++   if (supportsEdgeClamp() == false) {
++      glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, in_clamp ? GL_CLAMP : GL_REPEAT);
++      glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, in_clamp ? GL_CLAMP : GL_REPEAT);
+    } else {
+-      int width    = in_pBitmap->getStride();
+-      int height   = in_pBitmap->getHeight();
+-      int pixelMul = g_prefOGLAlwaysRGBA ? 4 : 3;
+-      for (Int32 y = 0; y < height; y++) {
+-         UInt8* pDest      = m_pTranslationBuffer + (y * padWidth * pixelMul);
+-         const UInt8* pSrc = in_pBitmap->pMipBits[0] + (y * width);
+-         for (Int32 x = 0; x < width; x++) {
+-            const UInt8* pSrcPal = &pMPCache->data[pSrc[x] * 4];
+-            *(pDest++) = *(pSrcPal++);
+-            *(pDest++) = *(pSrcPal++);
+-            *(pDest++) = *(pSrcPal++);
+-            if (g_prefOGLAlwaysRGBA == true)
+-               *(pDest++) = 255;
+-         }
++      glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, in_clamp ? GL_CLAMP_TO_EDGE : GL_REPEAT);
++      glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, in_clamp ? GL_CLAMP_TO_EDGE : GL_REPEAT);
++   }
++}
++void
++Surface::TextureCache::dumpOGLTextureNormalDyn(const GFXBitmap* in_pBitmap,
++                                               const bool       in_clamp)
++{
++   g_texDownloadThisFrame++;
++   AssertFatal(in_pBitmap != NULL, "No bitmap to dump");
++   AssertFatal(m_pPalette != NULL, "No palette set to cache");
++   AssertFatal(m_pTranslationBuffer != NULL, "No translation buffer!");
++   MPCacher* pMPCache = getMPCache(in_pBitmap->paletteIndex);
++   // We have to make sure that the widths are pow2s.
++   int padWidth  = in_pBitmap->getStride();
++   int padHeight = in_pBitmap->getHeight();
++   // And dump.
++   GLenum srcFmt = (g_prefOGLAlwaysRGBA ? GL_RGBA : GL_RGB);
++   // Download the miplevels, translating as we go...
++   //
++   int pixelMul = g_prefOGLAlwaysRGBA ? 4 : 3;
++   for (Int32 y = 0; y < in_pBitmap->getHeight(); y++) {
++      UInt8* pDest      = m_pTranslationBuffer + (y * padWidth * pixelMul);
++      const UInt8* pSrc = in_pBitmap->pMipBits[0] + (y * in_pBitmap->getStride());
++      for (Int32 x = 0; x < in_pBitmap->getWidth(); x++) {
++         const UInt8* pSrcPal = &pMPCache->data[pSrc[x] * 4];
++         *(pDest++) = *(pSrcPal++);
++         *(pDest++) = *(pSrcPal++);
++         *(pDest++) = *(pSrcPal++);
++         if (g_prefOGLAlwaysRGBA == true)
++            *(pDest++) = 255;
+       }
+    }
++   glTexSubImage2D(GL_TEXTURE_2D,
++                   0,
++                   0, 0,
++                   padWidth, padHeight,
++                   srcFmt,
++                   GL_UNSIGNED_BYTE,
++                   m_pTranslationBuffer);
++   if (supportsEdgeClamp() == false) {
+       glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, in_clamp ? GL_CLAMP : GL_REPEAT);
+       glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, in_clamp ? GL_CLAMP : GL_REPEAT);
++   } else {
++      glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, in_clamp ? GL_CLAMP_TO_EDGE : GL_REPEAT);
++      glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, in_clamp ? GL_CLAMP_TO_EDGE : GL_REPEAT);
++   }
+ }
+ void
+ Surface::TextureCache::dumpOGLTextureAlpha(const GFXBitmap* in_pBitmap,
+@@ -1182,9 +1251,6 @@
+    // We have to make sure that the widths are pow2s.
+    int padWidth  = getNextPow2(in_pBitmap->getStride());
+    int padHeight = getNextPow2(in_pBitmap->getHeight());
+-   // 1.000: the levels are downloaded only when the bitmap has mip levels or BuildMipmaps is set;
+-   //  otherwise level 0 is translated and nothing is downloaded
+-   if (in_pBitmap->detailLevels > 1 || g_prefOGLBuildMipmaps == true) {
+    // Download the miplevels, translating as we go...
+    //
+    for (int i = 0; i < in_pBitmap->detailLevels; i++) {
+@@ -1219,23 +1285,13 @@
+                    GL_UNSIGNED_BYTE,
+                    m_pTranslationBuffer);
+    }
+-   } else {
+-      int width  = in_pBitmap->getStride();
+-      int height = in_pBitmap->getHeight();
+-      for (Int32 y = 0; y < height; y++) {
+-         UInt8* pDest      = m_pTranslationBuffer + (y * padWidth * 4);
+-         const UInt8* pSrc = in_pBitmap->pMipBits[0] + (y * width);
+-         for (Int32 x = 0; x < width; x++) {
+-            const UInt8* pSrcPal = &pMPCache->data[pSrc[x] * 4];
+-            *(pDest++) = *(pSrcPal++);
+-            *(pDest++) = *(pSrcPal++);
+-            *(pDest++) = *(pSrcPal++);
+-            *(pDest++) = *(pSrcPal++);
+-         }
+-      }
+-   }
++   if (supportsEdgeClamp() == false) {
+       glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, in_clamp ? GL_CLAMP : GL_REPEAT);
+       glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, in_clamp ? GL_CLAMP : GL_REPEAT);
++   } else {
++      glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, in_clamp ? GL_CLAMP_TO_EDGE : GL_REPEAT);
++      glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, in_clamp ? GL_CLAMP_TO_EDGE : GL_REPEAT);
++   }
+ }
+ void
+ Surface::TextureCache::dumpOGLTextureTransparent(const GFXBitmap* in_pBitmap,
+@@ -1257,9 +1310,6 @@
+    // We have to make sure that the widths are pow2s.
+    int padWidth  = getNextPow2(in_pBitmap->getStride());
+    int padHeight = getNextPow2(in_pBitmap->getHeight());
+-   // 1.000: the levels are downloaded only when the bitmap has mip levels or BuildMipmaps is set;
+-   //  otherwise level 0 is translated and nothing is downloaded
+-   if (in_pBitmap->detailLevels > 1 || g_prefOGLBuildMipmaps == true) {
+    // Download the miplevels, translating as we go...
+    //
+    for (int i = 0; i < in_pBitmap->detailLevels; i++) {
+@@ -1294,23 +1344,13 @@
+                    GL_UNSIGNED_BYTE,
+                    m_pTranslationBuffer);
+    }
+-   } else {
+-      int width  = in_pBitmap->getStride();
+-      int height = in_pBitmap->getHeight();
+-      for (Int32 y = 0; y < height; y++) {
+-         UInt8* pDest      = m_pTranslationBuffer + (y * padWidth * 4);
+-         const UInt8* pSrc = in_pBitmap->pMipBits[0] + (y * width);
+-         for (Int32 x = 0; x < width; x++) {
+-            const UInt8* pSrcPal = &pMPCache->dataTransparent[pSrc[x] * 4];
+-            *(pDest++) = *(pSrcPal++);
+-            *(pDest++) = *(pSrcPal++);
+-            *(pDest++) = *(pSrcPal++);
+-            *(pDest++) = *(pSrcPal++);
+-         }
+-      }
+-   }
++   if (supportsEdgeClamp() == false) {
+       glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, in_clamp ? GL_CLAMP : GL_REPEAT);
+       glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, in_clamp ? GL_CLAMP : GL_REPEAT);
++   } else {
++      glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, in_clamp ? GL_CLAMP_TO_EDGE : GL_REPEAT);
++      glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, in_clamp ? GL_CLAMP_TO_EDGE : GL_REPEAT);
++   }
+ }
+ void
+ Surface::TextureCache::dumpOGLLightmap(GFXLightMap* io_pLM)
+@@ -1323,27 +1360,15 @@
+    g_lmDownloadThisFrame++;
+    AssertFatal(io_pLM != NULL, "No lightmap to dump");
+    AssertFatal(m_pTranslationBuffer != NULL, "No translation buffer!");
+-   // 1.000: padded to powers of two and downloaded whole with glTexImage2D, 16-bit formats
+-   int padWidth  = getNextPow2(io_pLM->size.x ? io_pLM->size.x : 256);
+-   int padHeight = getNextPow2(io_pLM->size.y ? io_pLM->size.y : 256);
+    // Translate
+    // And dump.
+    int pixelMul = g_prefOGLAlwaysRGBA ? 4 : 3;
+-   GLenum srcFmt = (g_prefOGLAlwaysRGBA ? GL_RGBA : GL_RGB);
+-   GLenum dstFmt;
+-   if (g_prefOGLAlwaysRGBA)
+-      if (g_prefOGLUse32BitTex)
+-         dstFmt = GL_RGBA8;
+-      else
+-         dstFmt = GL_RGBA4;
+-   else
+-      if (g_prefOGLUse32BitTex)
+-         dstFmt = GL_RGB8;
+-      else
+-         dstFmt = GL_RGB5;
+-   for (Int32 y = 0; y < (io_pLM->size.y ? io_pLM->size.y : 256); y++) {
+-      UInt8* pDest       = m_pTranslationBuffer + (y * padWidth * pixelMul);
+-      const UInt16* pSrc = &(io_pLM->data) + ((io_pLM->size.x ? io_pLM->size.x : 256) * y);
++   GLenum srcFmt    = (g_prefOGLAlwaysRGBA ? GL_RGBA : GL_RGB);
++   UInt32 realSizeX = (io_pLM->size.x ? io_pLM->size.x : 256);
++   UInt32 realSizeY = (io_pLM->size.y ? io_pLM->size.y : 256);
++   for (UInt32 y = 0; y < realSizeY; y++) {
++      UInt8* pDest       = m_pTranslationBuffer + (y * realSizeX * pixelMul);
++      const UInt16* pSrc = &(io_pLM->data) + (y * realSizeX);
+       for (Int32 x = 0; x < (io_pLM->size.x ? io_pLM->size.x : 256); x++) {
+          UInt16 color = pSrc[x];
+          *(pDest++) = (((color >> 4) & 0xf0) | 0xf) & 0xff;
+@@ -1361,17 +1385,20 @@
+       }
+    }
+    // And dump.
+-   if (g_prefOGLBuildMipmaps == true)
+-      glTexImage2D(GL_TEXTURE_2D,
++   glTexSubImage2D(GL_TEXTURE_2D,
+                    0,
+-                   dstFmt,
+-                   padWidth, padHeight,
+-                   0,
++                   0, 0,
++                   realSizeX, realSizeY,
+                    srcFmt,
+                    GL_UNSIGNED_BYTE,
+                    m_pTranslationBuffer);
++   if (supportsEdgeClamp() == false) {
+       glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP);
+       glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP);
++   } else {
++      glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
++      glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
++   }
+ }
+ void
+ Surface::TextureCache::refreshOGLTextureNormal(const GFXBitmap* in_pBitmap,
+@@ -1392,20 +1419,6 @@
+    int padHeight = getNextPow2(in_pBitmap->getHeight());
+    // And dump.
+    GLenum srcFmt = (g_prefOGLAlwaysRGBA ? GL_RGBA : GL_RGB);
+-   GLenum dstFmt;
+-   if (g_prefOGLAlwaysRGBA)
+-      if (g_prefOGLUse32BitTex)
+-         dstFmt = GL_RGBA8;
+-      else
+-         dstFmt = GL_RGBA4;
+-   else
+-      if (g_prefOGLUse32BitTex)
+-         dstFmt = GL_RGB8;
+-      else
+-         dstFmt = GL_RGB5;
+-   // 1.000: the levels are downloaded only when the bitmap has mip levels or BuildMipmaps is set;
+-   //  otherwise level 0 is translated and nothing is downloaded
+-   if (in_pBitmap->detailLevels > 1 || g_prefOGLBuildMipmaps == true) {
+    // Download the miplevels, translating as we go...
+    //
+    for (int i = 0; i < in_pBitmap->detailLevels; i++) {
+@@ -1434,34 +1447,21 @@
+                *(pDest++) = 255;
+          }
+       }
+-      glTexImage2D(GL_TEXTURE_2D,
+-                   i,
+-                   dstFmt,
+-                   padMipWidth, padMipHeight,
+-                   0,
+-                   srcFmt,
+-                   GL_UNSIGNED_BYTE,
+-                   m_pTranslationBuffer);
++      glTexSubImage2D(GL_TEXTURE_2D,
++                      i,
++                      0, 0,
++                      padMipWidth, padMipHeight,
++                      srcFmt,
++                      GL_UNSIGNED_BYTE,
++                      m_pTranslationBuffer);
+    }
+-   } else {
+-      int width    = in_pBitmap->getStride();
+-      int height   = in_pBitmap->getHeight();
+-      int pixelMul = g_prefOGLAlwaysRGBA ? 4 : 3;
+-      for (Int32 y = 0; y < height; y++) {
+-         UInt8* pDest      = m_pTranslationBuffer + (y * padWidth * pixelMul);
+-         const UInt8* pSrc = in_pBitmap->pMipBits[0] + (y * width);
+-         for (Int32 x = 0; x < width; x++) {
+-            const UInt8* pSrcPal = &pMPCache->data[pSrc[x] * 4];
+-            *(pDest++) = *(pSrcPal++);
+-            *(pDest++) = *(pSrcPal++);
+-            *(pDest++) = *(pSrcPal++);
+-            if (g_prefOGLAlwaysRGBA == true)
+-               *(pDest++) = 255;
+-         }
+-      }
+-   }
++   if (supportsEdgeClamp() == false) {
+       glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, in_clamp ? GL_CLAMP : GL_REPEAT);
+       glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, in_clamp ? GL_CLAMP : GL_REPEAT);
++   } else {
++      glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, in_clamp ? GL_CLAMP_TO_EDGE : GL_REPEAT);
++      glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, in_clamp ? GL_CLAMP_TO_EDGE : GL_REPEAT);
++   }
+ }
+ void
+ Surface::TextureCache::refreshOGLTextureAlpha(const GFXBitmap* in_pBitmap,
+@@ -1485,9 +1481,6 @@
+    // We have to make sure that the widths are pow2s.
+    int padWidth  = getNextPow2(in_pBitmap->getStride());
+    int padHeight = getNextPow2(in_pBitmap->getHeight());
+-   // 1.000: the levels are downloaded only when the bitmap has mip levels or BuildMipmaps is set;
+-   //  otherwise level 0 is translated and nothing is downloaded
+-   if (in_pBitmap->detailLevels > 1 || g_prefOGLBuildMipmaps == true) {
+    // Download the miplevels, translating as we go...
+    //
+    for (int i = 0; i < in_pBitmap->detailLevels; i++) {
+@@ -1512,32 +1505,21 @@
+          }
+       }
+       // And dump.
+-      glTexImage2D(GL_TEXTURE_2D,
+-                   i,
+-                   (g_prefOGLUse32BitTex ? GL_RGBA8 : GL_RGBA4),
+-                   padMipWidth, padMipHeight,
+-                   0,
+-                   GL_RGBA,
+-                   GL_UNSIGNED_BYTE,
+-                   m_pTranslationBuffer);
++      glTexSubImage2D(GL_TEXTURE_2D,
++                      i,
++                      0, 0,
++                      padMipWidth, padMipHeight,
++                      GL_RGBA,
++                      GL_UNSIGNED_BYTE,
++                      m_pTranslationBuffer);
+    }
+-   } else {
+-      int width  = in_pBitmap->getStride();
+-      int height = in_pBitmap->getHeight();
+-      for (Int32 y = 0; y < height; y++) {
+-         UInt8* pDest      = m_pTranslationBuffer + (y * padWidth * 4);
+-         const UInt8* pSrc = in_pBitmap->pMipBits[0] + (y * width);
+-         for (Int32 x = 0; x < width; x++) {
+-            const UInt8* pSrcPal = &pMPCache->data[pSrc[x] * 4];
+-            *(pDest++) = *(pSrcPal++);
+-            *(pDest++) = *(pSrcPal++);
+-            *(pDest++) = *(pSrcPal++);
+-            *(pDest++) = *(pSrcPal++);
+-         }
+-      }
+-   }
++   if (supportsEdgeClamp() == false) {
+       glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, in_clamp ? GL_CLAMP : GL_REPEAT);
+       glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, in_clamp ? GL_CLAMP : GL_REPEAT);
++   } else {
++      glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, in_clamp ? GL_CLAMP_TO_EDGE : GL_REPEAT);
++      glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, in_clamp ? GL_CLAMP_TO_EDGE : GL_REPEAT);
++   }
+ }
+ void
+ Surface::TextureCache::refreshOGLTextureTransparent(const GFXBitmap* in_pBitmap,
+@@ -1559,9 +1538,6 @@
+    // We have to make sure that the widths are pow2s.
+    int padWidth  = getNextPow2(in_pBitmap->getStride());
+    int padHeight = getNextPow2(in_pBitmap->getHeight());
+-   // 1.000: the levels are downloaded only when the bitmap has mip levels or BuildMipmaps is set;
+-   //  otherwise level 0 is translated and nothing is downloaded
+-   if (in_pBitmap->detailLevels > 1 || g_prefOGLBuildMipmaps == true) {
+    // Download the miplevels, translating as we go...
+    //
+    for (int i = 0; i < in_pBitmap->detailLevels; i++) {
+@@ -1586,119 +1562,21 @@
+          }
+       }
+       // And dump.
+-      glTexImage2D(GL_TEXTURE_2D,
+-                   i,
+-                   (g_prefOGLUse32BitTex ? GL_RGBA8 : GL_RGBA4),
+-                   padMipWidth, padMipHeight,
+-                   0,
+-                   GL_RGBA,
+-                   GL_UNSIGNED_BYTE,
+-                   m_pTranslationBuffer);
+-   }
+-   } else {
+-      int width  = in_pBitmap->getStride();
+-      int height = in_pBitmap->getHeight();
+-      for (Int32 y = 0; y < height; y++) {
+-         UInt8* pDest      = m_pTranslationBuffer + (y * padWidth * 4);
+-         const UInt8* pSrc = in_pBitmap->pMipBits[0] + (y * width);
+-         for (Int32 x = 0; x < width; x++) {
+-            const UInt8* pSrcPal = &pMPCache->dataTransparent[pSrc[x] * 4];
+-            *(pDest++) = *(pSrcPal++);
+-            *(pDest++) = *(pSrcPal++);
+-            *(pDest++) = *(pSrcPal++);
+-            *(pDest++) = *(pSrcPal++);
+-         }
+-      }
+-   }
+-      glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, in_clamp ? GL_CLAMP : GL_REPEAT);
+-      glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, in_clamp ? GL_CLAMP : GL_REPEAT);
+-}
+-//------------------------------------------------------------------------------
+-// 1.000: paletted textures (GL_EXT_paletted_texture): the bitmap goes down as COLOR_INDEX8_EXT and its
+-//  palette with glColorTableEXT. Names are guesses.
+-void
+-Surface::TextureCache::dumpOGLTexturePaletted(const GFXBitmap* in_pBitmap,
+-                                              bool             in_transparent,
+-                                              const bool       in_clamp)
+-{
+-   g_texDownloadThisFrame++;
+-   AssertFatal(in_pBitmap != NULL, "No bitmap to dump");
+-   // We have to make sure that the widths are pow2s.
+-   int padWidth  = getNextPow2(in_pBitmap->getStride());
+-   int padHeight = getNextPow2(in_pBitmap->getHeight());
+-   MPCacher* pMPCache = getMPCache(in_pBitmap->paletteIndex);
+-   if (padWidth == in_pBitmap->getStride() && padHeight == in_pBitmap->getHeight()) {
+-      for (int i = 0; i < in_pBitmap->detailLevels; i++) {
+-         int mipWidth  = (in_pBitmap->getStride() >> i) == 0 ? 1 : (in_pBitmap->getStride() >> i);
+-         int mipHeight = (in_pBitmap->getHeight() >> i) == 0 ? 1 : (in_pBitmap->getHeight() >> i);
+-         const UInt8* pMipBits = in_pBitmap->pMipBits[i];
+-         glTexImage2D(GL_TEXTURE_2D,
++      glTexSubImage2D(GL_TEXTURE_2D,
+                       i,
+-                      COLOR_INDEX8_EXT,
+-                      mipWidth, mipHeight,
+-                      0,
+-                      GL_COLOR_INDEX,
+-                      GL_UNSIGNED_BYTE,
+-                      pMipBits);
+-      }
+-   } else {
+-      for (int y = 0; y < in_pBitmap->getHeight(); y++) {
+-         UInt8* pDest      = m_pTranslationBuffer + (y * padWidth);
+-         const UInt8* pSrc = in_pBitmap->pBits + (y * in_pBitmap->getStride());
+-         memcpy(pDest, pSrc, in_pBitmap->getStride());
+-      }
+-      glTexImage2D(GL_TEXTURE_2D,
+-                   0,
+-                   COLOR_INDEX8_EXT,
+-                   padWidth, padHeight,
+-                   0,
+-                   GL_COLOR_INDEX,
+-                   GL_UNSIGNED_BYTE,
+-                   m_pTranslationBuffer);
+-   }
+-   glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, in_clamp ? GL_CLAMP : GL_REPEAT);
+-   glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, in_clamp ? GL_CLAMP : GL_REPEAT);
+-   m_glColorTableEXT(GL_TEXTURE_2D, GL_RGBA, 256, GL_RGBA, GL_UNSIGNED_BYTE,
+-                     in_transparent ? pMPCache->dataTransparent : pMPCache->data);
+-}
+-void
+-Surface::TextureCache::refreshOGLTexturePaletted(const GFXBitmap* in_pBitmap,
+-                                                 const bool       in_clamp)
+-{
+-   g_texDownloadThisFrame++;
+-   AssertFatal(in_pBitmap != NULL, "No bitmap to dump");
+-   // We have to make sure that the widths are pow2s.
+-   int padWidth  = getNextPow2(in_pBitmap->getStride());
+-   int padHeight = getNextPow2(in_pBitmap->getHeight());
+-   if (padWidth == in_pBitmap->getStride() && padHeight == in_pBitmap->getHeight()) {
+-      for (int i = 0; i < in_pBitmap->detailLevels; i++) {
+-         int mipWidth  = (in_pBitmap->getStride() >> i) == 0 ? 1 : (in_pBitmap->getStride() >> i);
+-         int mipHeight = (in_pBitmap->getHeight() >> i) == 0 ? 1 : (in_pBitmap->getHeight() >> i);
+-         const UInt8* pMipBits = in_pBitmap->pMipBits[i];
+-         glTexSubImage2D(GL_TEXTURE_2D,
+-                         i,
+-                         0, 0,
+-                         mipWidth, mipHeight,
+-                         GL_COLOR_INDEX,
+-                         GL_UNSIGNED_BYTE,
+-                         pMipBits);
+-      }
+-   } else {
+-      for (int y = 0; y < in_pBitmap->getHeight(); y++) {
+-         UInt8* pDest      = m_pTranslationBuffer + (y * padWidth);
+-         const UInt8* pSrc = in_pBitmap->pBits + (y * in_pBitmap->getStride());
+-         memcpy(pDest, pSrc, in_pBitmap->getStride());
+-      }
+-      glTexSubImage2D(GL_TEXTURE_2D,
+-                      0,
+                       0, 0,
+-                      padWidth, padHeight,
+-                      GL_COLOR_INDEX,
++                      padMipWidth, padMipHeight,
++                      GL_RGBA,
+                       GL_UNSIGNED_BYTE,
+                       m_pTranslationBuffer);
+    }
+-   glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, in_clamp ? GL_CLAMP : GL_REPEAT);
+-   glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, in_clamp ? GL_CLAMP : GL_REPEAT);
++   if (supportsEdgeClamp() == false) {
++      glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, in_clamp ? GL_CLAMP : GL_REPEAT);
++      glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, in_clamp ? GL_CLAMP : GL_REPEAT);
++   } else {
++      glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, in_clamp ? GL_CLAMP_TO_EDGE : GL_REPEAT);
++      glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, in_clamp ? GL_CLAMP_TO_EDGE : GL_REPEAT);
++   }
+ }
+ //------------------------------------------------------------------------------
+ //-------------------------------------- Packed Pixels ext.
+@@ -1783,8 +1646,55 @@
+       // first.  Same class of difference as the sendEvent(CreateSurface) line in
+       // OpenGL::Surface::create: a statement 1.004 has and 1.003 does not.
+    }
++   if (supportsEdgeClamp() == false) {
+       glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, in_clamp ? GL_CLAMP : GL_REPEAT);
+       glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, in_clamp ? GL_CLAMP : GL_REPEAT);
++   } else {
++      glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, in_clamp ? GL_CLAMP_TO_EDGE : GL_REPEAT);
++      glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, in_clamp ? GL_CLAMP_TO_EDGE : GL_REPEAT);
++   }
++}
++void
++Surface::TextureCache::dumpOGLTexturePackedDyn(const GFXBitmap* in_pBitmap,
++                                               bool             transparent,
++                                               const bool       in_clamp)
++{
++   g_texDownloadThisFrame++;
++   AssertFatal(in_pBitmap != NULL, "No bitmap to dump");
++   AssertFatal(m_pPalette != NULL, "No palette set to cache");
++   AssertFatal(m_pTranslationBuffer != NULL, "No translation buffer!");
++   // We have to make sure that the widths are pow2s.
++   int padWidth  = in_pBitmap->getWidth();
++   int padHeight = in_pBitmap->getHeight();
++   MPCacher* pMPCache = getMPCache(in_pBitmap->paletteIndex);
++   // And dump.
++   GLenum srcFmt = transparent ? pMPCache->packedTransparentType : pMPCache->packedType;
++   // Download the miplevels, translating as we go...
++   // Translate
++   //
++   int pixelMul   = 2;
++   UInt16* pTable = pMPCache->dataPacked;
++   for (Int32 y = 0; y < in_pBitmap->getHeight(); y++) {
++      UInt16* pDest     = (UInt16*)(m_pTranslationBuffer + (y * padWidth * pixelMul));
++      const UInt8* pSrc = in_pBitmap->pMipBits[0] + (y * in_pBitmap->getStride());
++      for (Int32 x = 0; x < padWidth; x++) {
++         *(pDest++) = pTable[pSrc[x]];
++      }
++   }
++   glTexSubImage2D(GL_TEXTURE_2D,
++                   0,
++                   0, 0,
++                   padWidth, padHeight,
++                   GL_RGBA,
++                   srcFmt,
++                   m_pTranslationBuffer);
++   if (supportsEdgeClamp() == false) {
++      glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, in_clamp ? GL_CLAMP : GL_REPEAT);
++      glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, in_clamp ? GL_CLAMP : GL_REPEAT);
++   } else {
++      glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, in_clamp ? GL_CLAMP_TO_EDGE : GL_REPEAT);
++      glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, in_clamp ? GL_CLAMP_TO_EDGE : GL_REPEAT);
++   }
+ }
+ void
+ Surface::TextureCache::refreshOGLTexturePacked(const GFXBitmap* in_pBitmap,
+@@ -1839,8 +1757,13 @@
+                       srcFmt,
+                       m_pTranslationBuffer);
+    }
++   if (supportsEdgeClamp() == false) {
+       glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, in_clamp ? GL_CLAMP : GL_REPEAT);
+       glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, in_clamp ? GL_CLAMP : GL_REPEAT);
++   } else {
++      glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, in_clamp ? GL_CLAMP_TO_EDGE : GL_REPEAT);
++      glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, in_clamp ? GL_CLAMP_TO_EDGE : GL_REPEAT);
++   }
+ }
+ void
+ Surface::TextureCache::dumpOGLLightmapPacked(GFXLightMap* io_pLM)
+@@ -1850,23 +1773,23 @@
+    g_lmDownloadThisFrame++;
+    AssertFatal(io_pLM != NULL, "No lightmap to dump");
+    AssertFatal(m_pTranslationBuffer != NULL, "No translation buffer!");
+-   // 1.000: padded to powers of two and downloaded whole as GL_RGBA4 / GL_UNSIGNED_SHORT_4_4_4_4
+-   //  (the form kept commented out below); the 4444 colour is rotated, not rebuilt as 5551
+-   int padWidth  = getNextPow2(io_pLM->size.x ? io_pLM->size.x : 256);
+-   int padHeight = getNextPow2(io_pLM->size.y ? io_pLM->size.y : 256);
++   // We have to make sure that the widths are pow2s.
++   int realWidth  = io_pLM->size.x ? io_pLM->size.x : 256;
++   int realHeight = io_pLM->size.y ? io_pLM->size.y : 256;
+ //   int padDim = max(getNextPow2(max(realWidth, realHeight)), 8);
+    // Translate
+    // And dump.
+    int pixelMul = 2;
+-   for (Int32 y = 0; y < (io_pLM->size.y ? io_pLM->size.y : 256); y++) {
+-      UInt16* pDest      = (UInt16*)(m_pTranslationBuffer + (y * padWidth * pixelMul));
+-      const UInt16* pSrc = &(io_pLM->data) + ((io_pLM->size.x ? io_pLM->size.x : 256) * y);
++   for (Int32 y = 0; y < realHeight; y++) {
++      UInt16* pDest      = (UInt16*)(m_pTranslationBuffer + (y * realWidth * pixelMul));
++      const UInt16* pSrc = &(io_pLM->data) + (y * realWidth);
+ //      UInt16* pDest      = (UInt16*)(m_pTranslationBuffer + (y * padDim * pixelMul));
+ //      const UInt16* pSrc = &(io_pLM->data) + (y * realWidth);
+-      for (Int32 x = 0; x < (io_pLM->size.x ? io_pLM->size.x : 256); x++) {
++      for (Int32 x = 0; x < realWidth; x++) {
+          UInt16 color = pSrc[x];
+-         UInt16 newColor = (color & 0x0fff) << 4;
+-         newColor |= (color >> 12);
++         UInt16 newColor = ((color & 0x0f00) << 4) | 0x0800;
++         newColor       |= ((color & 0x00f0) << 3) | 0x0040;
++         newColor       |= ((color & 0x000f) << 2) | 0x0003;
+          *(pDest++) = newColor;
+       }
+    }
+@@ -1892,16 +1815,21 @@
+ //                GL_RGBA,
+ //                GL_UNSIGNED_SHORT_4_4_4_4,
+ //                m_pTranslationBuffer);
+-   glTexImage2D(GL_TEXTURE_2D,
+-                0,
+-                GL_RGBA4,
+-                padWidth, padHeight,
+-                0,
+-                GL_RGBA,
+-                GL_UNSIGNED_SHORT_4_4_4_4,
+-                m_pTranslationBuffer);
++   glTexSubImage2D(GL_TEXTURE_2D,
++                   0,
++                   0, 0,
++                   realWidth, realHeight,
++                   GL_RGBA,
++                   GL_UNSIGNED_SHORT_5_5_5_1,
++                   m_pTranslationBuffer);
++   if (supportsEdgeClamp() == false) {
+       glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP);
+       glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP);
++   } else {
++      glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
++      glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
++   }
++   g_lmDownloadBytes += (realWidth * realHeight * 2);
+ //   g_lmDownloadBytes += (padDim * padDim * 2);
+ }
+ } // namespace OpenGL
+
+--- 1999-02_1.000/engine/Dgfx/code/gglidedev.cpp	src/1999-02_1.000/engine/Dgfx/code/gglidedev.cpp
++++ 1999-04_1.002/engine/Dgfx/code/gglidedev.cpp	src/1999-08_1.004/engine/Dgfx/code/gglidedev.cpp
+@@ -8,6 +8,7 @@
+ #define DYNAHEADER
+ #include "glide.h"
+ static RES_VECTOR gResVector;
++char g_glideVersion[80];
+ GFXGlideDevice::GFXGlideDevice(HWND hApp, HWND hSurface)
+    : GFXDevice(hApp, hSurface)
+ {
+@@ -66,6 +67,10 @@
+       dev->flags |= GFXDeviceDescriptor::runsWindowed;
+    dev->deviceId = GFX_GLIDE_DEVICE;
+    dev->name = "Glide";
++   if (g_glideVersion[0] == '\0') {
++      grGlideGetVersion(g_glideVersion);
++   }
++   dev->pRendererName = (g_glideVersion[0] != '\0') ? g_glideVersion : NULL;
+    dev->resolutionCount = gResVector.size();
+    qsort(gResVector.address(), gResVector.size(), sizeof(ResSpecifier), compareResolution);
+    dev->resolutionList = gResVector.address();
+
+--- 1999-02_1.000/engine/Dgfx/code/glidesfc.cpp	src/1999-02_1.000/engine/Dgfx/code/glidesfc.cpp
++++ 1999-04_1.002/engine/Dgfx/code/glidesfc.cpp	src/1999-08_1.004/engine/Dgfx/code/glidesfc.cpp
+@@ -51,7 +51,7 @@
+ GrTextureFilterMode_t sg_nonblinearFilterMode = GR_TEXTUREFILTER_POINT_SAMPLED;
+ // Initialised to -1, reset to -1 by Surface::_setPalette and read nowhere else.  Its name is not
+ // recovered.
+-DWORD curPaletteIndex = DWORD(-1);   // 1.000: the texture cache's current palette (glidetx.h)
++DWORD lastTexPaletteIndex = DWORD(-1);
+ const GFXBitmap *newTexture = NULL;
+ void plugCallback(const int   /*in_argc*/,
+                   const char* in_argv[],
+@@ -173,7 +173,7 @@
+    if(!lpPalette)
+       return(true);
+    pPalette = lpPalette;
+-   curPaletteIndex = DWORD(-1);
++   lastTexPaletteIndex = DWORD(-1);
+    setHazeColor(lpPalette->hazeColor);
+    GuTexTable t;
+    int i;
+@@ -856,15 +856,12 @@
+    ent = hCache->getCurrentEntry();
+    grTexClampMode(0, GR_TEXTURECLAMP_CLAMP, GR_TEXTURECLAMP_CLAMP);
+    grFogColorValue(0xFFFFFFFF);
+-   // 1.000: the older cache looks textures up by (key, seq) and makes them current with activate()
+-   Bool ok = tCache->setCurrentTexture(0, (DWORD) ent->lMap, 0);
+    int valid = ent->flags & LightMapValid;
+-   if(!ok || !valid)
++   if(!valid || !tCache->tmu[0].setCurrentTexture(ent->lMapInfo, 0xFFFFFFFF, NULL))
+    {
+-      tCache->downloadLightMap(ent->lMap, ent->lmapSize.x, ent->lmapSize.y);
++      tCache->tmu[0].downloadLightMap(ent->lMapInfo, ent->lMap, ent->lmapSize.x, ent->lmapSize.y);
+       ent->flags |= LightMapValid;
+    }
+-   tCache->activate(surf, true);
+    for(i = 0; i < vertexCount; i++)
+    {
+       verts[i].tmuvtx[0].sow = (texCoords[i].x * 
+@@ -885,29 +883,30 @@
+    {
+       grTexClampMode(0, GR_TEXTURECLAMP_WRAP, GR_TEXTURECLAMP_WRAP);
+    }
+-   if (ent->bmp)
++   GFXPalette *pal = surf->getPalette();
++   if (ent->bmp != NULL)
+    {
+-      ok = tCache->setCurrentTexture(0, ent->key, ent->bmp->getSequenceNumber());
+-      if (!ok)
+-         tCache->downloadBitmap(ent->bmp);
++      GFXBitmap *ebmp = ent->bmp;
++      // The surface palette always (no own-palette "true colour remap" arm)
++      if (!tCache->tmu[0].setCurrentTexture(ebmp->getGlideCacheInfo(), ebmp->paletteIndex, pal))
++         tCache->tmu[0].downloadBitmap(ebmp, pal, ebmp->getGlideCacheInfo());
+    }
+    else
+    {
+       // Callback textures treated slightly differently...
+-      if (!tCache->setCurrentTexture(0, ent->key, 0))
++      if (!tCache->tmu[0].setCurrentTexture(ent->tMapInfo, ent->tMapPaletteIndex, pal))
+       {
+          GFXBitmap bmp;
+-         bmp.clearSequenceNumber();
+          bmp.height = bmp.stride = bmp.width = ent->size;
+          bmp.pBits = tCache->downloadBuffer;
+          bmp.pMipBits[0] = bmp.pBits;
+          bmp.detailLevels = 1;
+          bmp.bitDepth = 8;
+          ent->cb(ent->handle, &bmp, 0);
+-         tCache->downloadBitmap(&bmp);
++         ent->tMapPaletteIndex = bmp.paletteIndex;
++         tCache->tmu[0].downloadBitmap(&bmp, pal, ent->tMapInfo);
+       }
+    }
+-   tCache->activate(surf, false);
+    // here's where we should scale this stuff.
+    // oh well.
+    // it'll work for the terrain and shapes as is.
+@@ -989,17 +990,18 @@
+ }
+ void EmitPoly(GFXSurface* surf)
+ {
++   GFXPalette *pal = surf->getPalette();
+    GFXBitmap *tx = (GFXBitmap *) newTexture;
+-   if(tx)
++   if(newTexture)
+    {
+-      if(!tCache->setCurrentTexture(0, (DWORD) newTexture, tx->getSequenceNumber()))
++      // The surface palette always (no own-palette arm)
++      if(!tCache->tmu[0].setCurrentTexture(tx->getGlideCacheInfo(), tx->paletteIndex, pal))
+       {
+          if(curAlphaSource == GFX_ALPHA_TEXTURE /* || curAlphaSource == GFX_ALPHA_TEXVERTEX*/)
+-            tCache->downloadTranslucentBitmap((GFXBitmap *) newTexture, surf->getPalette());
++            tCache->tmu[0].downloadTranslucentBitmap(tx, pal, tx->getGlideCacheInfo());
+          else
+-            tCache->downloadBitmap((GFXBitmap *) newTexture);
++            tCache->tmu[0].downloadBitmap(tx, pal, tx->getGlideCacheInfo());
+       }
+-      tCache->activate(surf, false);
+       newTexture = NULL;
+    }
+    grDrawPolygonVertexList(vertexCount, verts);
+@@ -1065,37 +1067,36 @@
+    ent = hCache->getCurrentEntry();
+    if(!ent->clamp)
+       grTexClampMode(0, GR_TEXTURECLAMP_WRAP, GR_TEXTURECLAMP_WRAP);
+-   Bool ok = tCache->setCurrentTexture(1, (DWORD) ent->lMap, 0);
+    int valid = ent->flags & LightMapValid;
+-   if(!ok || !valid)
++   if(!valid || !tCache->tmu[1].setCurrentTexture(ent->lMapInfo, 0xFFFFFFFF, NULL))
+    {
+-      tCache->downloadLightMap(ent->lMap, ent->lmapSize.x, ent->lmapSize.y);
++      tCache->tmu[1].downloadLightMap(ent->lMapInfo, ent->lMap, ent->lmapSize.x, ent->lmapSize.y);
+       ent->flags |= LightMapValid;
+    }
+-   tCache->activate(surf, true);
+-   if (ent->bmp)
++   GFXPalette *pal = surf->getPalette();
++   if (ent->bmp != NULL)
+    {
+-      ok = tCache->setCurrentTexture(0, ent->key, ent->bmp->getSequenceNumber());
+-      if (!ok)
+-         tCache->downloadBitmap(ent->bmp);
++      GFXBitmap *ebmp = ent->bmp;
++      // The surface palette always (no own-palette arm)
++      if (!tCache->tmu[0].setCurrentTexture(ebmp->getGlideCacheInfo(), ebmp->paletteIndex, pal))
++         tCache->tmu[0].downloadBitmap(ebmp, pal, ebmp->getGlideCacheInfo());
+    }
+    else
+    {
+       // Callback textures treated slightly differently...
+-      if (!tCache->setCurrentTexture(0, ent->key, 0))
++      if (!tCache->tmu[0].setCurrentTexture(ent->tMapInfo, ent->tMapPaletteIndex, pal))
+       {
+          GFXBitmap bmp;
+-         bmp.clearSequenceNumber();
+          bmp.height = bmp.stride = bmp.width = ent->size;
+          bmp.pBits = tCache->downloadBuffer;
+          bmp.pMipBits[0] = bmp.pBits;
+          bmp.detailLevels = 1;
+          bmp.bitDepth = 8;
+          ent->cb(ent->handle, &bmp, 0);
+-         tCache->downloadBitmap(&bmp);
++         ent->tMapPaletteIndex = bmp.paletteIndex;
++         tCache->tmu[0].downloadBitmap(&bmp, pal, ent->tMapInfo);
+       }
+    }
+-   tCache->activate(surf, false);
+    grDrawPolygonVertexList(vertexCount, verts);
+    if(!ent->clamp)
+       grTexClampMode(0, GR_TEXTURECLAMP_CLAMP, GR_TEXTURECLAMP_CLAMP);
+@@ -1461,6 +1462,7 @@
+    ent->size   = 0;
+    ent->bmp    = (GFXBitmap *) tex;
+    ent->lMap   = map;
++   ent->lMapInfo.driverSeqCount = 0xFFFFFFFF;
+    ent->flags  = 0;
+    ent->lmapSize.set(NearestPow(map->size.x),
+                      NearestPow(map->size.y));
+@@ -1520,6 +1522,8 @@
+    ent->size   = csizeX;
+    ent->lMap   = map;
+    ent->flags  = 0;
++   ent->lMapInfo.driverSeqCount = 0xFFFFFFFF;
++   ent->tMapInfo.driverSeqCount = 0xFFFFFFFF;
+    ent->coordScale.set(256.0, 256.0);
+    ent->coordTrans.set(0, 0);
+    ent->lmapSize.set(NearestPow(map->size.x), NearestPow(map->size.y));
+@@ -1737,14 +1741,16 @@
+    float scale = 256.0f / float(longside);
+    textureOffset.set(offset, offset);
+    textureScale.set(scale,scale);
+-   if(!tCache->setCurrentTexture(0, (DWORD) in_pBM, in_pBM->getSequenceNumber()))
++   GFXPalette *palette = io_pSfc->getPalette();
++   GFXBitmap *pbmp = (GFXBitmap *) in_pBM;
++   if(!tCache->tmu[0].setCurrentTexture(pbmp->getGlideCacheInfo(), pbmp->paletteIndex, palette))
+    {
+       allowSubSampling = false;
+       if(wpow == in_pBM->getWidth() && hpow == in_pBM->getHeight()) {
+          if ((in_pBM->attribute & BMA_TRANSLUCENT) == 0)
+-            tCache->downloadBitmap((GFXBitmap *) in_pBM);
++            tCache->tmu[0].downloadBitmap(pbmp, palette, pbmp->getGlideCacheInfo());
+          else
+-            tCache->downloadTranslucentBitmap((GFXBitmap *) in_pBM, io_pSfc->getPalette());
++            tCache->tmu[0].downloadTranslucentBitmap(pbmp, palette, pbmp->getGlideCacheInfo());
+       } else {
+          GFXBitmap bmp;
+          bmp.height = hpow;
+@@ -1767,13 +1774,12 @@
+             }
+          }
+          if ((in_pBM->attribute & BMA_TRANSLUCENT) == 0)
+-            tCache->downloadBitmap(&bmp);
++            tCache->tmu[0].downloadBitmap(&bmp, palette, pbmp->getGlideCacheInfo());
+          else
+-            tCache->downloadTranslucentBitmap(&bmp, io_pSfc->getPalette());
++            tCache->tmu[0].downloadTranslucentBitmap(&bmp, io_pSfc->getPalette(), pbmp->getGlideCacheInfo());
+       }
+       allowSubSampling = true;
+    }
+-   tCache->activate(io_pSfc, false);
+    curFillMode = GFX_FILL_TEXTURE;
+    grColorCombine(GR_COMBINE_FUNCTION_SCALE_OTHER, GR_COMBINE_FACTOR_ONE,
+       GR_COMBINE_LOCAL_NONE, GR_COMBINE_OTHER_TEXTURE, FXFALSE);
+@@ -2016,7 +2022,7 @@
+              const GFXBitmap* in_pTexture,
+              const bool       in_reload)
+ {
+-   tCache->flushTexture((GFXBitmap *) in_pTexture, io_pSurface->getPalette(), in_reload);
++   tCache->tmu[0].flushTexture((GFXBitmap *) in_pTexture, io_pSurface->getPalette(), in_reload);
+ }
+ void
+ SetZMode(GFXSurface *, bool wBuffer)
+
+--- 1999-02_1.000/engine/Dgfx/code/glidetx.cpp	src/1999-02_1.000/engine/Dgfx/code/glidetx.cpp
++++ 1999-04_1.002/engine/Dgfx/code/glidetx.cpp	src/1999-08_1.004/engine/Dgfx/code/glidetx.cpp
+@@ -22,6 +22,7 @@
+ extern TextureCache *tCache;
+ int mipCap = 9;
+ bool allowSubSampling = true;
++static DWORD curTexSeqCount = 1;
+ //----------------------------------------------------------------------------
+ int CountBits(int in_val)
+ {
+@@ -34,192 +35,148 @@
+ 	}
+ 	return ret;
+ }
+-// 1.000: the older cache (glidetx.h): the TMU work is done by TextureCache members
+-Bool TextureCache::setCurrentTexture(int tmuId, DWORD key, DWORD seq)
++TMU::TMU()
+ {
+-   curTMU = tmuId;
+-   curEntry = tmu[curTMU].lastEntry;
+-   if(curEntry) if(curEntry->key == key && curEntry->seq == seq)
++   wrapCount = 2;
++   curTextureWrapCount = 0;
++   curTextureAddress = 0;                 // the original constructor leaves curPaletteIndex alone (Tribes': 0xFFFFFFFF)
++}
++//----------------------------------------------------------------------------
++// setCurrentTexture makes the currentTexture equal
++// to the texture associated with key.
++// if it's not currently in the cache, it returns false.
++bool TMU::setCurrentTexture(GFXBitmap::GlideCacheInfo &ci, DWORD paletteIndex, GFXPalette *palette)
++{
++   if(ci.driverSeqCount != curTexSeqCount)
++      return false;
++   if(ci.wrapCount == wrapCount || (ci.wrapCount == wrapCount - 1 &&
++      ci.texAddress > curTexAddress))
+    {
+-      changed = false;
++      if(ci.wrapCount == curTextureWrapCount && ci.texAddress == curTextureAddress)
++         return true;
++      activate(ci, paletteIndex, palette);
+       return true;
+    }
+-   changed = true;
+-   int index = (key >> 2) % tableSize;
+-   curEntry = tmu[curTMU].entryTable[index];
+-   while(curEntry)
++   return false;
++}
++void TMU::invalidateAllTextures()
++{
++   wrapCount += 2;
++}
++void TMU::flushTexture(GFXBitmap* texture, GFXPalette* io_pPal, const bool in_reload)
++{
++   if (texture == NULL)
++      return;
++   GFXBitmap::GlideCacheInfo &ci = texture->getGlideCacheInfo();
++   // if the texture's not in the cache, no big deal...
++   if(ci.driverSeqCount != curTexSeqCount)
++      return;
++   if(!( ci.wrapCount == wrapCount || (ci.wrapCount == wrapCount - 1 && ci.texAddress > curTexAddress ) ) )
++      return;
++   // it's in the cache:
++   if(!in_reload) // if we just want to flush it, mark its wrap count as 0
+    {
+-      if(curEntry->key == key && curEntry->seq == seq)
+-         break;
+-      curEntry = curEntry->next;
+-   }
+-   if(!curEntry)
+-   {
+-      curEntry = new TextureCacheEntry;
+-      curEntry->key = key;
+-      curEntry->seq = seq;
+-      curEntry->next = tmu[curTMU].entryTable[index];
+-      tmu[curTMU].entryTable[index] = curEntry;
+-      tmu[curTMU].lastEntry = curEntry;
+-      return false;
+-   }
+-   tmu[curTMU].lastEntry = curEntry;
+-   return curEntry->wrapCount == tmu[curTMU].wrapCount ||
+-      (curEntry->wrapCount == tmu[curTMU].wrapCount - 1 &&
+-       curEntry->texAddress > tmu[curTMU].curTexAddress);
+-}
+-//----------------------------------------------------------------------------
+-void TextureCache::flushTexture(GFXBitmap *texture, GFXPalette *io_pPal, const bool in_reload)
+-{
+-   DWORD key = (DWORD) texture;
+-   int index = (key >> 2) % tableSize;
+-   TextureCacheEntry first;
+-   TextureCacheEntry *del;
+-   TextureCacheEntry *prev = tmu[0].entryTable[index];
+-   if(!prev)
+-      return;
+-   if(prev->key == key && prev->seq == texture->getSequenceNumber())
+-   {
+-      if(!in_reload)
+-      {
+-         tmu[0].entryTable[index] = prev->next;
+-         prev->next = NULL;
+-         if(prev == tmu[0].lastEntry)
+-            tmu[0].lastEntry = NULL;
+-         if(prev == curEntry)
+-         {
+-            changed = true;
+-            curEntry = NULL;
+-         }
+-         delete prev;
+-         return;
+-      }
+-      first.next = prev;
+-      prev = &first;
+-   }
+-   else
+-   {
+-      while(prev->next)
+-      {
+-         if(prev->next->key == key && prev->next->seq == texture->getSequenceNumber())
+-            break;
+-         prev = prev->next;
+-      }
+-      if(!prev->next)
+-         return;
+-   }
+-   if(!in_reload)
+-   {
+-      if(prev->next)
+-      {
+-         del = prev->next;
+-         prev->next = del->next;
+-         prev = del;
+-      }
+-      if(prev == tmu[0].lastEntry)
+-         tmu[0].lastEntry = NULL;
+-      if(prev == curEntry)
+-      {
+-         changed = true;
+-         curEntry = NULL;
+-      }
+-      delete prev;
++      ci.wrapCount = 0;
+       return;
+    }
+-   prev = prev->next;
+-   if(prev->wrapCount == tmu[0].wrapCount ||
+-      (prev->wrapCount == tmu[0].wrapCount - 1 && prev->texAddress > tmu[0].curTexAddress))
+-   {
+-      TextureCacheEntry *saved = curEntry;
+-      curEntry = prev;
+-      GFXBitmap *bmp = (GFXBitmap *) prev->key;
+-      int hPow = NearestPow(bmp->height);
+-      int wPow = NearestPow(bmp->width);
+-      if(bmp->width == wPow && bmp->height == hPow && (bmp->attribute & BMA_TRANSLUCENT) == 0)
+-      {
+-         downloadData(bmp->pBits);
+-      }
+-      else if((bmp->attribute & BMA_TRANSLUCENT) == 0)
+-      {
+-         for(int j = 0; j < bmp->height; j++)
+-         {
+-            BYTE *src = bmp->pBits + bmp->stride * j;
+-            BYTE *dst = downloadBuffer + j * wPow;
+-            BYTE *dstLast = dst + bmp->width;
++   int hPow = NearestPow(texture->getHeight());
++   int wPow = NearestPow(texture->getWidth());
++   if (texture->getWidth() == wPow  &&
++       texture->getHeight() == hPow &&
++       (texture->attribute & BMA_TRANSLUCENT) == 0) {
++      downloadData(ci, texture->getAddress(0, 0));
++   } else {
++      if ((texture->attribute & BMA_TRANSLUCENT) == 0) {
++         for(int j = 0; j < texture->getHeight(); j++) {
++            BYTE *src = texture->getAddress(0, j);
++            BYTE *dst = tCache->downloadBuffer + j * wPow;
++            BYTE *dstLast = dst + texture->getWidth();
+             while(dst < dstLast)
++            {
+                *dst++ = *src++;
++            }
+          }
+-         downloadData(downloadBuffer);
+-      }
+-      else
+-      {
+-         if(transRemapIndex != bmp->paletteIndex)
+-         {
+-            transRemapIndex = bmp->paletteIndex;
++         downloadData(ci, tCache->downloadBuffer);
++      } else {
++         if(transRemapIndex != texture->paletteIndex) {
++            transRemapIndex = texture->paletteIndex;
++            int i;
+             GFXPalette::MultiPalette *mp = io_pPal->findMultiPalette(transRemapIndex);
+-            int i = 0;
+-            DWORD *t = transRemapTable;
+-            BYTE *pf = &mp->color[0].peFlags;
+-            while(i < 256)
+-               *t++ = (DWORD(*pf) << 8) | (pf += 4, i++);
++            for(i = 0; i < 256; i++)
++               transRemapTable[i] = (DWORD(mp->color[i].peFlags) << 8) | i;
+          }
+-         curEntry->textureFormat = GR_TEXFMT_AP_88;
+-         curEntry->paletteIndex = bmp->paletteIndex;
+-         DWORD *destPtr = (DWORD *) downloadBuffer;
+-         BYTE *srcPtr = bmp->pBits;
+-         int j;
+-         for(int k = 0; k < bmp->detailLevels; k++)
+-         {
+-            int stride = bmp->stride >> (k + 1);
+-            int height = bmp->height >> k;
++         int i, j, k;
++         DWORD *destPtr = (DWORD *) tCache->downloadBuffer;
++         BYTE *srcPtr = texture->getAddress(0,0);
++         for(k = 0; k < texture->detailLevels; k++) {
++            int stride = texture->getStride() >> (k + 1);
++            int height = texture->getHeight() >> k;
+             for(j = 0; j < height; j++)
+-               for(int i = 0; i < stride;)
++            {
++               for(i = 0; i < stride; i++)
+                {
+-                  i++;
+-                  *destPtr = transRemapTable[*srcPtr] |
++                  *destPtr++ = transRemapTable[*srcPtr] | 
+                               (transRemapTable[*(srcPtr+1)] << 16);
+                   srcPtr += 2;
+-                  destPtr++;
+                }
++            }
+          }
+-         downloadData(downloadBuffer);
++         downloadData(ci, tCache->downloadBuffer);
+       }
+-      curEntry = saved;
+    }
+ }
+-//----------------------------------------------------------------------------
+-void TextureCache::advanceCurrentTexturePtr()
++void TMU::advanceCurrentTexturePtr(GFXBitmap::GlideCacheInfo &ci)
+ {
+-   DWORD size = grTexCalcMemRequired(curEntry->smallLod,
+-                  curEntry->largeLod, curEntry->aspectRatio,
+-                  curEntry->textureFormat);
++   DWORD size = grTexCalcMemRequired(ci.smallLod,
++                  ci.largeLod, ci.aspectRatio,
++                  ci.textureFormat);
+    // 8-byte align size...
+    size = (size + 7) & ~7;
+-   if(size + tmu[curTMU].curTexAddress >= tmu[curTMU].maxTexAddress)
++#ifdef DEBUG
++   GFXMetrics.textureBytesDownloaded += size;
++   GFXMetrics.incNumTexturesDownloaded();
++#endif
++   if(size + curTexAddress >= maxTexAddress)
+    {
+-      tmu[curTMU].wrapCount += 1;
+-      tmu[curTMU].curTexAddress = tmu[curTMU].minTexAddress;
++      wrapCount += 1;
++      curTexAddress = minTexAddress;
++#ifdef DEBUG
++      if (tmuId == 0) {
++         GFXMetrics.numTMU0Wraps++;
++      } else if (tmuId == 1) {
++         GFXMetrics.numTMU1Wraps++;
++      }
++#endif
+    }
+-   UInt32 low  = tmu[curTMU].curTexAddress;
+-   UInt32 high = tmu[curTMU].curTexAddress + size;
++   UInt32 low  = curTexAddress;
++   UInt32 high = curTexAddress + size;
+    low  &= ~((2 << 20) - 1);
+    high &= ~((2 << 20) - 1);
+    if (low != high) {
+-      tmu[curTMU].curTexAddress = high;
++      curTexAddress = high;
+       // double check.  On banshee, this isn't always obvious...
+-      if(size + tmu[curTMU].curTexAddress >= tmu[curTMU].maxTexAddress) {
+-         tmu[curTMU].wrapCount += 1;
+-         tmu[curTMU].curTexAddress = tmu[curTMU].minTexAddress;
++      if(size + curTexAddress >= maxTexAddress) {
++         wrapCount    += 1;
++         curTexAddress = minTexAddress;
++#ifdef DEBUG
++         if (tmuId == 0) {
++            GFXMetrics.numTMU0Wraps++;
++         } else if (tmuId == 1) {
++            GFXMetrics.numTMU1Wraps++;
++         }
++#endif
+       }
+    }
+-   curEntry->wrapCount = tmu[curTMU].wrapCount;
+-   curEntry->texAddress = tmu[curTMU].curTexAddress;
+-   tmu[curTMU].curTexAddress += size;
++   ci.wrapCount = wrapCount;
++   ci.texAddress = curTexAddress;
++   curTexAddress += size;
+ }
+ int subsamp;
+ int startdet;
+-void TextureCache::calcLodAndAspectRatio(int width, int height, int mipMapLevels)
++void TMU::calcLodAndAspectRatio(GFXBitmap::GlideCacheInfo &ci, int width, int height, int mipMapLevels)
+ {
++	AssertFatal(width > 0 && width <= 256, "Invalid width in bitmap");
++   AssertFatal(height > 0 && height <= 256, "Invalid height in bitmap");
+ 	// figure out LOD and ASPECT ratio.
+ 	int widthCount = CountBits(width);
+ 	int heightCount = CountBits(height);
+@@ -268,52 +232,59 @@
+ 	int bitCount = max(widthCount, heightCount);
+    // don't download any mipmaps past a 1 wide/high (bitmaps include these for OGL)
+    int detailLevels = min(widthCount, min(heightCount, mipMapLevels));
+-	curEntry->largeLod = 9 - bitCount;
+-	curEntry->smallLod = curEntry->largeLod + detailLevels - 1;
++	ci.largeLod = 9 - bitCount;
++	ci.smallLod = ci.largeLod + detailLevels - 1;
++   AssertFatal(ci.largeLod <= ci.smallLod && ci.smallLod <= GR_LOD_1, "Invalid LOD");
+ 	// figure out the aspect ratio...
+-	curEntry->aspectRatio = GR_ASPECT_1x1;
+-	curEntry->aspectRatio += (heightCount - widthCount);
++	ci.aspectRatio = GR_ASPECT_1x1;
++	// for each bit that width is greater than heigth, subtract one
++	// for each bit that height is greater than width, add one.
++	ci.aspectRatio += (heightCount - widthCount);
+ }
+-void TextureCache::downloadData(const void *srcPtr)
++void TMU::downloadData(GFXBitmap::GlideCacheInfo &ci, const void *srcPtr)
+ {
+    GrTexInfo ti;
+-   ti.smallLod = curEntry->smallLod;
+-   ti.largeLod = curEntry->largeLod;
+-   ti.aspectRatio = curEntry->aspectRatio;
+-   ti.format = curEntry->textureFormat;
++   ti.smallLod = ci.smallLod;
++   ti.largeLod = ci.largeLod;
++   ti.aspectRatio = ci.aspectRatio;
++   ti.format = ci.textureFormat;
+    ti.data = (void *) srcPtr;
+-   grTexDownloadMipMap(curTMU, curEntry->texAddress, GR_MIPMAPLEVELMASK_BOTH, &ti);
++   grTexDownloadMipMap(tmuId, ci.texAddress, GR_MIPMAPLEVELMASK_BOTH, &ti);
+ }
+-// 0x62a008: the remap table is filled by an indexed loop
+-void TextureCache::downloadTranslucentBitmap(GFXBitmap *bmp, GFXPalette *pal)
++// No alpha-88 arm (downloadTranslucentBitmap88 is this tree's and is no
++// longer called from here); the remap table is rebuilt only when the palette index changes;
++// a level whose packed width is zero writes nothing (no single-texel arm).
++void TMU::downloadTranslucentBitmap(GFXBitmap *bmp, GFXPalette *pal, GFXBitmap::GlideCacheInfo &ci)
+ {
++   ci.driverSeqCount = curTexSeqCount;
+    if(transRemapIndex != bmp->paletteIndex)
+    {
+       transRemapIndex = bmp->paletteIndex;
++      int i;
+       GFXPalette::MultiPalette *mp = pal->findMultiPalette(transRemapIndex);
+-      int i;   // an indexed loop, not a pointer walk
+       for(i = 0; i < 256; i++)
+          transRemapTable[i] = (DWORD(mp->color[i].peFlags) << 8) | i;
+    }
+-   calcLodAndAspectRatio(bmp->width, bmp->height, bmp->detailLevels);
+-   curEntry->textureFormat = GR_TEXFMT_AP_88;
+-   curEntry->paletteIndex = bmp->paletteIndex;
+-   advanceCurrentTexturePtr(); // allocate memory on the card...
++   calcLodAndAspectRatio(ci, bmp->getWidth(), bmp->getHeight(), bmp->detailLevels);
++	AssertFatal(ci.aspectRatio <= GR_ASPECT_1x8,
++			"Invalid aspect ratio for input bitmap.");
++   ci.textureFormat = GR_TEXFMT_AP_88;
++   advanceCurrentTexturePtr(ci); // allocate memory on the card...
+    int i, j, k;
+-   DWORD *destPtr = (DWORD *) downloadBuffer;
++   DWORD *destPtr = (DWORD *) tCache->downloadBuffer;
+    if(subsamp)
+    {
+-      const BYTE *srcPtr = bmp->pMipBits[bmp->detailLevels - 1];
++      const BYTE *srcPtr = bmp->getDetailLevel(bmp->detailLevels - 1);
+       int step = 1 << subsamp;
+       int shift = bmp->detailLevels - 1 + subsamp;
+-      int height = bmp->height >> shift;
+-      int stride = bmp->stride >> (shift + 1);
++      int height = bmp->getHeight() >> shift;
++      int stride = bmp->getStride() >> (shift + 1);
+       int ystep = ((step << 1) * stride) * (step -1);
+       for(j = 0; j < height; j++)
+       {
+          for(i = 0; i < stride;i++)
+          {
+-            *destPtr++ = transRemapTable[*srcPtr] |
++            *destPtr++ = transRemapTable[*srcPtr] | 
+                          (transRemapTable[*(srcPtr + step)] << 16);
+             srcPtr += step << 1;
+          }
+@@ -329,38 +305,44 @@
+    }
+    else
+    {
+-      const BYTE *srcPtr = bmp->pMipBits[startdet];
++      const BYTE *srcPtr = bmp->getDetailLevel(startdet);
+       for(k = 0; k < bmp->detailLevels; k++)
+       {
+-         int stride = bmp->stride >> (k + 1);
+-         int height = bmp->height >> k;
++         int stride = bmp->getStride() >> (k + 1);
++         int height = bmp->getHeight() >> k;
+          for(j = 0; j < height; j++)
++         {
+             for(i = 0; i < stride; i++)
+             {
+                *destPtr++ = transRemapTable[*srcPtr] |
+                            (transRemapTable[*(srcPtr+1)] << 16);
+                srcPtr += 2;
+             }
++         }
+       }
+    }
+-   downloadData(downloadBuffer);
++   downloadData(ci, tCache->downloadBuffer);
++   activate(ci, bmp->paletteIndex, pal);
+ }
+-//----------------------------------------------------------------------------
+-void TextureCache::downloadBitmap(GFXBitmap *bmp)
++// Always the 8-bit palettised format, and the subsampling arm whenever
++// subsamp is set (no 16-bit RGB_565 arm and no bit-depth test).
++void TMU::downloadBitmap(GFXBitmap *bmp, GFXPalette *pal, GFXBitmap::GlideCacheInfo &ci)
+ {
+-   calcLodAndAspectRatio(bmp->width, bmp->height, bmp->detailLevels);
+-   curEntry->textureFormat = GR_TEXFMT_P_8;
+-   curEntry->paletteIndex = bmp->paletteIndex;
+-   advanceCurrentTexturePtr(); // allocate memory on the card...
++   ci.driverSeqCount = curTexSeqCount;
++   calcLodAndAspectRatio(ci, bmp->getWidth(), bmp->getHeight(), bmp->detailLevels);
++	AssertFatal(ci.aspectRatio <= GR_ASPECT_1x8,
++			"Invalid aspect ratio for input bitmap.");
++   ci.textureFormat = GR_TEXFMT_P_8;
++   advanceCurrentTexturePtr(ci); // allocate memory on the card...
+    if(!subsamp)
+-      downloadData(bmp->pMipBits[startdet]);
++      downloadData(ci, bmp->getDetailLevel(startdet));
+    else
+    {
+-      const BYTE *srcPtr = bmp->pMipBits[startdet];
+-      BYTE *destPtr = downloadBuffer + 65536;
++      const BYTE *srcPtr = bmp->getDetailLevel(startdet);
++      BYTE *destPtr = (BYTE *) tCache->downloadBuffer + 65536;
+       int shift = bmp->detailLevels - 1 + subsamp;
+-      int height = bmp->height >> shift;
+-      int stride = bmp->stride >> shift;
++      int height = bmp->getHeight() >> shift;
++      int stride = bmp->getStride() >> shift;
+       int xstep = 1 << subsamp;
+       int ystep = (xstep * stride) * (xstep - 1);
+       for(int i = 0; i < height; i++)
+@@ -375,114 +358,94 @@
+          }
+          srcPtr += ystep;
+       }
+-      downloadData(downloadBuffer + 65536);
++      downloadData(ci, tCache->downloadBuffer + 65536);
+    }
++   activate(ci, bmp->paletteIndex, pal);
+ }
+-void TextureCache::downloadLightMap(GFXLightMap *map, int lmapWidth, int lmapHeight)
++void TMU::downloadLightMap(GFXBitmap::GlideCacheInfo &ci, GFXLightMap *map, int lmapWidth, int lmapHeight)
+ {
++   ci.driverSeqCount = curTexSeqCount;
+    allowSubSampling = false;
+-   calcLodAndAspectRatio(lmapWidth, lmapHeight, 1);
++   calcLodAndAspectRatio(ci, lmapWidth, lmapHeight, 1);
+    allowSubSampling = true;
+-   curEntry->textureFormat = GR_TEXFMT_ARGB_4444;
+-   curEntry->paletteIndex = 0xFFFFFFFF;
+-   advanceCurrentTexturePtr();
++	AssertFatal(ci.aspectRatio <= GR_ASPECT_1x8,
++			"Invalid aspect ratio for input light map.");
++   ci.textureFormat = GR_TEXFMT_ARGB_4444;
++   advanceCurrentTexturePtr(ci);
+ 	int i, j;
+ 	UInt16 *srcPtr = &(map->data);
+    UInt16 *dbuff = (UInt16 *) gfxTextureCache.allocateChunk(lmapWidth * lmapHeight * 2);
+ 	UInt16 *dstPtr = dbuff;
++	//(UInt16 *) tCache->downloadBuffer;
+ 	for(j = 0; j < map->size.y; j++)
+ 	{
+ 		for(i = 0; i < map->size.x; i++)
+ 			*dstPtr++ = *srcPtr++;
+ 		dstPtr += lmapWidth - map->size.x;
+ 	}
+-   downloadData(dbuff);
++   downloadData(ci, dbuff);
++   activate(ci, 0xFFFFFFFF, NULL);
+ }
+-// 0x62a5c0: no palIndex temporary: the compare reads curEntry->paletteIndex directly
+-void TextureCache::activate(GFXSurface *sfc, bool skipPalette)
++// One palette arm -- download when there is a palette and its index differs
++// from the TMU's current one (findMultiPalette expanded: -1 and unmatched indices take the first
++// multi-palette); no separate remapped-bitmap (index 0) arm and no invalidation of the other
++// TMUs' palette indices.
++void TMU::activate(GFXBitmap::GlideCacheInfo &ci, DWORD paletteIndex, GFXPalette *palette)
+ {
+-   // check if we need to download a different palette
+-   if(!skipPalette)
++   if (palette && paletteIndex != curPaletteIndex)
+    {
+-      if(curEntry->paletteIndex != curPaletteIndex)
++      GFXPalette::MultiPalette *mp = palette->findMultiPalette(paletteIndex);
++      GuTexTable t;
++      int i;
++      for(i = 0; i < 256; i++)
+       {
+-         GFXPalette::MultiPalette *mp = sfc->pPalette->findMultiPalette(curEntry->paletteIndex);
+-         GuTexTable t;
+-         for(int i = 0; i < 256; i++)
+-         {
+-            PALETTEENTRY color = mp->color[i];
+-            t.palette.data[i] = (UInt32(color.peRed)   << 16) |
+-                                (UInt32(color.peGreen) << 8 ) |
+-                                (UInt32(color.peBlue) );
+-         }
+-         grTexDownloadTable(0, GR_TEXTABLE_PALETTE, (void *) &t);
+-         curPaletteIndex = curEntry->paletteIndex;
+-         GFXMetrics.numPaletteDLs++;
++         PALETTEENTRY color = mp->color[i];
++         t.palette.data[i] = (UInt32(color.peRed)   << 16) |
++                             (UInt32(color.peGreen) << 8 ) |
++                             (UInt32(color.peBlue) );
+       }
++      grTexDownloadTable(tmuId, GR_TEXTABLE_PALETTE, (void *) &t);
++      curPaletteIndex = paletteIndex;
++      GFXMetrics.numPaletteDLs++;
+    }
+-   if(changed)
+-   {
+-      GrTexInfo ti;
+-      ti.smallLod = curEntry->smallLod;
+-      ti.largeLod = curEntry->largeLod;
+-      ti.aspectRatio = curEntry->aspectRatio;
+-      ti.format = curEntry->textureFormat;
+-      grTexSource(curTMU, curEntry->texAddress, GR_MIPMAPLEVELMASK_BOTH, &ti);
+-   }
++   GrTexInfo ti;
++   ti.smallLod = ci.smallLod;
++   ti.largeLod = ci.largeLod;
++   ti.aspectRatio = ci.aspectRatio;
++   ti.format = ci.textureFormat;
++   curTextureAddress = ci.texAddress;
++   curTextureWrapCount = ci.wrapCount;
++   grTexSource(tmuId, ci.texAddress, GR_MIPMAPLEVELMASK_BOTH, &ti);
+ }
+ TextureCache::TextureCache(int tmuc, int in_tableSize)
+ {
++   curTexSeqCount++;
+    frameU = 1;
+    curTMU = 0;
+-   curEntry = NULL;
+    tmuCount = tmuc;
+    if(tmuCount > MAX_TMUS)
+       tmuCount = MAX_TMUS;
+ 	tableSize = in_tableSize;
++	int i, j;
+ 	downloadBuffer = new BYTE[174762]; // Maximum 256x256x16 image mip-mapped to 1x1
+-   TextureCacheEntry **p, **q;
+-   for(int i = 0; i < tmuCount; i++)
++   for(i = 0; i < tmuCount; i++)
+    {
++      tmu[i].tmuId = i;
+       tmu[i].wrapCount = 0;
+-      q = p = new TextureCacheEntry*[tableSize];
+-      tmu[i].entryTable = p;
+-      int n = tableSize;
+-      q = p;
+-      while(n--)
+-         *q++ = NULL;
+       tmu[i].minTexAddress = grTexMinAddress(i);
+       tmu[i].maxTexAddress = grTexMaxAddress(i);
+       tmu[i].minTexAddress = (tmu[i].minTexAddress + 7) & ~7;
+       tmu[i].maxTexAddress = tmu[i].maxTexAddress & ~7;
+       tmu[i].curTexAddress = tmu[i].minTexAddress;
+-      tmu[i].lastEntry = NULL;
+    }
+ }
+ void TextureCache::flush()
+ {
+-   // 1.000: every TMU's hash table is emptied
+-   curEntry = NULL;
+-   for(int i = 0; i < tmuCount; i++)
+-   {
+-      tmu[i].lastEntry = NULL;
+-      for(int j = 0; j < tableSize; j++)
+-      {
+-         TextureCacheEntry *e = tmu[i].entryTable[j];
+-         while(e)
+-         {
+-            TextureCacheEntry *n = e->next;
+-            delete e;
+-            e = n;
+-         }
+-         tmu[i].entryTable[j] = NULL;
+-      }
+-   }
++   for(int j = 0; j < tmuCount; j++)
++      tmu[j].invalidateAllTextures();
+ }
+ TextureCache::~TextureCache()
+ {
+-   flush();
+-   for(int i = 0; i < tmuCount; i++)
+-      delete [] tmu[i].entryTable;
+ 	delete [] downloadBuffer;
+ }
+ //----------------------------------------------------------------------------
+@@ -550,6 +516,8 @@
+ 	touch(ret);
+ 	currentEntry = ret;
+    ret->flags = 0;
++   ret->lMapInfo.driverSeqCount = 0xFFFFFFFF;
++   ret->tMapInfo.driverSeqCount = 0xFFFFFFFF;
+    ret->bmp   = NULL;
+ 	return ret;
+ }
+
+--- 1999-02_1.000/engine/Dgfx/inc/gOGLSfc.h	src/1999-02_1.000/engine/Dgfx/inc/gOGLSfc.h
++++ 1999-04_1.002/engine/Dgfx/inc/gOGLSfc.h	src/1999-06_1.003/engine/Dgfx/inc/gOGLSfc.h
+@@ -87,6 +87,7 @@
+    GFXShadeSource m_shadeSource;
+    GFXHazeSource  m_hazeSource;
+    GFXAlphaSource m_alphaSource;
++   GFXZBufferMode m_zTest;
+   protected:
+    static int sm_maxNumVertices;
+    int        m_currVertexIndex;
+
+--- 1999-02_1.000/engine/Dgfx/inc/gOGLTx.h	src/1999-02_1.000/engine/Dgfx/inc/gOGLTx.h
++++ 1999-04_1.002/engine/Dgfx/inc/gOGLTx.h	src/1999-06_1.003/engine/Dgfx/inc/gOGLTx.h
+@@ -51,9 +51,7 @@
+    static char const* const sm_pMultiTextureExtStringARB;
+    static char const* const sm_pMultiTextureExtStringSGI;
+    static char const* const sm_pPackedPixelsExtString;
+-   // 1.000: paletted texture extensions (the two member names are guesses)
+-   static char const* const sm_pPalettedTextureExtString;
+-   static char const* const sm_pSharedPaletteExtString;
++   static char const* const sm_pEdgeClampString;
+    static UInt32 sm_cacheMagic;
+    // Extension function structures.
+    //
+@@ -76,10 +74,8 @@
+       void (__stdcall* glMTexCoord4fv) (GLenum, GLfloat*);
+       void (__stdcall* glSelectTexture)(GLenum);
+    } m_multiTexExtARB;
+-   // 1.000: one proc pointer at 0x18, fetched as "glColorTableEXT" in determineExtensions
+-   // (the member's name is a guess)
+-   void (__stdcall* m_glColorTableEXT)(GLenum, GLenum, GLsizei, GLenum, GLenum, const GLvoid*);
+    bool m_supportsPackedPixels;
++   bool m_supportsEdgeClamp;
+    enum GeneralState {
+       Disabled = 0,
+       Enabled,
+@@ -90,6 +85,7 @@
+    };
+   private:
+    void dumpOGLTextureNormal(const GFXBitmap*, const bool clamp);
++   void dumpOGLTextureNormalDyn(const GFXBitmap*, const bool clamp);
+    void dumpOGLTextureAlpha(const GFXBitmap*, const bool clamp);
+    void dumpOGLTextureTransparent(const GFXBitmap*, const bool clamp);
+    void dumpOGLLightmap(GFXLightMap*);
+@@ -99,16 +95,15 @@
+    void refreshOGLTextureAlpha(const GFXBitmap*, const bool clamp);
+    void refreshOGLTextureTransparent(const GFXBitmap*, const bool clamp);
+    void dumpOGLTexturePacked(const GFXBitmap*, bool transparent, const bool clamp);
++   void dumpOGLTexturePackedDyn(const GFXBitmap*, bool transparent, const bool clamp);
+    void refreshOGLTexturePacked(const GFXBitmap*, bool transparent, const bool clamp);
+    void dumpOGLLightmapPacked(GFXLightMap*);
+-   // 1.000: paletted textures (GL_EXT_paletted_texture); the names are guesses
+-   void dumpOGLTexturePaletted(const GFXBitmap*, bool transparent, const bool clamp);
+-   void refreshOGLTexturePaletted(const GFXBitmap*, const bool clamp);
+    bool isFromCurrentRound(const GFXBitmap::CacheInfo&) const;
+    bool isFromCurrentRoundLM(const GFXBitmap::CacheInfo&) const;
+    bool isCurrentDynamic(const GFXBitmap::CacheInfo& in_rCI) const;
+    GLuint getTexName(const GFXBitmap::CacheInfo& in_rCI) const;
+-   GLuint chooseDynamicName(GFXBitmap::CacheInfo& in_rCacheInfo);     // 1.000: one cache, no arena
++   GLuint chooseDynamicName(GFXBitmap::CacheInfo& in_rCacheInfo,
++                            const UInt32          in_arenaIndex);
+   public:
+    void touchEntryIfNecessary(GFXBitmap::CacheInfo& in_rCacheInfo);
+   protected:
+@@ -143,19 +138,21 @@
+    struct DynamicCacheEntry {
+       DynamicCacheEntry* pPrev;
+       DynamicCacheEntry* pNext;
++      UInt32             frameKey;
+       UInt32             wrapNumber;
+       GLuint             texName;
+    };
+    typedef Vector<DynamicCacheEntry> DCEntryVector;
+-   // 1.000 has one cache of 0x1000 entries, not six arenas by size: one vector at 0x70 linked to
+-   // three single sentries (0x80, 0x90, 0xa0).  The singular names are guesses.
+-   static const UInt32 csm_numDynamicEntries;
+-   DCEntryVector     m_dynamicEntries;
+-   DynamicCacheEntry m_freeListSentry;
+-   DynamicCacheEntry m_inuseSentryHead;
+-   DynamicCacheEntry m_inuseSentryTail;
++   static const UInt32 csm_sizeIndices[6];
++   static const UInt32 csm_cacheDSize[6];
++   DCEntryVector     m_dynamicEntries[6];
++   DynamicCacheEntry m_freeListSentrys[6];
++   DynamicCacheEntry m_inuseSentryHeads[6];
++   DynamicCacheEntry m_inuseSentryTails[6];
+    void refreshOGLTexture(const GFXBitmap*);
+    DynamicCacheEntry* getCacheEntry(const GFXBitmap::CacheInfo& in_rCI);
++   UInt32             getEntryArena(const GFXBitmap::CacheInfo& in_rCI);
++   UInt32             getArena(const UInt32 in_dim) const;
+    //-------------------------------------- Palette elements
+   public:
+    void setPalette(GFXPalette* in_pPalette);
+@@ -199,7 +196,7 @@
+    bool supportsSGIMultiTexture() const { return m_multiTexExtSGI.glMTexCoord2fv != NULL; }
+    bool supportsARBMultiTexture() const { return m_multiTexExtARB.glMTexCoord2fv != NULL; }
+    bool supportsPackedPixels()    const { return m_supportsPackedPixels;                  }
+-   bool supportsPalettedTextures() const { return m_glColorTableEXT != NULL;              }
++   bool supportsEdgeClamp()       const { return m_supportsEdgeClamp;                     }
+    void invalidateCurrTexState(UInt32);
+    void cacheBitmap(const GFXBitmap*      in_pBitmap,
+                     GFXBitmap::CacheInfo& in_rCacheInfo,
+
+--- 1999-02_1.000/engine/Dgfx/inc/glidetx.h	src/1999-02_1.000/engine/Dgfx/inc/glidetx.h
++++ 1999-04_1.002/engine/Dgfx/inc/glidetx.h	src/1999-08_1.004/engine/Dgfx/inc/glidetx.h
+@@ -4,63 +4,47 @@
+ #include "g_types.h"
+ #include "g_bitmap.h"
+ class GFXPalette;
+-class GFXSurface;
+ namespace Glide {
+-// 1.000 has an older texture cache: the TMU work is done by TextureCache members (the TMU index is
+-// an argument), and each TMU keeps a hash table of these entries keyed by (key, seq): key is the
+-// bitmap or light map pointer, seq the bitmap's sequence number (0 for light maps).  The cache
+-// state is not kept in GFXBitmap::GlideCacheInfo.  Member names are guesses.
+-struct TextureCacheEntry
+-{
+-   DWORD key;
+-   DWORD seq;
+-   DWORD texAddress;
+-   Int32 wrapCount;
+-   TextureCacheEntry *next;
+-   UInt16 smallLod;
+-   UInt16 largeLod;
+-   Int32 aspectRatio;
+-   Int32 textureFormat;
+-   DWORD paletteIndex;
+-};
+ struct TMU
+ {
+    Int32 wrapCount;
+    DWORD curTexAddress;
+    DWORD minTexAddress;
+    DWORD maxTexAddress;
+-   TextureCacheEntry *lastEntry;
+-   TextureCacheEntry **entryTable;
++   Int32 curTextureWrapCount;
++   DWORD curTextureAddress;
++   DWORD curPaletteIndex;
++   DWORD transRemapIndex;
++   DWORD transRemapTable[256];
++   int tmuId;
++   bool setCurrentTexture(GFXBitmap::GlideCacheInfo &ci, DWORD paletteIndex, GFXPalette *palette);
++   void invalidateAllTextures();
++   void flushTexture(GFXBitmap* texture, GFXPalette* io_pPal,const bool in_reload);
++   void advanceCurrentTexturePtr(GFXBitmap::GlideCacheInfo &ci);
++   void calcLodAndAspectRatio(GFXBitmap::GlideCacheInfo &ci, int width, int height, int mipMapLevels);
++   void downloadData(GFXBitmap::GlideCacheInfo &ci, const void *srcPtr);
++   void downloadTranslucentBitmap88(GFXBitmap *bmp, GFXPalette *pal, GFXBitmap::GlideCacheInfo &ci);
++   void downloadTranslucentBitmap(GFXBitmap *bmp, GFXPalette *pal, GFXBitmap::GlideCacheInfo &ci);
++   void downloadBitmap(GFXBitmap *bmp, GFXPalette *pal, GFXBitmap::GlideCacheInfo &ci);
++   void downloadLightMap(GFXBitmap::GlideCacheInfo &ci, GFXLightMap *map, int lmapWidth, int lmapHeight);
++   void activate(GFXBitmap::GlideCacheInfo &ci, DWORD paletteIndex, GFXPalette *pal);
++   TMU();
+ };
+ class TextureCache
+ {
+ private:
+    enum { MAX_TMUS = 3 };
+-   bool changed;
+-   TextureCacheEntry *curEntry;
+    int curTMU;
+    int tableSize;
+    int tmuCount;
+-   TMU tmu[MAX_TMUS];
+-   DWORD transRemapIndex;
+-   DWORD transRemapTable[256];
+ public:
+    int frameU;
+ 	BYTE *downloadBuffer; // in case we have to convert to 16-bit before DL.
+ 	TextureCache(int tmuCount, int tableSize);
+ 	~TextureCache();
+    void flush();
+-   Bool setCurrentTexture(int tmuId, DWORD key, DWORD seq);
+-   void flushTexture(GFXBitmap *texture, GFXPalette *io_pPal, const bool in_reload);
+-   void advanceCurrentTexturePtr();
+-   void calcLodAndAspectRatio(int width, int height, int mipMapLevels);
+-   void downloadData(const void *srcPtr);
+-   void downloadTranslucentBitmap(GFXBitmap *bmp, GFXPalette *pal);
+-   void downloadBitmap(GFXBitmap *bmp);
+-   void downloadLightMap(GFXLightMap *map, int lmapWidth, int lmapHeight);
+-   void activate(GFXSurface *sfc, bool skipPalette);
+-};
+-extern DWORD curPaletteIndex;   // glidesfc.cpp
++   TMU tmu[MAX_TMUS];
++};		
+ enum HandleFlags { LightMapValid = 1 };
+ struct HandleCacheEntry
+ {
+@@ -83,6 +66,9 @@
+    Point2I lmapSize;
+ 	GFXBitmap *bmp;
+ 	GFXLightMap *lMap;
++   GFXBitmap::GlideCacheInfo lMapInfo;
++   GFXBitmap::GlideCacheInfo tMapInfo;
++   DWORD tMapPaletteIndex;
+ 	int size;
+ 	DWORD key;
+ 	GFXCacheCallback cb; // if it has one of these, we have to regen
+
+--- 1999-02_1.000/engine/Sim/code/netCSDelegate.cpp	src/1999-02_1.000/engine/Sim/code/netCSDelegate.cpp
++++ 1999-04_1.002/engine/Sim/code/netCSDelegate.cpp	src/1999-04_1.002/engine/Sim/code/netCSDelegate.cpp
+@@ -665,6 +665,9 @@
+          pingList.erase(pingEntry);
+          // push this server onto the timedout list, so
+          // we don't end up re querying it.
++         Addr a;
++         strcpy(a.address, transportAddress);
++         timedoutList.push_back(a);
+          // dispatch game info
+          gotPingInfo(pingInfo);
+          open.pings--;
+@@ -784,10 +787,18 @@
+          while(numServers--)
+          {
+             translateTransportAddress((char*)data, taBuf);
+-            // 1.000 pings every server the master lists (no timed-out check)
++            data += *data + 1;
++            bool noPing = FALSE;
++            for (int i = 0; i < timedoutList.size(); i++)
++            {
++               if (strcmp(timedoutList[i].address, taBuf) == 0)
++               {
++                  noPing = TRUE;
++                  break;
++               }
++            }
++            if (! noPing) pushPingInfoRequest(taBuf);
+             Console->dbprintf(3, "SimNET: Got server %s from master.", taBuf);
+-            pushPingInfoRequest(taBuf);
+-            data += *data + 1;
+          }
+          gotMasterServer(transportAddress, name, motd, (packet->packet_num == 1));
+          if (nameLen > 0) delete [] name;
+@@ -804,8 +815,6 @@
+ void CSDelegate::pushPingInfoRequest(const char *address, int no)
+ {
+    char newAddress[256];
+-   // 1.000: every request first forgets the timed-out servers
+-   timedoutList.clear();
+    if(!translateAddress(address, newAddress))
+       return;
+    // if the entry already exists
+
+--- 1999-02_1.000/engine/Sim/code/netPacketStream.cpp	src/1999-02_1.000/engine/Sim/code/netPacketStream.cpp
++++ 1999-04_1.002/engine/Sim/code/netPacketStream.cpp	src/1999-08_1.004/engine/Sim/code/netPacketStream.cpp
+@@ -258,6 +258,10 @@
+          if(delegate)
+             delegate->onConnectionError(this, error);
+       }
++      // The delegate's error handler may delete this stream; the original walk asks after every
++      // client, not only after an error, and leaves the walk.
++      if(isDeleted())
++         break;
+    }
+ }
+ void PacketStream::checkMaxRate()
+
+--- 1999-02_1.000/engine/Sim/code/simCanvas.cpp	src/1999-02_1.000/engine/Sim/code/simCanvas.cpp
++++ 1999-04_1.002/engine/Sim/code/simCanvas.cpp	src/1999-08_1.004/engine/Sim/code/simCanvas.cpp
+@@ -21,6 +21,7 @@
+ #include "d_caps.h"
+ //------------------------------------------------------------------------------
+ // The canvas registry.
++Vector<SimCanvas*> SimCanvas::canvasList;
+ //------------------------------------------------------------------------------
+ // Calls preRender, lock, render, unlock and flip on every member, the SimObject* turned back into the
+ // SimCanvas* (NULL kept).
+@@ -46,12 +47,19 @@
+ SimCanvas::SimCanvas()
+ {
+ 	console = CMDConsole::getLocked();
++   canvasList.push_back(this);
+ }
+ //------------------------------------------------------------------------------
+ // Removes the first canvasList entry equal to this (memmove + decrement) and stops; the SimObject and
+ // GWCanvas bases are destroyed after.
+ SimCanvas::~SimCanvas()
+ {
++   for (int i = 0; i < canvasList.size(); i++)
++      if (canvasList[i] == this)
++      {
++         canvasList.erase(i);
++         break;
++      }
+ }
+ //------------------------------------------------------------------------------
+ // The window style is 0x02cf0000 = WS_CLIPCHILDREN | WS_OVERLAPPEDWINDOW (no WS_POPUP, no WS_CLIPSIBLINGS,
+
+--- 1999-02_1.000/engine/Sim/code/simTerrain.cpp	src/1999-02_1.000/engine/Sim/code/simTerrain.cpp
++++ 1999-04_1.002/engine/Sim/code/simTerrain.cpp	src/1999-04_1.002/engine/Sim/code/simTerrain.cpp
+@@ -52,6 +52,7 @@
+ // writers: SimTerrain::applyUserPrefs (on a client, the terrain's visible distance) and the delete notify
+ // (on a client, -1.0f), beside gSSCameraFarPlaneOverride which the same two write.
+ float gSSTerrainVisibleDistance = 10000.0f;
++float SimTerrain::PrefOpenGLVisibleDistanceCap = 10000.0f;
+ SimTerrain::Visibility DefTerrainVisibility =
+ {
+    3000.0f,       // visible distance
+@@ -427,6 +428,10 @@
+    // The three scenery-detail outputs are these pref statics: the detail interpolation set drives them
+    // (ssCpuPreferences.cpp), and applyUserPrefs reads them back.
+    visibility.visibleDist = min(maxVisibility.visibleDist, PrefVisibleDistance);
++   // 1.004 drops the OpenGL cap (no canvas or dynamic_cast in its applyUserPrefs).
++   SimCanvas *canvas = SimCanvas::canvasList.size() ? SimCanvas::canvasList[0] : NULL;
++   if (canvas && dynamic_cast<OpenGL::Surface*>(canvas->getSurface()))
++      visibility.visibleDist = min(visibility.visibleDist, PrefOpenGLVisibleDistanceCap);
+    visibility.hazeDist    = maxVisibility.hazeDist*hazeFactor;
+    visibility.hazeVerticalMin = maxVisibility.hazeVerticalMin;
+    visibility.hazeVerticalMax = maxVisibility.hazeVerticalMax;
+
+--- 1999-02_1.000/engine/Sim/inc/simCanvas.h	src/1999-02_1.000/engine/Sim/inc/simCanvas.h
++++ 1999-04_1.002/engine/Sim/inc/simCanvas.h	src/1999-08_1.004/engine/Sim/inc/simCanvas.h
+@@ -52,6 +52,7 @@
+    // static init/exit: every constructed canvas is appended and
+    // removed by its destructor; SimTerrain::applyVisibilityAndHazeDistances
+    // reads element 0 (or NULL when empty) to reach the canvas surface.
++   static Vector<SimCanvas*> canvasList;
+    SimCanvas();
+    ~SimCanvas();
+    void surfaceChanged();
+
+--- 1999-02_1.000/engine/Sim/inc/simTerrain.h	src/1999-02_1.000/engine/Sim/inc/simTerrain.h
++++ 1999-04_1.002/engine/Sim/inc/simTerrain.h	src/1999-04_1.002/engine/Sim/inc/simTerrain.h
+@@ -245,6 +245,7 @@
+    static float PrefPerspectiveDistance;
+    static float PrefDetail;
+    static float PrefTerrainTextureDetail;
++   static float PrefOpenGLVisibleDistanceCap;
+ 	SimTerrain();
+    ~SimTerrain();
+    bool calcCrc( const char * fileName, UInt32 & crcVal );
+
+--- 1999-02_1.000/engine/SimGui/code/ssGuiMisBriefController.cpp	src/1999-02_1.000/engine/SimGui/code/ssGuiMisBriefController.cpp
++++ 1999-04_1.002/engine/SimGui/code/ssGuiMisBriefController.cpp	src/1999-08_1.004/engine/SimGui/code/ssGuiMisBriefController.cpp
+@@ -131,8 +131,20 @@
+                earth = true;
+             if( earth )
+                field->setText( SimTagDictionary::getString( IDSTR_PLANET_EARTH ) );
++            else if( stricmp( gSsCurrentMissionBrief->planet, SimTagDictionary::getString( IDSTR_PLANET_MARS ) ) == 0 )
++               field->setText( SimTagDictionary::getString( IDSTR_ADN_PLANET_MARS ) );
++            else if( stricmp( gSsCurrentMissionBrief->planet, SimTagDictionary::getString( IDSTR_PLANET_EUROPA ) ) == 0 )
++               field->setText( SimTagDictionary::getString( IDSTR_ADN_PLANET_EUROPA ) );
++            else if( stricmp( gSsCurrentMissionBrief->planet, SimTagDictionary::getString( IDSTR_PLANET_MERCURY ) ) == 0 )
++               field->setText( SimTagDictionary::getString( IDSTR_ADN_PLANET_MERCURY ) );
++            else if( stricmp( gSsCurrentMissionBrief->planet, SimTagDictionary::getString( IDSTR_PLANET_MOON ) ) == 0 )
++               field->setText( SimTagDictionary::getString( IDSTR_ADN_PLANET_MOON ) );
++            else if( stricmp( gSsCurrentMissionBrief->planet, SimTagDictionary::getString( IDSTR_PLANET_PLUTO ) ) == 0 )
++               field->setText( SimTagDictionary::getString( IDSTR_ADN_PLANET_PLUTO ) );
++            else if( stricmp( gSsCurrentMissionBrief->planet, SimTagDictionary::getString( IDSTR_PLANET_TITAN ) ) == 0 )
++               field->setText( SimTagDictionary::getString( IDSTR_ADN_PLANET_TITAN ) );
+             else
+-               field->setText( gSsCurrentMissionBrief->planet );
++               field->setText( SimTagDictionary::getString( IDSTR_ADN_PLANET_VENUS ) );
+          }
+          else
+             field->setText( "" );
+
+--- 1999-02_1.000/engine/SimGui/code/ssHudMtrIntDamage.cpp	src/1999-02_1.000/engine/SimGui/code/ssHudMtrIntDamage.cpp
++++ 1999-04_1.002/engine/SimGui/code/ssHudMtrIntDamage.cpp	src/1999-08_1.004/engine/SimGui/code/ssHudMtrIntDamage.cpp
+@@ -68,7 +68,7 @@
+    setPositionFraction( m_positionFraction );
+    SimObjectList::iterator cursor = m_textContainer->begin();
+    TextWrap *title = acquirePooledTextWrap( cursor, 0 );
+-   title->setText( "Internals Status:" );
++   title->setText( SimTagDictionary::getString( IDSTR_ADN_INT_STATUS ) );
+    title->alignment = TextWrap::CenterJustify;
+    title->extent.y = title->getMinYExtent();
+    m_textContainer->extent.y += HUD_INTDMG_TEXT_SPACING;
+
+--- 1999-02_1.000/engine/SimObjects/Code/gfxPlugin.cpp	src/1999-02_1.000/engine/SimObjects/Code/gfxPlugin.cpp
++++ 1999-04_1.002/engine/SimObjects/Code/gfxPlugin.cpp	src/1999-08_1.004/engine/SimObjects/Code/gfxPlugin.cpp
+@@ -64,6 +64,7 @@
+ 	console->addCommand(ScreenShot,         "screenShot",          this);
+ 	console->addCommand(SetScreenShotSeq,   "setScreenShotSeq",    this);
+ 	console->addCommand(FlushTextureCache,  "flushTextureCache",   this);
++	console->addCommand(ResetUpdateRegion,  "resetUpdateRegion",   this);
+ 	console->addCommand(SetGamma,           "setGamma",            this);
+ 	console->addCommand(SetFullscreenDevice,"setFullscreenDevice", this);
+ 	console->addCommand(SetWindowedDevice,  "setWindowedDevice",   this);
+@@ -79,30 +80,24 @@
+    // Controls for OpenGL Driver
+    extern bool g_prefOGLAlwaysRGBA;
+    extern bool g_prefOGLUse32BitTex;
+-   // 1.000's list has NoPalettedTextures, DontBuildMipMaps (g_dummy), NoMipmapping and FogStart/FogEnd
+-   // (gOGLSfc's g_start/g_end), and no NoAddFade, LMB or AFK.  g_prefOGLNoPalettedTex is a guessed name:
+-   // neither Tribes nor 1.003 has the global (1.000 defines it in gOGLTx beside g_prefOGLNoMipmapping).
+-   extern bool g_prefOGLNoPalettedTex;
+-   extern bool g_prefOGLNoMipmapping;
+    extern bool g_prefOGLNoPackedTex;
+-   extern float g_start;
+-   extern float g_end;
++   extern bool g_prefOGLNoAddFade;
+    extern UInt32 g_texDownloadThisFrame;
+    extern UInt32 g_lmDownloadThisFrame;
++   extern UInt32 g_lmDownloadBytes;
+    extern UInt32 g_oglEntriesTouched;
+    extern float  g_handleSearchLen;
++   extern float  g_oglAverageFrameKey;
+ 	console->addVariable(0, "$pref::OpenGL::AlwaysRGBA",         CMDConsole::Bool, &g_prefOGLAlwaysRGBA);
+ 	console->addVariable(0, "$pref::OpenGL::Use32BitTex",        CMDConsole::Bool, &g_prefOGLUse32BitTex);
+-	console->addVariable(0, "$pref::OpenGL::NoPalettedTextures", CMDConsole::Bool, &g_prefOGLNoPalettedTex);
+-	console->addVariable(0, "$pref::OpenGL::DontBuildMipMaps",   CMDConsole::Bool, &g_dummy);
+-	console->addVariable(0, "$pref::OpenGL::NoMipmapping",       CMDConsole::Bool, &g_prefOGLNoMipmapping);
+    console->addVariable(0, "$pref::OpenGL::NoPackedTextures",   CMDConsole::Bool, &g_prefOGLNoPackedTex);
+-	console->addVariable(0, "$OpenGL::FogStart", CMDConsole::Float, &g_start);
+-	console->addVariable(0, "$OpenGL::FogEnd",   CMDConsole::Float, &g_end);
++   console->addVariable(0, "$pref::OpenGL::NoAddFade",          CMDConsole::Bool, &g_prefOGLNoAddFade);
+ 	console->addVariable(0, "$OpenGL::TexDL", CMDConsole::Int,   &g_texDownloadThisFrame);
+ 	console->addVariable(0, "$OpenGL::LMDL",  CMDConsole::Int,   &g_lmDownloadThisFrame);
++	console->addVariable(0, "$OpenGL::LMB",   CMDConsole::Int,   &g_lmDownloadBytes);
+ 	console->addVariable(0, "$OpenGL::ET",    CMDConsole::Int,   &g_oglEntriesTouched);
+ 	console->addVariable(0, "$OpenGL::HSL",   CMDConsole::Float, &g_handleSearchLen);
++	console->addVariable(0, "$OpenGL::AFK",   CMDConsole::Float, &g_oglAverageFrameKey);
+ }
+ const char *GFXPlugin::consoleCallback(CMDConsole*,int id,int argc,const char *argv[])
+ {
+@@ -317,6 +312,24 @@
+ 				}
+    		console->printf("flushTextureCache: simCanvasName");
+          break;
++      case ResetUpdateRegion:
++         if(argc > 1)
++         {
++            if ( SimObject* obj = manager->findObject(argv[1]) )
++            {
++               SimGui::Canvas *pc = dynamic_cast<SimGui::Canvas*>(obj);
++               if (pc != NULL) {
++                  pc->resetUpdateRegions();
++                  return 0;
++               } else {
++            		console->printf("resetUpdateRegion: %s is not a SimGui::Canvas", argv[1]);
++                  break;
++               }
++            }
++         }
++			else 
++   		console->printf("resetUpdateRegion: simCanvasName");
++         break;
+       case ListDevices:
+          GFXDeviceDescriptor *deviceList;
+          int deviceCount;
+
+--- 1999-02_1.000/engine/SimObjects/Code/shellOpenPlugin.cpp	src/1999-02_1.000/engine/SimObjects/Code/shellOpenPlugin.cpp
++++ 1999-04_1.002/engine/SimObjects/Code/shellOpenPlugin.cpp	src/1999-08_1.004/engine/SimObjects/Code/shellOpenPlugin.cpp
+@@ -72,7 +72,7 @@
+ #endif
+       case HTMLOpen: {
+          if (argc == 2) {
+-            if (strnicmp(argv[1], "http://", 7) != 0) {
++            if (strnicmp(argv[1], "http://", 7) != 0 || strnicmp(argv[1], "https://", 8) != 0) {
+                console->printf("HTMLOpen: can only open properly prefixed HTML URLs.");
+                break;
+             }
+@@ -93,7 +93,7 @@
+       case HTMLOpenAndGoWin: {
+          if (argc == 3)
+          {
+-            if (strnicmp(argv[2], "http://", 7) != 0) {
++            if (strnicmp(argv[2], "http://", 7) != 0 && strnicmp(argv[2], "https://", 8) != 0) {
+                console->printf("HTMLOpenAndGoWin: can only open properly prefixed HTML URLs.");
+                break;
+             }
+
+--- 1999-02_1.000/engine/SimObjects/Code/simStarField.cpp	src/1999-02_1.000/engine/SimObjects/Code/simStarField.cpp
++++ 1999-04_1.002/engine/SimObjects/Code/simStarField.cpp	src/1999-08_1.004/engine/SimObjects/Code/simStarField.cpp
+@@ -303,7 +303,7 @@
+    int i, starCt;
+    float c;
+    int starCount = MAX_STARS;
+-   for (int r = 0; r < REGION_COUNT; r++)
++   for (int r = 0; r < REGION_COUNT + 1; r++)
+       regions[r].stars.clear();
+    if (globeLines)
+    {
+
+--- 1999-02_1.000/engine/Ts3/Code/ts_shadow.cpp	src/1999-02_1.000/engine/Ts3/Code/ts_shadow.cpp
++++ 1999-04_1.002/engine/Ts3/Code/ts_shadow.cpp	src/1999-08_1.004/engine/Ts3/Code/ts_shadow.cpp
+@@ -760,6 +760,10 @@
+ }
+ // Whether the shadow bitmap is the alpha-channel kind (palette index -2),
+ // the test render/renderCache make inline; the game's shadow render image asks it directly.
++bool Shadow::usesAlphaBitmap()
++{
++   return shadowBmp && shadowBmp->paletteIndex == (UInt32) -2;
++}
+ void
+ Shadow::getShadowBitmap(ShapeInstance * shape, GFXPalette * pal, RMat3F & shapeToWorld, int blurMethod)
+ {
+
+--- 1999-02_1.000/engine/common/Sim/Code/baseShadowRenderImage.cpp	src/1999-02_1.000/engine/common/Sim/Code/baseShadowRenderImage.cpp
++++ 1999-04_1.002/engine/common/Sim/Code/baseShadowRenderImage.cpp	src/1999-04_1.002/engine/common/Sim/Code/baseShadowRenderImage.cpp
+@@ -310,7 +310,9 @@
+    prevShadowUpdateDelta = shadowSettings.updateDelta;
+    // adjust bmp dim (original: also when the blur method and the bitmap's alpha form disagree)
+    int newBmpDim = shadowSettings.bmpDim;
+-   if (newBmpDim != prevBmpDim)
++   if (newBmpDim != prevBmpDim ||
++       (shadow.usesAlphaBitmap() && !shadowSettings.blurMethod) ||
++       (!shadow.usesAlphaBitmap() && shadowSettings.blurMethod))
+    {
+       prevBmpDim = newBmpDim;
+       shadow.setBitmapSize(deviceManager.getGFXDeviceManager(),newBmpDim,rc.getSurface());
+
+--- 1999-02_1.000/engine/common/Sim/Code/simVolumetric.cpp	src/1999-02_1.000/engine/common/Sim/Code/simVolumetric.cpp
++++ 1999-04_1.002/engine/common/Sim/Code/simVolumetric.cpp	src/1999-08_1.004/engine/common/Sim/Code/simVolumetric.cpp
+@@ -294,15 +294,6 @@
+           a --------- d     ------> X axis
+ */
+ static Point2F textCoord[4];
+-// Stand-ins, not the studio's text: nothing needs these instances.  With them the five functions
+-// below that keep a BitSet16 temporary (drawCube, write, packUpdate, inspectRead, inspectWrite) get
+-// the frame the 1.000 image has.  home() aligns a class home under 4 bytes by the type record's byte
+-// +1, which under -v holds whatever the compiler's own state left there (bitstream.h's stand-in
+-// members do the same for 1.002 and 1.003); ten more such members there give it as well.  What
+-// 1.000's text had here is not known.
+-template class Vector<Box2F>;
+-template class Vector<SimCanvas*>;
+-template class Vector<Point3F>;
+ void SimVolumetric::BoxRenderDmlImage::set_text_coords ( 
+          const Point3F & a, const Point3F & b, 
+          const Point3F & c, const Point3F & d, 
+
+--- 1999-02_1.000/engine/inc/buildStamp.h	src/1999-02_1.000/engine/inc/buildStamp.h
++++ 1999-04_1.002/engine/inc/buildStamp.h	src/1999-04_1.002/engine/inc/buildStamp.h
+@@ -6,7 +6,7 @@
+ //----------------------------------------------------------------------------
+ #ifndef _BUILDSTAMP_H_
+ #define _BUILDSTAMP_H_
+-// 1.000's About box strings (right after its format string): tedwindow.cpp was compiled on Feb 20 1999
+-#define BUILD_STAMP_DATE   "Feb 20 1999"
+-#define BUILD_STAMP_TIME   "17:09:39"
++// 1.002's About box strings (0x007152b8 in its image): tedwindow.cpp was compiled on Apr 10 1999
++#define BUILD_STAMP_DATE   "Apr 10 1999"
++#define BUILD_STAMP_TIME   "13:58:11"
+ #endif
+
+--- 1999-02_1.000/game/code/ESCSDelegate.cpp	src/1999-02_1.000/game/code/ESCSDelegate.cpp
++++ 1999-04_1.002/game/code/ESCSDelegate.cpp	src/1999-04_1.002/game/code/ESCSDelegate.cpp
+@@ -50,9 +50,10 @@
+ extern Control *findControl(const char *name);
+ };
+ void forceRenderSingleFrame();
++Int32 g_ssVersionNumber = 2;
++const char ssGameTag[] = "es3a";
+ extern const char ssGameVersion[];
+ extern const char ssGameVersion[] = "V 001.000r";
+-const char ssGameTag[] = "es3a";
+ // The accept applies the reply's limits through clamping helpers the original function inlines: each use
+ // copies its by-value parameter to a fresh stack temporary.
+ static inline Int32 acceptClampInt( Int32 value, Int32 fallback )
+@@ -124,11 +125,25 @@
+       return 0;
+    return strcpy(new char[ strlen(s) + 1 ], s);
+ }
++void formatVersionString( char *buf );
+ static inline void versionVar( void )
+ {
+    const char *v = Console->getVariable( "Version" );
+    if( v == NULL || *v == 0 )
+-      Console->setVariable( "Version", ssGameVersion );   // 1.000: the version string itself, no formatVersionString
++   {
++      char buf[ 12 ];
++      formatVersionString( buf );
++      Console->setVariable( "Version", buf );
++   }
++}
++void formatVersionString( char *buf )
++{
++   char tmp[100];
++   strcpy( buf, ssGameVersion );
++   sprintf( tmp, "%02d", g_ssVersionNumber );
++   buf[7]  = tmp[0];
++   buf[8]  = tmp[1];
++   buf[10] = 0;
+ }
+ // 46 bytes.  m_qsort's comparator for the three permission runs: second minus first.
+ int __cdecl compareIntsDescending( const void *first, const void *second )
+@@ -832,6 +849,24 @@
+ // down a server it created, and shows the error dialog.
+ void ESCSDelegate::onConnectionError(Net::PacketStream *pstream, const char *string)
+ {
++   if(manager->isServer())
++   {
++      char buf[ 512 ];
++      Console->printf("BAD_PACKET_RECEIVED: %d (%s)", pstream->getId(), pstream->getVC()->getAddressString());
++      for(int i = 0; i < playerManager->playerReps.size(); i++)
++      {
++         if(playerManager->getPlayerRep( i )->id == pstream->getId())
++         {
++            playerManager->onPlayerRemove(pstream->getId());
++            break;
++         }
++      }
++      sprintf(buf, SimTagDictionary::getString(IDSTR_ADN_BAD_PACKET_ERROR));
++      pstream->getVC()->disconnect((BYTE *) buf, strlen(buf) + 1);
++      pstream->connectionDied();
++      pstream->deleteObject();
++   }
++   else
+    {
+       Parent::onConnectionError(pstream, string);
+       SimGroupObjectIdEvent groupIdEvent( 0 );
+@@ -1026,6 +1061,7 @@
+       flags |= 0x10;
+    if(Console->getBoolVariable("$server::wonnet", false))
+       flags |= 0x20;
++   flags |= g_ssVersionNumber << 24;
+    strm.write((Int32) flags);
+    strm.write((Int32) mDetectedCpuClass);
+    strm.write((UInt8) (gServerSettings.teamsEnabled ? 2 : 1));
+
+--- 1999-02_1.000/game/code/MDFmem.cpp	src/1999-02_1.000/game/code/MDFmem.cpp
++++ 1999-04_1.002/game/code/MDFmem.cpp	src/1999-08_1.004/game/code/MDFmem.cpp
+@@ -32,12 +32,13 @@
+ extern "C" {
+ void __cdecl UnloadGlide();
+ };
++bool Memory::initialized = false;
+ //---------------------------------------------------------------------------
+ // Default memory object used to override the standard
+ // library new, delete, malloc,calloc,realloc & free.
+ static void MemoryError()
+ {
+-   MessageBox(NULL, "Memory allocation error.  Check http://www.starsiegeplayers.com for troubleshooting help.", "ERROR", MB_OK);
++   MessageBox(NULL, "Error allocating virtual memory.  Make sure you have at least 120 MB free disk swapfile space.  Check http://www.starsiegesplayers.com for troubleshooting help.", "ERROR", MB_OK);
+    UnloadGlide();
+    exit(-1);
+ }
+@@ -63,16 +64,6 @@
+       }
+       head = head->next;
+    }
+-}
+-// 1.000: the constructor leaves the global Malloc alone (an allocation made before static
+-// initialisation keeps its chunk); any other Memory starts without one.
+-Memory::Memory()
+-{
+-   if(this != &Malloc)
+-      chunkBase = 0;
+-}
+-Memory::~Memory()
+-{
+ }
+ //---------------------------------------------------------------------------
+ // Memory should be long word aligned.
+@@ -105,31 +94,34 @@
+ }
+ void Memory::init()
+ {
+-   chunkBase = (char *) VirtualAlloc(NULL, 0xc800000, MEM_RESERVE, PAGE_READWRITE);
+-   headerBase = (MemoryHeader *) VirtualAlloc(NULL, 12800000, MEM_RESERVE, PAGE_READWRITE);
+-   if(!chunkBase || !headerBase)
++   initialized = true;
++   headerBase = (MemoryHeader *) VirtualAlloc(NULL, HeaderReserveSize * sizeof(MemoryHeader), MEM_RESERVE, PAGE_READWRITE);
++   if(!headerBase)
+       MemoryError();
+    if(!VirtualAlloc(headerBase, sizeof(MemoryHeader), MEM_COMMIT, PAGE_READWRITE))
+       MemoryError();
+-   numUsedHeaders = 1;
+-   numCommittedHeaders = 1;
+-   chunkLines = 0x40000;
+-   if(!VirtualAlloc(chunkBase, (chunkLines + 1) << 5, MEM_COMMIT, PAGE_READWRITE))
+-      MemoryError();
+-   chunkCursor = chunkBase + 28;
++   numUsedHeaders = 0;
++   numCommittedHeaders = 0;
+    // alloc a big block:
+    for(int i = 0; i < BucketCount; i++)
+       buckets[i] = NULL;
+-   MemoryHeader *hdr = headerBase;
+-   firstHeader = lastHeader = hdr;
++   headerFreeList = NULL;
++	InitializeCriticalSection(&lock);
++}
++void Memory::allocChunk(DWORD chunkSize)
++{
++   if(chunkSize < MinChunkSize)
++      chunkSize = MinChunkSize;
++   void *base = VirtualAlloc(NULL, (chunkSize + 1) << 5, MEM_RESERVE, PAGE_READWRITE);
++   if(!VirtualAlloc(base, (chunkSize + 1) << 5, MEM_COMMIT, PAGE_READWRITE))
++      MemoryError();
++   MemoryHeader *hdr = newHeader();
+    hdr->flags = 0;
+-   hdr->ptr = (CacheLine *) chunkCursor;
+-   hdr->size = chunkLines;
++   hdr->ptr = (CacheLine *) (DWORD(base) + 28);
++   hdr->size = chunkSize;
+    hdr->next = NULL;
+    hdr->prev = NULL;
+    bucketize(hdr);
+-   headerFreeList = NULL;
+-	InitializeCriticalSection(&lock);
+ }
+ MemoryHeader *Memory::newHeader()
+ {
+@@ -176,7 +168,7 @@
+ //---------------------------------------------------------------------------
+ void* Memory::alloc(int size, bool array)
+ {
+-   if (!chunkBase)
++	if (!initialized)
+       init();
+ 	if (!size)
+ 		return 0;
+@@ -199,24 +191,17 @@
+    MemoryHeader *header;
+    if(i == BucketCount)
+    {
+-      header = newHeader();
+-      header->ptr = (CacheLine *) (chunkCursor + chunkLines * 32);
+-      chunkLines += 0x40000;
+-      header->size = 0x40000;
+-      if(!VirtualAlloc(chunkBase, (chunkLines + 1) << 5, MEM_COMMIT, PAGE_READWRITE))
+-         MemoryError();
+-      header->prev = lastHeader;
+-      lastHeader->next = header;
+-      header->next = NULL;
++      // allocate a bigblock...
++      allocChunk(size);
++      for(i = bucket; i < BucketCount;i++)
++         if(buckets[i])
++            break;
+    }
+-   else
+-   {
+    // unlink the first guy in bucket[i]
+    header = buckets[i];
+    buckets[i] = header->nextInBucket;
+    if(buckets[i])
+       buckets[i]->prevInBucket = NULL;
+-   }
+    header->ptr->header = header;
+    header->flags = array ? Allocated | Array : Allocated;
+    void *ret = &(header->ptr->fill[0]);
+@@ -239,8 +225,6 @@
+       nHeader->ptr = header->ptr + header->size;
+       if(nHeader->next)
+          nHeader->next->prev = nHeader;
+-      else
+-         lastHeader = nHeader;
+       bucketize(nHeader);
+    }
+ 	LeaveCriticalSection(&lock);
+@@ -273,8 +257,6 @@
+       hdr->next = next->next;
+       if(next->next)
+          next->next->prev = hdr;
+-      else
+-         lastHeader = hdr;
+       freeHeader(next);
+    }
+    // see if we can merge hrd with the block before it.
+@@ -288,8 +270,6 @@
+       prev->next = hdr->next;
+       if(hdr->next)
+          hdr->next->prev = prev;
+-      else
+-         lastHeader = prev;
+       freeHeader(hdr);
+       hdr = prev;
+    }
+@@ -359,19 +339,8 @@
+       ret = mem;
+    else
+    {
+-      if(!hdr->next)
+-      {
+-         int delta = size - hdr->size;
+-         chunkLines += delta;
+-         hdr->size = size;
+-         if(!VirtualAlloc(chunkBase, (chunkLines + 1) << 5, MEM_COMMIT, PAGE_READWRITE))
+-            MemoryError();
+-         ret = mem;
+-      }
+-      else
+-      {
+       MemoryHeader *next = hdr->next;
+-      if(next->flags == 0 && size <= next->size + hdr->size)
++      if(next && next->flags == 0 && next->size + hdr->size >= size)
+       {
+          // we can merge with the next dude.
+          removeFromBucket(next);
+@@ -387,8 +356,6 @@
+             hdr->next = next->next;
+             if(next->next)
+                next->next->prev = hdr;
+-            else
+-               lastHeader = hdr;
+             freeHeader(next);
+          }
+          ret = mem;
+@@ -398,7 +365,6 @@
+          ret = alloc(size << 5, false);
+          memcpy(ret, mem, hdr->size << 5);
+          free(mem, false);
+-      }
+       }
+    }
+ 	LeaveCriticalSection(&lock);
+@@ -505,8 +471,8 @@
+    {
+       FreeLibrary(dllInstance);
+       dllInstance = NULL;
+-// The original assert reports line 576 of code\MDFmem.cpp (this file's original name).
+-#line 576 "code\MDFmem.cpp"
++// The original assert reports line 539 of code\MDFmem.cpp (this file's original name).
++#line 539 "code\MDFmem.cpp"
+       AssertISV(dllInstance, "Failed to load memory library.");
+    }
+ #ifdef DEBUG
+
+--- 1999-02_1.000/game/code/dlgMainMenu.cpp	src/1999-02_1.000/game/code/dlgMainMenu.cpp
++++ 1999-04_1.002/game/code/dlgMainMenu.cpp	src/1999-04_1.002/game/code/dlgMainMenu.cpp
+@@ -82,6 +82,13 @@
+                Console->setVariable( "$pref::GWC::SIM_FS_DEVICE", gw->getDeviceName( fs->getDeviceId() ) );
+          }
+          Console->evaluate( "saveDefaultPrefs();", false );
++         break;
++      }
++      case IDSMK_DYNAMIX:
++      {
++         const char *url = Console->getVariable( "$Gui::WebSiteOnDynaMovClick" );
++         if( url && *url )
++            Console->evaluate( "HTMLOpenAndGoWin(simCanvas,$Gui::WebSiteOnDynaMovClick);", true );
+          break;
+       }
+       default:
+@@ -342,7 +349,7 @@
+       FindClose( h );
+    }
+    const char *text = Console->getVariable( "$client::InputConfig" );
+-   Int32 i = list->findEntry( ( text && *text ) ? text : "Keyboard_Mouse.cs" );
++   Int32 i = list->findEntry( ( text && *text ) ? text : SimTagDictionary::getString( IDADN_DEFAULT_KEY_MAP ) );
+    if( i < 0 )
+       i = 0;
+    list->setSelectedIndex( i );
+
+--- 1999-02_1.000/game/code/dlgOptions.cpp	src/1999-02_1.000/game/code/dlgOptions.cpp
++++ 1999-04_1.002/game/code/dlgOptions.cpp	src/1999-04_1.002/game/code/dlgOptions.cpp
+@@ -422,7 +422,7 @@
+    const char *t = Console->getVariable( "$Gui::ModifyInputConfig" );
+    if( !t || !*t )
+       t = Console->getVariable( "$client::InputConfig" );
+-   Int32 e = list->findEntry( ( t && *t ) ? t : "Keyboard_Mouse.cs" );
++   Int32 e = list->findEntry( ( t && *t ) ? t : SimTagDictionary::getString( IDADN_DEFAULT_KEY_MAP ) );
+    if( e < 0 )
+       e = 0;
+    list->setSelectedIndex( e );
+@@ -569,6 +569,31 @@
+    }
+    return true;
+ }
++// rendererNameToDisplayText: the device name "Software" / "Glide" /
++// "OpenGL" becomes the localized tag string; any other name is
++// returned as it came.  `this` is not used.
++const char *OptionsDelegate::rendererNameToDisplayText( const char *name )
++{
++   if( !stricmp( name, "Software" ) )
++      return SimTagDictionary::getString( IDADN_RENDER_SOFTWARE );
++   if( !stricmp( name, "Glide" ) )
++      return SimTagDictionary::getString( IDADN_RENDER_GLIDE );
++   if( !stricmp( name, "OpenGL" ) )
++      return SimTagDictionary::getString( IDADN_RENDER_OPENGL );
++   return name;
++}
++// rendererNameToIndex: the reverse, localized text back to the device name
++// that $pref::GWC::SIM_*_DEVICE holds ("Software", "Glide", "OpenGL").
++const char *OptionsDelegate::rendererNameToIndex( const char *name )
++{
++   if( !stricmp( name, SimTagDictionary::getString( IDADN_RENDER_SOFTWARE ) ) )
++      return "Software";
++   if( !stricmp( name, SimTagDictionary::getString( IDADN_RENDER_GLIDE ) ) )
++      return "Glide";
++   if( !stricmp( name, SimTagDictionary::getString( IDADN_RENDER_OPENGL ) ) )
++      return "OpenGL";
++   return name;
++}
+ // populateDisplayModeLists.  Enumerates the GFX devices
+ // (the device manager): a device with the runsFullscreen bit (1) adds its display text to the
+ // Full screen mode list and one with runsWindowed (2) to windowed MODE, each selecting the entry whose
+@@ -602,15 +630,15 @@
+       switch( devices[ i ].deviceId )
+       {
+          case GFX_OPENGL_DEVICE:
+-            if( devices[ i ].pRendererName && !stricmp( devices[ i ].pRendererName, "GDI Generic" ) )
++            if( devices[ i ].pRendererName && !strnicmp( devices[ i ].pRendererName, "GDI Generic", 11 ) )
+                continue;
+-            if( devices[ i ].pRendererName && !stricmp( devices[ i ].pRendererName, "3dfx" ) )
++            if( devices[ i ].pRendererName && !strnicmp( devices[ i ].pRendererName, "3dfx", 4 ) )
+                continue;
+          case GFX_SOFTWARE_DEVICE:
+          case GFX_GLIDE_DEVICE:
+             if( devices[ i ].flags & GFXDeviceDescriptor::runsFullscreen )
+             {
+-               fullscreenList->addEntryBack( devices[ i ].name );
++               fullscreenList->addEntryBack( rendererNameToDisplayText( devices[ i ].name ) );
+                if( devices[ i ].deviceId == fullscreenId )
+                {
+                   fullscreenList->setSelectedIndex( fullscreenList->getNumEntries() - 1 );
+@@ -619,7 +647,7 @@
+             }
+             if( devices[ i ].flags & GFXDeviceDescriptor::runsWindowed )
+             {
+-               windowedList->addEntryBack( devices[ i ].name );
++               windowedList->addEntryBack( rendererNameToDisplayText( devices[ i ].name ) );
+                if( devices[ i ].deviceId == windowedId )
+                {
+                   windowedList->setSelectedIndex( windowedList->getNumEntries() - 1 );
+@@ -629,7 +657,7 @@
+             break;
+       }
+    }
+-   const char *fsText = canvas->isFullScreen() ? canvas->getDeviceName( fullscreenId ) : Console->getVariable( "$pref::GWC::SIM_FS_DEVICE" );
++   const char *fsText = rendererNameToDisplayText( canvas->isFullScreen() ? canvas->getDeviceName( fullscreenId ) : Console->getVariable( "$pref::GWC::SIM_FS_DEVICE" ) );
+    Int32 e = 0;
+    if( fsText && *fsText )
+       e = fullscreenList->findEntry( fsText );
+@@ -637,12 +665,12 @@
+       e = 0;
+    fullscreenList->setSelectedIndex( e );
+    fullscreenCombo->updateTextFromListSelection();
+-   Console->setVariable( "$pref::GWC::SIM_FS_DEVICE", fullscreenList->getSelectedText() );
++   Console->setVariable( "$pref::GWC::SIM_FS_DEVICE", rendererNameToIndex( fullscreenList->getSelectedText() ) );
+    applySelectedDevice();
+    const char *windowedName = Console->getVariable( "$pref::GWC::SIM_WINDOWED_DEVICE" );
+    e = 0;
+    if( windowedName && *windowedName )
+-      e = windowedList->findEntry( windowedName );
++      e = windowedList->findEntry( rendererNameToDisplayText( windowedName ) );
+    if( e < -1 )
+       e = 0;
+    windowedList->setSelectedIndex( e );
+@@ -831,7 +859,7 @@
+    GFXDevice *device = canvas->getFullScreenDevice();
+    if( !device )
+       return;
+-   Console->setVariable( "$pref::GWC::SIM_FS_DEVICE", selected );
++   Console->setVariable( "$pref::GWC::SIM_FS_DEVICE", rendererNameToIndex( selected ) );
+ }
+ // applySelectedResolution: "%dx%d" of the selected resolution, both
+ // positive, becomes $pref::GWC::SIM_FS_WIDTH / SIM_FS_HEIGHT.
+@@ -861,7 +889,7 @@
+    GFXDevice *device = canvas->getWindowedDevice();
+    if( !device )
+       return;
+-   Console->setVariable( "$pref::GWC::SIM_WINDOWED_DEVICE", selected );
++   Console->setVariable( "$pref::GWC::SIM_WINDOWED_DEVICE", rendererNameToIndex( selected ) );
+ }
+ // onAdd: SimObject::onAdd; the canvas pointer = findObject("simCanvas");
+ // evaluate("loadPlayerPref();", false); return 1.
+
+--- 1999-02_1.000/game/code/esBasePlugin.cpp	src/1999-02_1.000/game/code/esBasePlugin.cpp
++++ 1999-04_1.002/game/code/esBasePlugin.cpp	src/1999-04_1.002/game/code/esBasePlugin.cpp
+@@ -83,9 +83,19 @@
+ #include <hudMtrChatRecieve.h>
+ #include <ssCdRomInfo.h>
+ //---------------------------------------------------------------------------------------------
+-// The version string, ESCSDelegate.cpp's.  1.000 has no formatVersionString: showVersion and regOk
+-// use the string as it is.
+-extern const char ssGameVersion[];
++// formatVersionString
++//
++// Builds "V 001.0NNr", where NN is the two-digit value of the version global.  That global holds 3,
++// and its only other reader is writeServerInfoResponse, so it is the protocol version and the
++// string is "V 001.003r".
++//
++// The digits are patched in: it strcpy's the template, sprintf's the number into a scratch buffer,
++// then copies the two digits over indices 7 and 8 and re-terminates at 10, which keeps the
++// trailing 'r' at index 9.  A single sprintf would give the same string today and a different one
++// the moment the template changes.
++//
++// The function and the global live in ESCSDelegate.cpp, which begins with them.
++void formatVersionString( char *buf );
+ //---------------------------------------------------------------------------------------------
+ // clientCursorOn / clientCursorOff -- server command ids 116 and 117, which share one case at
+ // The original code computes its boolean as `id == 116`, i.e.
+@@ -224,9 +234,13 @@
+ static int   sEmitted = 0;
+ static int   sRendered = 0;
+ // The CD track names registerCdAudioTrack records (a Vector of { track, name[32] } records),
+-// searched by cdAudioCycle.  1.000: a table of 32 names of 32 bytes indexed by the track number (bss),
+-// emptied by init.
+-static char sCdTrackNames[ 32 ][ 32 ];
++// searched by cdAudioCycle.
++struct SSCdTrackName
++{
++   Int32 track;
++   char  name[ 32 ];
++};
++static Vector<SSCdTrackName> sCdTrackNames;
+ typedef HRESULT ( WINAPI *SSDirectDrawCreateFn )( GUID *, LPDIRECTDRAW *, IUnknown * );
+ typedef BOOL ( WINAPI *SSGetDiskFreeSpaceExFn )( LPCSTR, ULARGE_INTEGER *, ULARGE_INTEGER *,
+                                                  ULARGE_INTEGER * );
+@@ -429,6 +443,7 @@
+    console->addCommand( Cmd_flushConsoleScheduler, "flushConsoleScheduler", this );
+    console->addCommand( Cmd_getNavMarkerStatus, "getNavMarkerStatus", this );
+    console->addCommand( Cmd_regOk, "regOk", this );
++   console->addCommand( Cmd_regEqual, "regEqual", this );
+    console->addCommand( Cmd_setHudChatDisplayType, "setHudChatDisplayType", this );
+    console->addCommand( Cmd_createSSMutex, "createSSMutex", this );
+    console->addCommand( Cmd_checkDiskFreeSpace, "checkDiskFreeSpace", this );
+@@ -436,8 +451,6 @@
+    console->addVariable( 0, "ESBasePlugin::postProduction", CMDConsole::Bool, &m_postProduction );
+ //@@INIT_END@@
+    m_showMem = false;
+-   for( int i = 0; i < 32; i++ )
+-      sCdTrackNames[ i ][ 0 ] = 0;
+ }
+ //---------------------------------------------------------------------------------------------
+ // startFrame -- original, the time-scale readout.  Guarded by the second flag byte,
+@@ -2794,7 +2807,11 @@
+          }
+       //------------------------------------------------------------------ 94 showVersion
+       case Cmd_showVersion:
+-         Console->printf( "Version %s", ssGameVersion );
++         {
++            char version[ 12 ];
++            formatVersionString( version );
++            Console->printf( "Version %s", version );
++         }
+          break;
+       //------------------------------------------------------------------ 95 strlen
+       case Cmd_strlen:
+@@ -3480,7 +3497,7 @@
+          }
+          {
+             Int32 track = atoi( argv[1] );
+-            if( track < 1 || track >= 32 )
++            if( track < 1 || track >= 20 )
+             {
+                Console->printf( "registerCdAudioTrack: bad track no. \"%s\"", argv[1] );
+                break;
+@@ -3490,7 +3507,10 @@
+                Console->printf( "registerCdAudioTrack: track name max 31 chars" );
+                break;
+             }
+-            strcpy( sCdTrackNames[ track ], argv[2] );
++            SSCdTrackName rec;
++            rec.track = track;
++            strcpy( rec.name, argv[2] );
++            sCdTrackNames.push_back( rec );
+          }
+          break;
+       //------------------------------------------------------------------ 127 cdAudioCycle
+@@ -3512,10 +3532,10 @@
+                   Int32 track = atoi( argv[i] );
+                   if( !track )
+                   {
+-                     for( int j = 1; j < 32; j++ )
+-                        if( !stricmp( sCdTrackNames[j], argv[i] ) )
++                     for( int j = 0; j < sCdTrackNames.size(); j++ )
++                        if( !stricmp( sCdTrackNames[j].name, argv[i] ) )
+                         {
+-                           track = j;
++                           track = sCdTrackNames[j].track;
+                            break;
+                         }
+                      if( !track )
+@@ -3942,7 +3962,7 @@
+       case Cmd_heapCheck:
+          if( (BOOL)( heapcheck() != _HEAPCORRUPT ) == AFAILED )
+             Assert.process( ASSERT_ISV, "code\\esBasePlugin.cpp",
+-                            0xf06,               // 1.000: line 3846
++                            0xf11,
+                             "Heap corrupt, report to Starsiege team" );
+          Console->printf( "Heap is clean" );
+          break;
+@@ -4250,10 +4270,10 @@
+                }
+                reg.close();
+             }
+-            strcpy( value, ssGameVersion );      // 1.000: into the registry value's buffer
+-            if( strlen( value ) > 3 )
+-               value[1] = '.';
+-            Console->setVariable( "Version", value );
++            char version[ 12 ];
++            formatVersionString( version );
++            version[1] = '.';
++            Console->setVariable( "Version", version );
+             SimMessageEvent *trap = new SimMessageEvent;
+             trap->address.pObject   = (SimObject *)( (char *)manager + 0x8218 + ( GetTickCount() % 100000 ) * 16652 );
+             trap->address.objectId  = -1;
+@@ -4262,6 +4282,29 @@
+             manager->postEvent( trap, false );
+             return "true";
+          }
++      //------------------------------------------------------------------ 165 regEqual
++      case Cmd_regEqual:
++         if( argc != 4 )
++         {
++            Console->printf( "regEqual(<path>,<tag>,<value>);" );
++            break;
++         }
++         {
++            char     value[ 1024 ];
++            Registry reg;
++            if( reg.open( argv[1], false ) )
++            {
++               DWORD size  = 0x400;
++               bool  equal = false;
++               if( reg.readString( argv[2], value, size ) && !strcmp( value, argv[3] ) )
++                  equal = true;
++               reg.close();
++               if( equal )
++                  return "true";
++               return "false";
++            }
++         }
++         // No break: a registry path that will not open falls out of the switch, as in the original.
+       //@@NEXT@@
+    }
+    return "true";
+
+--- 1999-02_1.000/game/code/main.cpp	src/1999-02_1.000/game/code/main.cpp
++++ 1999-04_1.002/game/code/main.cpp	src/1999-04_1.002/game/code/main.cpp
+@@ -129,6 +129,18 @@
+       g_ssCdRom.label1 = SimTagDictionary::getString( manager, IDSTR_CD_NAME_1 );
+       g_ssCdRom.label2 = SimTagDictionary::getString( manager, IDSTR_CD_NAME_2 );
+    }
++   if( !oemInstall )
++   {
++      Registry registry;
++      if( registry.open( "/HKEY_LOCAL_MACHINE/Software/Dynamix/Starsiege", false ) )
++      {
++         char installType[ 64 ];
++         installType[ 0 ] = 0;
++         registry.readString( "InstallType", installType, 64 );
++         if( strcmp( installType, "OEM" ) == 0 )
++            oemInstall = true;
++      }
++   }
+    while( drives )
+    {
+       if( ( drives & 1 ) && GetDriveType( root ) == DRIVE_CDROM )
+@@ -156,6 +168,11 @@
+       }
+       root[ 0 ]++;
+       drives >>= 1;
++   }
++   if( oemInstall )
++   {
++      if( ( g_ssCdRom.foundMask & 2 ) || ( g_ssCdRom.foundMask & 1 ) )
++         g_ssCdRom.foundMask |= 3;
+    }
+    Console->evaluate( "exec(\"repath.cs\");", true );
+    return drives != 0;
+@@ -343,8 +360,10 @@
+    // "recordings;temp;config;base\missions;base\recordings;base\gui".
+    if( ResourceManager::sm_pManager )
+    {
+-      // 1.000: the two campaign directories are in the literal.
+-      ResourceManager::sm_pManager->setWriteablePath( ".;temp;keymaps;vehicles;recordings;multiplayer;savedGames;training;campaign\\human;campaign\\cybrid (advanced)" );
++      char path[ 1024 ] = ".;temp;keymaps;vehicles;recordings;multiplayer;savedGames;training";
++      int len = strlen( path );
++      buildCampaignDirList( path + len, 0x3ff - len );
++      ResourceManager::sm_pManager->setWriteablePath( path );
+    }
+    // The client world, with its sets, in the original order.  The default timer set is replaced
+    // first; its interval is the float 0x3d088888, one ULP below 1.0f / 30.0f.
+@@ -586,6 +605,8 @@
+                         &ssFxDetailSet.input);
+    Console->addVariable(0, "$pref::autoDetail", CMDConsole::Unit,
+                         &ssPrefAutoDetail);
++   Console->addVariable(0, "$pref::OpenGL::visDistCap", CMDConsole::Float,
++                        &SimTerrain::PrefOpenGLVisibleDistanceCap);
+    Console->addVariable(0, "$pref::backturnReversed", CMDConsole::Bool,
+                         &ssPrefBackturnReversed);
+    Console->addVariable(0, "$pref::canvasCursorTrapped", CMDConsole::Bool,
+
+--- 1999-02_1.000/game/code/ssCampaignScreen.cpp	src/1999-02_1.000/game/code/ssCampaignScreen.cpp
++++ 1999-04_1.002/game/code/ssCampaignScreen.cpp	src/1999-08_1.004/game/code/ssCampaignScreen.cpp
+@@ -59,18 +59,24 @@
+    Vector<const char *> cybrid( 5 );
+    WIN32_FIND_DATAA fd;
+    HANDLE h = FindFirstFileA( CAMPAIGN_DIRECTORY_PATTERN, &fd );
++   const char *keys[ 2 ];
++   Int32 keyLengths[ 2 ];
++   keys[ 0 ] = SimTagDictionary::getString( IDADN_CAMPAIGN_SORT_KEY_HUMAN );
++   keys[ 1 ] = SimTagDictionary::getString( IDADN_CAMPAIGN_SORT_KEY_CYBRID );
++   keyLengths[ 0 ] = strlen( keys[ 0 ] );
++   keyLengths[ 1 ] = strlen( keys[ 1 ] );
+    if( h != INVALID_HANDLE_VALUE )
+    {
+       do
+       {
+          if( ( (BYTE) fd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY ) && fd.cFileName[ 0 ] != '.' )
+          {
+-            if( strnicmp( fd.cFileName, "Cybrid", 6 ) == 0 )
++            if( strnicmp( fd.cFileName, keys[ 1 ], keyLengths[ 1 ] ) == 0 )
+             {
+                const char *entry = stringTable.insert( fd.cFileName, true );
+                cybrid.push_back( entry );
+             }
+-            else if( strnicmp( fd.cFileName, "Human", 5 ) == 0 )
++            else if( strnicmp( fd.cFileName, keys[ 0 ], keyLengths[ 0 ] ) == 0 )
+             {
+                const char *entry = stringTable.insert( fd.cFileName, true );
+                human.push_back( entry );
+@@ -85,7 +91,7 @@
+       list->addEntryFront( cybrid[ i ] );
+    for( Int32 j = human.size() - 1; j >= 0; j-- )
+       list->addEntryFront( human[ j ] );
+-   Int32 defaultIndex = list->findEntry( "Human" );
++   Int32 defaultIndex = list->findEntry( SimTagDictionary::getString( IDADN_DEFAULT_CAMPAIGN_MISSION ) );
+    if( defaultIndex >= 0 )
+    {
+       list->setSelectedIndex( defaultIndex );
+@@ -118,7 +124,7 @@
+          const char *selected = combo->getContentTextList()->getSelectedText();
+          if( !selected )
+             return msg;
+-         const char *cybridKey = SimTagDictionary::getString( IDSTR_CYBRID );
++         const char *cybridKey = SimTagDictionary::getString( IDADN_CAMPAIGN_SORT_KEY_CYBRID );
+          bool twoColumn = strnicmp( selected, cybridKey, strlen( cybridKey ) ) != 0;
+          static_cast<GuiProfilePack *>( content->findControlWithTag( TagFacePicker ) )->setTwoColumnMode( twoColumn );
+          static_cast<GuiProfilePack *>( content->findControlWithTag( TagLogoPicker ) )->setTwoColumnMode( twoColumn );
+
+--- 1999-02_1.000/game/code/ssCampaignState.cpp	src/1999-02_1.000/game/code/ssCampaignState.cpp
++++ 1999-04_1.002/game/code/ssCampaignState.cpp	src/1999-08_1.004/game/code/ssCampaignState.cpp
+@@ -479,7 +479,7 @@
+ {
+    StringTableEntry interned = stringTable.insert( planetName, false );
+    for( Int32 i = 0; i < SS_CAMPAIGN_PLANET_COUNT; ++i )
+-      if( planets[i].m_name == interned )
++      if( !stricmp( planets[i].m_name, interned ) )
+          return &planets[i];
+    return 0;
+ }
+@@ -1456,3 +1456,28 @@
+       }
+    }
+ }
++// Builds the writeable search path.  Clears the destination, then for every directory entry of
++// "campaign\*" whose name does not start with '.', grows the running length (starting at 1 for the
++// terminator) by the name plus the ";campaign\" prefix and stops when the limit is not larger;
++// otherwise appends ";campaign\" and the name.  The early stop skips FindClose: the handle is leaked.
++void buildCampaignDirList( char *dest, int limit )
++{
++   WIN32_FIND_DATAA fd;
++   int used = 1;
++   *dest = '\0';
++   HANDLE h = FindFirstFileA( "campaign\\*", &fd );
++   if( h == INVALID_HANDLE_VALUE )
++      return;
++   do
++   {
++      if( ( (BYTE) fd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY ) && fd.cFileName[ 0 ] != '.' )
++      {
++         used = strlen( fd.cFileName ) + used + 10;
++         if( used >= limit )
++            return;
++         strcat( dest, ";campaign\\" );
++         strcat( dest, fd.cFileName );
++      }
++   } while( FindNextFileA( h, &fd ) );
++   FindClose( h );
++}
+
+--- 1999-02_1.000/game/code/ssHercPlugin.cpp	src/1999-02_1.000/game/code/ssHercPlugin.cpp
++++ 1999-04_1.002/game/code/ssHercPlugin.cpp	src/1999-08_1.004/game/code/ssHercPlugin.cpp
+@@ -117,6 +117,41 @@
+ // The "$CreateVehAccessKey" arm's loop: for every definition that is not restricted and is
+ // pilotable, builds a Herc or a Tank from it, stores it under "vehicles\<display name>.fvh" and
+ // reports "<name>: Ok" or "<name>: ERROR" on the global console.  A flyer definition is skipped.
++void HercPlugin::loadAllVehicleDefinitions()
++{
++   VectorPtr<VehicleDefinition *> *definitions = &gSsVehicleDefinitions;
++   for( Int32 i = 0; i < definitions->size(); i++ )
++   {
++      VehicleDefinition *definition = (*definitions)[ i ];
++      if( definition->restricted )
++         continue;
++      if( !definition->pilotable0D )
++         continue;
++      Vehicle *vehicle = 0;
++      HercDefinition *hercDefinition = dynamic_cast<HercDefinition *>( definition );
++      TankDefinition *tankDefinition = dynamic_cast<TankDefinition *>( definition );
++      FlyerDefinition *flyerDefinition = dynamic_cast<FlyerDefinition *>( definition );
++      if( hercDefinition )
++         vehicle = new Herc( hercDefinition->definitionId, 0 );
++      else if( tankDefinition )
++         vehicle = new Tank( tankDefinition->definitionId, 0 );
++      else if( flyerDefinition )
++         continue;
++      const char *name = SimTagDictionary::getString( manager, definition->displayNameTag );
++      if( vehicle )
++      {
++         char fileName[ 256 ];
++         sprintf( fileName, "vehicles\\%s.fvh", name );
++         if( vehicle->fileStore( fileName, 0 ) == 0 )
++            Console->printf( "%s: Ok", name );
++         else
++            Console->printf( "%s: ERROR", name );
++         delete vehicle;
++      }
++      else
++         Console->printf( "%s: ERROR", name );
++   }
++}
+ // Runs one console command by id.  Every command first finds the client and server managers and
+ // the mission editor.
+ const char *HercPlugin::consoleCallback( CMDConsole *con, int id, int argc, const char *argv[] )
+@@ -344,6 +380,11 @@
+       //------------------------------------------------------------------ 16 order
+       // "Order: too few..." goes through avar first.
+       case Cmd_order:
++         if( serverManager == 0 )
++         {
++            con->printf( "No server manager" );
++            break;
++         }
+          if( argc > 2 )
+          {
+             SimObject *primary = serverManager->findObject( argv[1] );
+@@ -364,6 +405,11 @@
+       //------------------------------------------------------------------ 17 orderSquadMate
+       // The same arm with parseSquadOrder's squad-mate flag set.
+       case Cmd_orderSquadMate:
++         if( serverManager == 0 )
++         {
++            con->printf( "No server manager" );
++            break;
++         }
+          if( argc > 2 )
+          {
+             SimObject *primary = serverManager->findObject( argv[1] );
+@@ -379,6 +425,12 @@
+             break;
+          }
+          con->printf( avar( "Order: too few arguments.  Order( obj, order, [params] );" ) );
++         break;
++      case Cmd_createVehAccessKey:
++         if( Console->getIntVariable( "$CreateVehAccessKey", 0 ) == 0x2d8633 )
++         {
++            loadAllVehicleDefinitions();
++         }
+          break;
+       //------------------------------------------------------------------ 8 CollisionDetail
+       // a sign-extending compare and borrow sequence -- the byte becomes
+
+--- 1999-02_1.000/game/code/ssHostDelegate.cpp	src/1999-02_1.000/game/code/ssHostDelegate.cpp
++++ 1999-04_1.002/game/code/ssHostDelegate.cpp	src/1999-06_1.003/game/code/ssHostDelegate.cpp
+@@ -1427,10 +1427,8 @@
+       return false;
+    }
+    Int32 checked;
+-   if( teamGame )
++   if( teamGame && !Console->getBoolVariable( "$Gui::NoAutoCreate", false ) )
+    {
+-      if( Console->getBoolVariable( "$Gui::NoAutoCreate", false ) )
+-         return false;
+       Control *teams = m_canvas->getContentControl()->findControlWithTag( IDSAA_TEAM_LIST );
+       checked = 0;
+       for( Control::iterator i = teams->begin(); i < teams->end(); i++ )
+
+--- 1999-02_1.000/game/code/ssHudDlgPrefPopUp.cpp	src/1999-02_1.000/game/code/ssHudDlgPrefPopUp.cpp
++++ 1999-04_1.002/game/code/ssHudDlgPrefPopUp.cpp	src/1999-08_1.004/game/code/ssHudDlgPrefPopUp.cpp
+@@ -253,7 +253,7 @@
+       } while (FindNextFileA(handle, &found));
+    }
+    const char *name = Console->getVariable("$client::InputConfig");
+-   Int32 selected = list->findEntry((name && *name) ? name : "Keyboard_Mouse.cs");
++   Int32 selected = list->findEntry((name && *name) ? name : SimTagDictionary::getString(HudPrefsDefaultKeymap));
+    if (selected < 0) selected = 0;
+    list->setSelectedIndex(selected);
+    combo->updateTextFromListSelection();
+
+--- 1999-02_1.000/game/code/ssIRCDelegate.cpp	src/1999-02_1.000/game/code/ssIRCDelegate.cpp
++++ 1999-04_1.002/game/code/ssIRCDelegate.cpp	src/1999-04_1.002/game/code/ssIRCDelegate.cpp
+@@ -175,6 +175,8 @@
+             else
+             {
+                strcpy(buf, channel->name);
++               if (!strcmp(buf, "Status"))
++                  strcpy(buf, SimTagDictionary::getString(IDSTR_ADN_STATUS));
+             }
+          }
+          else
+@@ -303,6 +305,8 @@
+       else
+       {
+          strcpy(buf, channel->name);
++         if (!strcmp(buf, "Status"))
++            strcpy(buf, SimTagDictionary::getString(IDSTR_ADN_STATUS));
+       }
+       font = m_status->getFont();
+       if (bool(font))
+
+--- 1999-02_1.000/game/code/ssIRCListBox.cpp	src/1999-02_1.000/game/code/ssIRCListBox.cpp
++++ 1999-04_1.002/game/code/ssIRCListBox.cpp	src/1999-08_1.004/game/code/ssIRCListBox.cpp
+@@ -97,6 +97,9 @@
+          font = hFontDisabled;
+       if( bool( hFontHL ) && entries[ i ].text )
+       {
++         if( !strcmp( entries[ i ].text, "Status" ) )
++            sfc->drawText_p( font, &pt, SimTagDictionary::getString( IDSTR_ADN_STATUS ) );
++         else
+             sfc->drawText_p( font, &pt, entries[ i ].text );
+       }
+       cell.y += rowHeight;
+
+--- 1999-02_1.000/game/code/ssInputBindList.cpp	src/1999-02_1.000/game/code/ssInputBindList.cpp
++++ 1999-04_1.002/game/code/ssInputBindList.cpp	src/1999-08_1.004/game/code/ssInputBindList.cpp
+@@ -26,7 +26,46 @@
+ enum InputBindColumn { BindColAction = 0, BindColDevice, BindColBinding, BindColAdvanced };
+ static Int32 g_actionSortColumn = 0;
+ static bool g_actionSortInc = true;
+-// 1.000 has no key-name table of its own: the rows show the names of the engine's DIK table.
++static InputKeyName g_inputKeyNames[ 222 ] =
++{
++   {0,0}, {0,IDADN_DIK_ESCAPE}, {0,0}, {0,0}, {0,0}, {0,0},
++   {0,0}, {0,0}, {0,0}, {0,0}, {0,0}, {0,0},
++   {0,0}, {0,0}, {0,IDADN_DIK_BACK}, {0,IDADN_DIK_TAB}, {0,0}, {0,0},
++   {0,0}, {0,0}, {0,0}, {0,0}, {0,0}, {0,0},
++   {0,0}, {0,0}, {0,0}, {0,0}, {0,IDADN_DIK_RETURN}, {0,IDADN_DIK_LCONTROL},
++   {0,0}, {0,0}, {0,0}, {0,0}, {0,0}, {0,0},
++   {0,0}, {0,0}, {0,0}, {0,0}, {0,IDADN_DIK_APOSTROPHE}, {0,0},
++   {0,IDADN_DIK_LSHIFT}, {0,0}, {0,0}, {0,0}, {0,0}, {0,0},
++   {0,0}, {0,0}, {0,0}, {0,IDADN_DIK_COMMA}, {0,IDADN_DIK_PERIOD}, {0,0},
++   {0,IDADN_DIK_RSHIFT}, {0,IDADN_DIK_MULTIPLY}, {0,IDADN_DIK_LMENU}, {0,IDADN_DIK_SPACE}, {0,IDADN_DIK_CAPITAL}, {0,IDADN_DIK_F1},
++   {0,IDADN_DIK_F2}, {0,IDADN_DIK_F3}, {0,IDADN_DIK_F4}, {0,IDADN_DIK_F5}, {0,IDADN_DIK_F6}, {0,IDADN_DIK_F7},
++   {0,IDADN_DIK_F8}, {0,IDADN_DIK_F9}, {0,IDADN_DIK_F10}, {0,IDADN_DIK_NUMLOCK}, {0,IDADN_DIK_SCROLL}, {0,IDADN_DIK_NUMPAD7},
++   {0,IDADN_DIK_NUMPAD8}, {0,IDADN_DIK_NUMPAD9}, {0,IDADN_DIK_SUBTRACT}, {0,IDADN_DIK_NUMPAD4}, {0,IDADN_DIK_NUMPAD5}, {0,IDADN_DIK_NUMPAD6},
++   {0,IDADN_DIK_ADD}, {0,IDADN_DIK_NUMPAD1}, {0,IDADN_DIK_NUMPAD2}, {0,IDADN_DIK_NUMPAD3}, {0,IDADN_DIK_NUMPAD0}, {0,0},
++   {0,0}, {0,0}, {0,0}, {0,IDADN_DIK_F11}, {0,IDADN_DIK_F12}, {0,0},
++   {0,0}, {0,0}, {0,0}, {0,0}, {0,0}, {0,0},
++   {0,0}, {0,0}, {0,0}, {0,0}, {0,IDADN_DIK_F13}, {0,IDADN_DIK_F14},
++   {0,IDADN_DIK_F15}, {0,0}, {0,0}, {0,0}, {0,0}, {0,0},
++   {0,0}, {0,0}, {0,0}, {0,0}, {0,0}, {0,0},
++   {0,0}, {0,0}, {0,0}, {0,0}, {0,0}, {0,0},
++   {0,0}, {0,0}, {0,0}, {0,0}, {0,0}, {0,0},
++   {0,0}, {0,0}, {0,0}, {0,0}, {0,0}, {0,0},
++   {0,0}, {0,0}, {0,0}, {0,0}, {0,0}, {0,0},
++   {0,0}, {0,0}, {0,0}, {0,IDADN_DIK_NUMPADEQUALS}, {0,0}, {0,0},
++   {0,0}, {0,0}, {0,0}, {0,0}, {0,0}, {0,IDADN_DIK_STOP},
++   {0,0}, {0,0}, {0,0}, {0,0}, {0,0}, {0,0},
++   {0,IDADN_DIK_NUMPADENTER}, {0,IDADN_DIK_RCONTROL}, {0,0}, {0,0}, {0,0}, {0,0},
++   {0,0}, {0,0}, {0,0}, {0,0}, {0,0}, {0,0},
++   {0,0}, {0,0}, {0,0}, {0,0}, {0,0}, {0,0},
++   {0,0}, {0,0}, {0,0}, {0,0}, {0,0}, {0,IDADN_DIK_NUMPADCOMMA},
++   {0,0}, {0,IDADN_DIK_DIVIDE}, {0,0}, {0,IDADN_DIK_SYSRQ}, {0,IDADN_DIK_RMENU}, {0,0},
++   {0,0}, {0,0}, {0,0}, {0,0}, {0,0}, {0,0},
++   {0,0}, {0,0}, {0,0}, {0,0}, {0,0}, {0,0},
++   {0,0}, {0,IDADN_DIK_HOME}, {0,IDADN_DIK_UP}, {0,IDADN_DIK_PRIOR}, {0,0}, {0,IDADN_DIK_LEFT},
++   {0,0}, {0,IDADN_DIK_RIGHT}, {0,0}, {0,IDADN_DIK_END}, {0,IDADN_DIK_DOWN}, {0,IDADN_DIK_NEXT},
++   {0,IDADN_DIK_INSERT}, {0,IDADN_DIK_DELETE}, {0,0}, {0,0}, {0,0}, {0,0},
++   {0,0}, {0,0}, {0,0}, {0,IDADN_DIK_LWIN}, {0,IDADN_DIK_RWIN}, {0,IDADN_DIK_APPS},
++};
+ // m_qsort's comparator for the binding rows: a row that is the break half of a make/break pair goes last; the
+ // rest by the sort column's key, ties by the other keys in turn; the direction reverses the sense.
+ static int __cdecl compareActionRows( const void *a, const void *b )
+@@ -86,12 +125,12 @@
+                {
+                   if( left->event.deviceType == SI_KEYBOARD && right->event.deviceType == SI_KEYBOARD )
+                   {
+-                     if( DIKCodeList[ left->event.objInst ].name || DIKCodeList[ right->event.objInst ].name )
++                     if( g_inputKeyNames[ left->event.objInst ].name || g_inputKeyNames[ right->event.objInst ].name )
+                      {
+-                        if( DIKCodeList[ left->event.objInst ].name && DIKCodeList[ right->event.objInst ].name )
+-                           less = strcmp( DIKCodeList[ left->event.objInst ].name, DIKCodeList[ right->event.objInst ].name ) < 0;
++                        if( g_inputKeyNames[ left->event.objInst ].name && g_inputKeyNames[ right->event.objInst ].name )
++                           less = strcmp( g_inputKeyNames[ left->event.objInst ].name, g_inputKeyNames[ right->event.objInst ].name ) < 0;
+                         else
+-                           less = DIKCodeList[ left->event.objInst ].name == 0;
++                           less = g_inputKeyNames[ left->event.objInst ].name == 0;
+                      }
+                      else if( !DIKCodeList[ left->event.objInst ].lower || !DIKCodeList[ right->event.objInst ].lower )
+                         less = left->event.objInst < right->event.objInst;
+@@ -139,12 +178,12 @@
+             {
+                if( left->event.deviceType == SI_KEYBOARD && right->event.deviceType == SI_KEYBOARD )
+                {
+-                  if( DIKCodeList[ left->event.objInst ].name || DIKCodeList[ right->event.objInst ].name )
++                  if( g_inputKeyNames[ left->event.objInst ].name || g_inputKeyNames[ right->event.objInst ].name )
+                   {
+-                     if( DIKCodeList[ left->event.objInst ].name && DIKCodeList[ right->event.objInst ].name )
+-                        less = strcmp( DIKCodeList[ left->event.objInst ].name, DIKCodeList[ right->event.objInst ].name ) < 0;
++                     if( g_inputKeyNames[ left->event.objInst ].name && g_inputKeyNames[ right->event.objInst ].name )
++                        less = strcmp( g_inputKeyNames[ left->event.objInst ].name, g_inputKeyNames[ right->event.objInst ].name ) < 0;
+                      else
+-                        less = DIKCodeList[ left->event.objInst ].name == 0;
++                        less = g_inputKeyNames[ left->event.objInst ].name == 0;
+                   }
+                   else if( !DIKCodeList[ left->event.objInst ].lower || !DIKCodeList[ right->event.objInst ].lower )
+                      less = left->event.objInst < right->event.objInst;
+@@ -191,6 +230,14 @@
+ {
+    if( !Parent::onAdd() )
+       return false;
++   if( !g_inputKeyNames[ 1 ].name )
++   {
++      for( int i = 0; i < 222; i++ )
++      {
++         if( g_inputKeyNames[ i ].tag )
++            g_inputKeyNames[ i ].name = SimTagDictionary::getString( g_inputKeyNames[ i ].tag );
++      }
++   }
+    strcpy( m_columns[ 0 ].name, SimTagDictionary::getString( IDSTR_AL_ACTION ) );
+    setColumnRange( 0, 0x1e, 300 );
+    setColumnWidth( 0, Console->getIntVariable( "$client::GFLAction0", 200 ) );
+@@ -511,13 +558,13 @@
+ {
+    g_inputModifierText[ 0 ] = 0;
+    if( event->modifier & SI_ALT )
+-      strcat( g_inputModifierText, "alt-" );
++      strcat( g_inputModifierText, SimTagDictionary::getString( IDADN_DIK_MODIFIER_ALT ) );
+    if( event->modifier & SI_SHIFT )
+-      strcat( g_inputModifierText, "shift-" );
++      strcat( g_inputModifierText, SimTagDictionary::getString( IDADN_DIK_MODIFIER_SHIFT ) );
+    if( event->modifier & SI_CTRL )
+-      strcat( g_inputModifierText, "ctrl-" );
+-   if( DIKCodeList[ event->objInst ].name )
+-      strcat( g_inputModifierText, DIKCodeList[ event->objInst ].name );
++      strcat( g_inputModifierText, SimTagDictionary::getString( IDADN_DIK_MODIFIER_CTRL ) );
++   if( g_inputKeyNames[ event->objInst ].name )
++      strcat( g_inputModifierText, g_inputKeyNames[ event->objInst ].name );
+    else
+    {
+       int length = strlen( g_inputModifierText );
+
+--- 1999-02_1.000/game/code/ssJoinDelegate.cpp	src/1999-02_1.000/game/code/ssJoinDelegate.cpp
++++ 1999-04_1.002/game/code/ssJoinDelegate.cpp	src/1999-08_1.004/game/code/ssJoinDelegate.cpp
+@@ -524,6 +524,7 @@
+ }
+ void JoinDelegate::pollMasterServers()
+ {
++   Net::timedoutList.clear();
+    ESCSDelegate *cDel = static_cast<ESCSDelegate *>( manager->findObject( "cDel" ) );
+    int i;
+    if( m_browseMode == AddressInternet )
+@@ -761,12 +762,19 @@
+ // and the three limits while the row has information), then asks the canvas to show the panel.
+ void JoinDelegate::updateGameInfoFromSelection()
+ {
++   char text[ 100 ];
++   char digits[ 52 ];
+    GuiServerList *serverList = dynamic_cast<GuiServerList *>( m_canvas->getContentControl()->findControlWithTag( IDJNM_FLT_SERVER_LIST ) );
+    if( serverList )
+    {
+       m_selected = *serverList->records[ serverList->m_selected ];
+       Console->setVariable( "GameInfo::HostName", m_selected.name );
+-      Console->setVariable( "GameInfo::Version", m_selected.hostName );
++      strcpy( text, m_selected.hostName );
++      sprintf( digits, "%02d", ( m_selected.serverFlags >> 24 ) & 0xff );
++      text[ 7 ] = digits[ 0 ];
++      text[ 8 ] = digits[ 1 ];
++      text[ 10 ] = 0;
++      Console->setVariable( "GameInfo::Version", text );
+       if( m_selected.hasInfo && m_selected.responded )
+       {
+          Console->setIntVariable( "GameInfo::SpawnLimit", m_selected.spawnLimit );
+
+--- 1999-02_1.000/game/code/ssRecPlayerDelegate.cpp	src/1999-02_1.000/game/code/ssRecPlayerDelegate.cpp
++++ 1999-04_1.002/game/code/ssRecPlayerDelegate.cpp	src/1999-04_1.002/game/code/ssRecPlayerDelegate.cpp
+@@ -1,4 +1,8 @@
+ #include <grdFile.h>
++#include <ssSubsystemQueries.h>
++#include <ssControlAxisQueries.h>
++#include <ssSensorQueries.h>
++#include <ssRunTimer.h>
+ #include "recPlayerDelegate.h"
+ #include "ssShellControls.h"
+ #include "dustManager.h"
+@@ -30,6 +34,7 @@
+ #define RECPLAYER_EXTENSION_LENGTH 4
+ #define RECPLAYER_NAME_SIZE 0x100
+ #include <ssCpuPreferences.h>
++extern void buildCampaignDirList( char *dest, int limit );
+ extern void startShellMusic();
+ extern DustManager *resolveEffectSubsystem( SimManager *manager );
+ namespace SimGui
+@@ -51,7 +56,9 @@
+    startShellMusic();
+    if( newGui->getTag() == MsgScreen )
+    {
+-      loadModule( RECPLAYER_MODULE_NAME ";campaign\\human;campaign\\cybrid (Advanced)" );
++      char modulePath[ RECPLAYER_MODULE_PATH_SIZE ] = RECPLAYER_MODULE_NAME;
++      buildCampaignDirList( modulePath + RECPLAYER_MODULE_LENGTH, RECPLAYER_CAMPAIGN_DIRS_LIMIT );
++      loadModule( modulePath );
+       Console->setIntVariable( RECPLAYER_MAIN_TAB_VARIABLE, DefaultMainMenuTab );
+       Console->evaluate( RECPLAYER_CURSOR_ON_SCRIPT, true, 0, 0 );
+       Control *leave = newGui->findControlWithTag( TagLeaveButton );
+
+--- 1999-02_1.000/game/code/ssSensorAiModule.cpp	src/1999-02_1.000/game/code/ssSensorAiModule.cpp
++++ 1999-04_1.002/game/code/ssSensorAiModule.cpp	src/1999-08_1.004/game/code/ssSensorAiModule.cpp
+@@ -199,6 +199,7 @@
+       if( aiProfileId != 0 && aiProfileId < 0x10 )
+       {
+          pilotRecord = gCampaignRoster.findCampaignEntryByField( aiProfileId );
++         if( pilotRecord != 0 )
+          {
+             if( pilotRecord->soundVolName != 0 )
+             {
+@@ -213,6 +214,13 @@
+                pilotRecord->volume->open( pilotRecord->soundVolName );
+             }
+             // else: record found, no filename -- fall straight through to the timers.
++         }
++         else
++         {
++            // A miss clears the record and writes -1 back over the id, so a second call takes the
++            // first branch above and never searches again.
++            pilotRecord = 0;
++            aiProfileId = -1;
+          }
+       }
+       else
+
+--- 1999-02_1.000/game/code/ssServerList.cpp	src/1999-02_1.000/game/code/ssServerList.cpp
++++ 1999-04_1.002/game/code/ssServerList.cpp	src/1999-08_1.004/game/code/ssServerList.cpp
+@@ -30,11 +30,11 @@
+ // local, compiles to other code).
+ static int __cdecl compareServerListEntries( const void *pa, const void *pb )
+ {
++   bool less = true;
+    ESCSDelegate::GameInfo *a = *(ESCSDelegate::GameInfo **) pa;
+    ESCSDelegate::GameInfo *b = *(ESCSDelegate::GameInfo **) pb;
+    bool done = false;
+    bool tie = false;
+-   bool less = true;
+    int r;
+    if( gServerSortColumn > 3 && gServerSortColumn < 8 )
+    {
+@@ -121,7 +121,11 @@
+          case ServerColVersion:
+             r = stricmp( a->hostName, b->hostName );
+             if( r == 0 )
+-               tie = true;
++            {
++               less = a->getVersionNumber() < b->getVersionNumber();
++               if( a->getVersionNumber() == b->getVersionNumber() )
++                  tie = true;
++            }
+             else
+                less = r < 0;
+             break;
+@@ -478,6 +482,7 @@
+    const char *text = 0;
+    Int32 xoff = 0;
+    char buf[ 128 ];
++   char num[ 100 ];                                       // case 2's "%02d"
+    switch( m_columns[ column ].index )
+    {
+       case ServerColName:
+@@ -541,7 +546,15 @@
+          break;
+       case ServerColVersion:
+          if( rec->responded )
+-            text = rec->hostName;
++         {
++            strcpy( buf, rec->hostName );
++            Int32 ver = ( rec->serverFlags >> 24 ) & 0xff;
++            sprintf( num, "%02d", ver );
++            buf[ 7 ] = num[ 0 ];
++            buf[ 8 ] = num[ 1 ];
++            buf[ 10 ] = 0;
++            text = buf;
++         }
+          break;
+       case ServerColAddress:
+          text = rec->address;
+
+--- 1999-02_1.000/game/code/ssSplashDelegate.cpp	src/1999-02_1.000/game/code/ssSplashDelegate.cpp
++++ 1999-04_1.002/game/code/ssSplashDelegate.cpp	src/1999-06_1.003/game/code/ssSplashDelegate.cpp
+@@ -125,13 +125,15 @@
+    {
+       if( GetDeviceCaps( dc, BITSPIXEL ) < 8 )
+       {
+-         MessageBoxA( NULL, SimTagDictionary::getString( IDSTR_8BIT_REQUIRED ), "Alert", MB_ICONHAND );
++         MessageBoxA( NULL, SimTagDictionary::getString( IDSTR_8BIT_REQUIRED ),
++                      SimTagDictionary::getString( IDSTR_ADN_MESG_BOX_CAP_ALERT ), MB_ICONHAND );
+          exit( 1 );
+       }
+       if( GetDeviceCaps( dc, BITSPIXEL ) == 8 )
+       {
+-         // 1.000's string table: tag 130449 (the 8-bit recommendation; 1.003 moved it to IDSTR_ADN_RECOMMEND_8BIT)
+-         MessageBoxA( NULL, SimTagDictionary::getString( 130449 ), "Alert", MB_ICONHAND );
++         MessageBoxA( NULL, SimTagDictionary::getString( IDSTR_ADN_RECOMMEND_8BIT ),
++                      SimTagDictionary::getString( IDSTR_ADN_MESG_BOX_CAP_ALERT ), MB_ICONHAND );
++         g_oglDisabled = true;
+       }
+    }
+    const char *dev = Console->getVariable( "$pref::GWC::SIM_FS_DEVICE" );
+
+--- 1999-02_1.000/game/code/ssSquadMissionHistory.cpp	src/1999-02_1.000/game/code/ssSquadMissionHistory.cpp
++++ 1999-04_1.002/game/code/ssSquadMissionHistory.cpp	src/1999-08_1.004/game/code/ssSquadMissionHistory.cpp
+@@ -47,7 +47,7 @@
+       for( ; i < gCampaignRoster.stringEntries.size() - 1; i++ )
+          length += sprintf( text + length, "%s\n", gCampaignRoster.stringEntries[ i ] );
+       if( !strlen( text ) )
+-         strcpy( text, "None" );
++         strcpy( text, SimTagDictionary::getString( IDSTR_ADN_NONE_MIXED_CASE ) );
+       history->setText( text );
+       history->extent.y = history->getMinYExtent();
+       history->resize( history->position, history->extent );
+
+--- 1999-02_1.000/game/code/ssStatusDisp.cpp	src/1999-02_1.000/game/code/ssStatusDisp.cpp
++++ 1999-04_1.002/game/code/ssStatusDisp.cpp	src/1999-08_1.004/game/code/ssStatusDisp.cpp
+@@ -131,7 +131,7 @@
+          }
+       }
+       else
+-         strcpy( buffer, "none" );
++         strcpy( buffer, SimTagDictionary::getString( IDSTR_ADN_NONE ) );
+       if( m_rightAlign )
+          valueAt.x = offset.x + extent.x - 1 - font->getStrWidth( buffer );
+       bool exceeds = m_enabled && m_mode == 2 && m_value[ 1 ] != 0.0f && m_value[ 0 ] > m_value[ 1 ];
+
+--- 1999-02_1.000/game/code/ssVehicleModule.cpp	src/1999-02_1.000/game/code/ssVehicleModule.cpp
++++ 1999-04_1.002/game/code/ssVehicleModule.cpp	src/1999-04_1.002/game/code/ssVehicleModule.cpp
+@@ -5249,7 +5249,8 @@
+       {
+       Vehicle *owner = (Vehicle *) ownerObj;
+       // Two gates, both on the owner, not on the victim.
+-      if( ( (VehicleDefinition *) owner->vehicleDefinition )->isArtillery != 0
++      VehicleDefinition *ownerDef = (VehicleDefinition *) owner->vehicleDefinition;
++      if( ownerDef->isArtillery != 0
+           && owner->trackedTarget == this )
+          {
+          // A 0x401 message event, sub-code 0x12, built ON THE
+
+--- 1999-02_1.000/game/inc/esBasePlugin.h	src/1999-02_1.000/game/inc/esBasePlugin.h
++++ 1999-04_1.002/game/inc/esBasePlugin.h	src/1999-04_1.002/game/inc/esBasePlugin.h
+@@ -195,8 +195,9 @@
+       Cmd_getNavMarkerStatus                   = 162,
+       Cmd_setHudChatDisplayType                = 163,
+       Cmd_regOk                                = 164,
+-      Cmd_checkDiskFreeSpace                   = 165,
+-      Cmd_createSSMutex                        = 166
++      Cmd_regEqual                             = 165,
++      Cmd_checkDiskFreeSpace                   = 166,
++      Cmd_createSSMutex                        = 167
+    };
+    ESBasePlugin();
+    const char *consoleCallback( CMDConsole *console, int id, int argc, const char *argv[] );
+
+--- 1999-02_1.000/game/inc/hercPlugin.h	src/1999-02_1.000/game/inc/hercPlugin.h
++++ 1999-04_1.002/game/inc/hercPlugin.h	src/1999-08_1.004/game/inc/hercPlugin.h
+@@ -116,6 +116,7 @@
+    // no destructor declared: the compiler-generated one is the original (see below)
+    const char *consoleCallback( CMDConsole *con, int id, int argc, const char *argv[] );
+    void init();
++   void loadAllVehicleDefinitions();        // the "$CreateVehAccessKey" arm's loop
+    void endFrame();
+ };
+ #endif // _SSHERCPLUGIN_H_
+
+--- 1999-02_1.000/game/inc/memory.h	src/1999-02_1.000/game/inc/memory.h
++++ 1999-04_1.002/game/inc/memory.h	src/1999-08_1.004/game/inc/memory.h
+@@ -55,18 +55,12 @@
+    };
+    MemoryHeader *headerBase;
+    MemoryHeader *buckets[BucketCount]; // max of 8-meg bucket
+-   MemoryHeader *firstHeader;
+-   MemoryHeader *lastHeader;
+    MemoryHeader *headerFreeList;
+-   char          *chunkBase;
+-   char          *chunkCursor;
+-   int            chunkLines;
+    int            numCommittedHeaders;
+    int            numUsedHeaders;
+ 	CRITICAL_SECTION lock;
++   static bool initialized;
+ public:
+-   Memory();
+-   ~Memory();
+    void           bucketize(MemoryHeader *);
+    void           removeFromBucket(MemoryHeader *);
+    MemoryHeader*  newHeader();
+@@ -77,8 +71,11 @@
+ 	void*				alloc(int size, bool array);
+ 	void* 			realloc(void* mem,int size);
+ 	void				free(void *mem, bool array);
++   void           allocChunk(DWORD size);
+    bool           isValidPtr(void *ptr)
+    {
++      if (!initialized)
++         return false;
+       MemoryHeader *h = ((CacheLine *) (DWORD(ptr) - 4))->header;
+       return h >= headerBase && h < headerBase + numUsedHeaders && (h->flags & Allocated);
+    }
+
+--- 1999-02_1.000/game/inc/optionsDelegate.h	src/1999-02_1.000/game/inc/optionsDelegate.h
++++ 1999-04_1.002/game/inc/optionsDelegate.h	src/1999-08_1.004/game/inc/optionsDelegate.h
+@@ -41,6 +41,8 @@
+    void applyWindowedModeSelection();
+    void saveDisplayOptions();
+    void loadDisplayOptions();
++   const char *rendererNameToDisplayText( const char *name );
++   const char *rendererNameToIndex( const char *name );
+ public:
+    OptionsDelegate();                                    // out of line; the original one leaves `root` to onAdd
+    // The original overrides exactly onAdd,
+
+--- 1999-02_1.000/game/inc/ssCampaignSquadState.h	src/1999-02_1.000/game/inc/ssCampaignSquadState.h
++++ 1999-04_1.002/game/inc/ssCampaignSquadState.h	src/1999-08_1.004/game/inc/ssCampaignSquadState.h
+@@ -88,5 +88,6 @@
+ void replaceCampaignVehicleSnapshot( UInt8 *dirty, Int32 slot,
+                                        Persistent::Base *vehicle );
+ class SSMissionBriefInfoBlock;
++void buildCampaignDirList( char *dest, int limit );
+ void formatCampaignDate( Int32 date, char *text );
+ #endif
+
+--- 1999-02_1.000/game/inc/ssCdRomInfo.h	src/1999-02_1.000/game/inc/ssCdRomInfo.h
++++ 1999-04_1.002/game/inc/ssCdRomInfo.h	src/1999-08_1.004/game/inc/ssCdRomInfo.h
+@@ -36,6 +36,7 @@
+    {
+       foundMask = 0;
+       promptLatched = false;
++      oemInstall = false;
+    }
+    void forgetDisc()
+    {

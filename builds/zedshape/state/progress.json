@@ -1,0 +1,29 @@
+{
+ "functions": {
+  "MATCH": 848,
+  "COPY": 39,
+  "UNUSED": 23
+ },
+ "open": 0,
+ "text_bytes_matched": 94208,
+ "text_bytes": 94208,
+ "pct": 100.0,
+ "claimed": {
+  "functions": 92451,
+  "thunks": 404,
+  "fill": 252,
+  "padding": 1101
+ },
+ "image": {
+  "file_differ": 0,
+  "identical": true,
+  "sha256": "bb88a737322f62398db691f947724878c76c075cd0ffa2ef7cdf5c7779d176e5",
+  "text_even": 0,
+  "data_even": 0,
+  "text_linked": 0,
+  "data_linked": 0,
+  "open_items": 0,
+  "other_items": 0
+ },
+ "image_note": "image (the last link, current): .text 0 and .data 0 bytes differ with the open functions at their original size (0 open functions of another size, 0 items of other causes); as linked .text 0, .data 0; the file is identical"
+}

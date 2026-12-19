@@ -8,10 +8,10 @@
 ## the module line it follows, so a module moved by hand with a comment of its own stays where it is.
 ## A module state/ has no address for stays where a hand put it among the placed ones (`# no address`).
 c0x32.obj                                                # 0x00401000
-MasterServer/code/mstrsvr.cpp                            # 0x00401108
-MasterServer/code/servcmd.cpp                            # 0x00402580
-MasterServer/code/servlist.cpp                           # 0x00402690
-MasterServer/code/servlog.cpp                            # 0x00402bac
+tools/MasterServer/code/mstrsvr.cpp                      # 0x00401108
+tools/MasterServer/code/servcmd.cpp                      # 0x00402580
+tools/MasterServer/code/servlist.cpp                     # 0x00402690
+tools/MasterServer/code/servlog.cpp                      # 0x00402bac
 cw32mti.lib:XXV.CPP                                      # 0x00402d54
 cw32mti.lib:XXA.CPP                                      # 0x00402fcc
 cw32mti.lib:MATHERR.C                                    # 0x00403008

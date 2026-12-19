@@ -11,7 +11,6 @@ c0w32.obj                                                # 0x00401000
 game/code/main.cpp                                       # 0x00401108
 game/code/ssCameraOrbit.cpp                              # 0x00404458
 game/code/simCameraEasy.cpp                              # 0x004087f8
-game/code/editCamera.cpp                                 # no address
 game/code/ssForceScopeHandler.cpp                        # 0x0040c6a0
 game/code/ssInputConfig.cpp                              # 0x0040c8c0
 game/code/ssArmorSubsystem.cpp                           # 0x0040d548
@@ -243,9 +242,6 @@ game/code/ssCampaignState.cpp                            # 0x0055355c
 game/code/ssChatEvent.cpp                                # 0x00557584
 game/code/ssGameClasses.cpp                              # 0x00559f34
 game/code/ssShellScreens.cpp                             # 0x0055a65c
-game/code/missionObjectList.cpp                          # no address
-game/code/FearMissionEditor.cpp                          # no address
-game/code/FearMissionPlugin.cpp                          # no address
 engine/Core/code/base.cpp                                # 0x0055b1fc
 engine/Core/code/bitset.cpp                              # 0x0055b5b4
 engine/Core/code/bitstream.cpp                           # 0x0055b7b8
@@ -330,7 +326,6 @@ engine/SimObjects/Code/toolPlugin.cpp                    # 0x005a0614
 engine/SimObjects/Code/terrainPlugin.cpp                 # 0x005a43dc
 engine/SimObjects/Code/redbook.cpp                       # 0x005a48dc
 engine/SimObjects/Code/movPlay.cpp                       # 0x005a54b0
-engine/SimObjects/Code/move.cpp                          # no address
 engine/SimObjects/Code/fxRenderImage.cpp                 # 0x005a58b4
 engine/SimObjects/Code/boxRender.cpp                     # 0x005a6074
 engine/SimObjects/Code/SimPathManager.cpp                # 0x005a6750
@@ -401,7 +396,6 @@ engine/Landscape/code/ls_block.cpp                       # 0x005ef994
 engine/Landscape/code/LSMapper.cpp                       # 0x005efa18
 engine/Landscape/code/LSEditor.cpp                       # 0x005f2ab8
 engine/Landscape/code/LSPlugin.cpp                       # 0x005f4758
-engine/Landscape/code/lsTexTable.cpp                     # no address
 engine/Interior/code/itrgeometry.cpp                     # 0x005f4c84
 engine/Interior/code/itrinstance.cpp                     # 0x005f64f0
 engine/Interior/code/itrlighting.cpp                     # 0x005fb174
@@ -751,7 +745,6 @@ engine/Sim/code/pch.cpp                                  # no address
 engine/Sim/code/simTemplates.cpp                         # no address
 engine/SimObjects/Code/simObjectTemplates.cpp            # no address
 engine/Terrain/Code/grdTemplate.cpp                      # no address
-engine/Terrain2/code/gridToTerr.cpp                      # no address
 engine/Terrain2/code/terrData.cpp                        # no address
 engine/Terrain2/code/terrRender.cpp                      # no address
 engine/Window/Code/gwControlProxy.cpp                    # no address

@@ -1,0 +1,87 @@
+ours	build	sites	functions	source line
+0x26d	0x269	2	1	tedwindow.cpp:294: simTed->setSnap( simTed->getSnap() ? false : true );
+0x26c	0x268	2	1	tedwindow.cpp:298: simTed->setFeather( simTed->getFeather() ? false : true );
+0x2ec	0x2e8	1	1	simTed.cpp:54: delete currentUndo;
+0x2f8	0x2f4	1	1	simTed.cpp:78: if( name == actions[i]->name )
+0x2ec	0x2e8	1	1	simTed.cpp:77: for( int i = 0; i < actions.size(); i++ )
+0x2e8	0x2e4	1	1	simTed.cpp:435: info.height.height *= scaleVal;
+0x290	0x28c	1	1	simTed.cpp:489: spos.x >>= pinDetail;
+0x294	0x290	1	1	simTed.cpp:498: block->pinSquare( pinDetail, spos, pinDetailMax, true, &callback );
+0x290	0x28c	1	1	simTed.cpp:590: spos.x >>= pinDetail;
+0x294	0x290	1	1	simTed.cpp:599: block->pinSquare( pinDetail, spos, pinDetailMax, false, &callback );
+0x28c	0x288	1	1	simTed.cpp:897: if( !getBrushDetail() )
+0x2d4	0x2d0	1	1	simTed.cpp:919: float scaledDelta = adjustVal * ( radius - distance );
+0x28c	0x288	1	1	simTed.cpp:949: if( !getBrushDetail() )
+0x2d4	0x2d0	1	1	simTed.cpp:971: float scaledDelta = -adjustVal * ( radius - distance );
+0x2d0	0x2cc	1	1	simTed.cpp:1258: setHeight( sel.points[i].pos, heightVal );
+0x26c	0x268	1	1	simTed.cpp:1263: if( feather )
+0x2d0	0x2cc	1	1	simTed.cpp:1264: featherAction( action, sel, undo, false, heightVal );
+0x2ec	0x2e8	1	1	simTed.cpp:1982: actions.push_back( newAction );
+0x28c	0x288	1	1	simTed.cpp:2003: int detail = getBrushDetail();
+0x2f8	0x2f4	1	1	simTed.cpp:2009: ( this->*actions[actionIndex]->callback )( begin, currentSel, *undo );
+0x2f8	0x2f4	1	1	simTed.cpp:2010: ( this->*actions[actionIndex]->callback )( end, currentSel, *undo );
+0x2e4	0x2e0	1	1	simTed.cpp:2025: dataChanged = true;
+0x2e6	0x2e2	1	1	simTed.cpp:2045: if( selFloating || !sel.points.getSize() )
+0x2e6	0x2e2	1	1	simTed.cpp:2071: selFloating = true;
+0x28c	0x288	1	1	simTed.cpp:2217: int length = 1 << brushDetail;
+0x284	0x280	1	1	simTed.cpp:2223: Point2I pnt( brushPos.x + j, brushPos.y + i );
+0x288	0x284	1	1	simTed.cpp:2223: Point2I pnt( brushPos.x + j, brushPos.y + i );
+0x2e7	0x2e3	1	1	simTed.cpp:2408: mouseMoved = true;
+0x28c	0x288	1	1	simTed.cpp:2431: brushDetail = detail;
+0x2cb	0x2c7	1	1	simTed.cpp:2573: flipColors = false;
+0x2bc	0x2b8	1	1	simTed.cpp:2576: if( selectShow.test( Outline ) )
+0x2cb	0x2c7	1	1	simTed.cpp:2595: fillCol = flipColors ? selectFrameColor : selectFillColor;
+0x2b9	0x2b5	1	1	simTed.cpp:2595: fillCol = flipColors ? selectFrameColor : selectFillColor;
+0x2b8	0x2b4	1	1	simTed.cpp:2595: fillCol = flipColors ? selectFrameColor : selectFillColor;
+0x2cb	0x2c7	1	1	simTed.cpp:2596: frameCol = flipColors ? selectFillColor : selectFrameColor;
+0x2b8	0x2b4	1	1	simTed.cpp:2596: frameCol = flipColors ? selectFillColor : selectFrameColor;
+0x2b9	0x2b5	1	1	simTed.cpp:2596: frameCol = flipColors ? selectFillColor : selectFrameColor;
+0x2bc	0x2b8	1	1	simTed.cpp:2600: if( selectShow.test( Fill ) )
+0x2bc	0x2b8	1	1	simTed.cpp:2602: if( selectShow.test( Frame ) )
+0x2b4	0x2b0	1	1	simTed.cpp:2607: if( hilightShow.test( Outline ) )
+0x2cb	0x2c7	1	1	simTed.cpp:2613: fillCol = flipColors ? hilightFrameColor : hilightFillColor;
+0x2b1	0x2ad	1	1	simTed.cpp:2613: fillCol = flipColors ? hilightFrameColor : hilightFillColor;
+0x2b0	0x2ac	1	1	simTed.cpp:2613: fillCol = flipColors ? hilightFrameColor : hilightFillColor;
+0x2cb	0x2c7	1	1	simTed.cpp:2614: frameCol = flipColors ? hilightFillColor : hilightFrameColor;
+0x2b0	0x2ac	1	1	simTed.cpp:2614: frameCol = flipColors ? hilightFillColor : hilightFrameColor;
+0x2b1	0x2ad	1	1	simTed.cpp:2614: frameCol = flipColors ? hilightFillColor : hilightFrameColor;
+0x2b4	0x2b0	1	1	simTed.cpp:2618: if( hilightShow.test( Fill ) )
+0x2b4	0x2b0	1	1	simTed.cpp:2620: if( hilightShow.test( Frame ))
+0x2c8	0x2c4	1	1	simTed.cpp:2628: if( blockOutline )
+0x284	0x280	1	1	simTed.cpp:2640: begin.x = brushPos.x & ~( size.x - 1 );
+0x288	0x284	1	1	simTed.cpp:2641: begin.y = brushPos.y & ~( size.y - 1 );
+0x2c9	0x2c5	1	1	simTed.cpp:2647: drawSquareOutline( begin, end, rc, blockFrameColor );
+0x28c	0x288	1	1	simTed.cpp:2855: int brushDim = ( 1 << brushDetail );
+0x28c	0x288	1	1	simTed.cpp:2881: int brushDim = ( 1 << brushDetail );
+0x2e5	0x2e1	1	1	simTed.cpp:2989: if( drawNotch )
+0x2e4	0x2e0	1	1	simTed.cpp:3222: dataChanged = true;
+0x2e4	0x2e0	1	1	simTed.cpp:3229: if( terrain && dataChanged )
+0x2e4	0x2e0	1	1	simTed.cpp:3237: dataChanged = false;
+0x2e4	0x2e0	1	1	simTed.cpp:3258: dataChanged = false;
+0x2dd	0x2d9	1	1	simTed.cpp:3859: floatPasteVal = pasteVal;
+0x2de	0x2da	1	1	simTed.cpp:3859: floatPasteVal = pasteVal;
+0x26c	0x268	1	1	tedPlugin.cpp:355: simTed->setFeather( feather );
+0x2c4	0x2c0	1	1	tedPlugin.cpp:484: simTed->setShadowShow( flags );
+0x2e8	0x2e4	1	1	tedPlugin.cpp:761: simTed->setScaleVal( scale );
+0x2d4	0x2d0	1	1	tedPlugin.cpp:780: simTed->setAdjustVal( height );
+0x2dd	0x2d9	1	1	tedPlugin.cpp:853: simTed->setPasteValue( flag );
+0x2dc	0x2d8	1	1	tedPlugin.cpp:917: simTed->setFlagVal( flags );
+0x2dd	0x2d9	1	1	tedPlugin.cpp:1198: simTed->setPasteValue( val );
+0x2de	0x2da	1	1	tedwindow.cpp:249: simTed->setFloatPasteVal( val );
+0x2e6	0x2e2	1	1	tedwindow.cpp:250: simTed->setSelFloating( true );
+0x26d	0x269	1	1	tedwindow.cpp:542: if( simTed->getSnap() )
+0x26c	0x268	1	1	tedwindow.cpp:549: if( simTed->getFeather() )
+0x28c	0x288	1	1	tedwindow.cpp:600: if( simTed->getBrushDetail() == ( id - TM_DETAILLEVELBASE ) )
+0x28c	0x288	1	1	tedwindow.cpp:682: SendMessage( hComboBox, CB_SETCURSEL, simTed->getBrushDetail(), 0 );
+0x2ec	0x2e8	1	1	tedwindow.cpp:776: for( int j = 0; j < simTed->getNumActions(); j++ )
+0x2c4	0x2c0	1	1	tedwindow.cpp:915: shadowShow = simTed->getShadowShow();
+0x2c1	0x2bd	1	1	tedwindow.cpp:916: shadowFrameColor = simTed->getShadowFrameColor();
+0x2c0	0x2bc	1	1	tedwindow.cpp:917: shadowFillColor = simTed->getShadowFillColor();
+0x2bc	0x2b8	1	1	tedwindow.cpp:919: selectShow = simTed->getSelectShow();
+0x2b9	0x2b5	1	1	tedwindow.cpp:920: selectFrameColor = simTed->getSelectFrameColor();
+0x2b8	0x2b4	1	1	tedwindow.cpp:921: selectFillColor = simTed->getSelectFillColor();
+0x2b4	0x2b0	1	1	tedwindow.cpp:923: hilightShow = simTed->getHilightShow();
+0x2b1	0x2ad	1	1	tedwindow.cpp:924: hilightFrameColor = simTed->getHilightFrameColor();
+0x2b0	0x2ac	1	1	tedwindow.cpp:925: hilightFillColor = simTed->getHilightFillColor();
+0x2c8	0x2c4	1	1	tedwindow.cpp:927: blockOutline = simTed->getBlockOutline();
+0x2c9	0x2c5	1	1	tedwindow.cpp:928: blockFrameColor = simTed->getBlockFrameColor();

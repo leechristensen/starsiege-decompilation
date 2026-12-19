@@ -1,0 +1,15 @@
+0x0041116c	980	tools/BATool/code/babuild	_DATA	13	13
+0x00411540	168	engine/Core/code/base	_DATA	6	6
+0x0041169c	84	engine/Core/code/filwstrm	_DATA	2	2
+0x0041172c	72	engine/Core/code/resManager	_DATA	10	10
+0x004117ec	12	engine/Core/code/PERSIST	_DATA	12	12
+0x00411828	4	engine/Dgfx/code/g_bitmap	_DATA	6	6
+0x0041182c	20	engine/Dgfx/code/g_font	_DATA	5	5
+0x00411920	52	engine/Dgfx/code/g_pal	_DATA	3	3
+0x00411954	72	engine/Dgfx/code/gfxRes	_DATA	9	9
+0x00413ec8	1312	engine/Core/code/base	_BSS	4	4
+0x004143e8	20	engine/Core/code/stringTable	_BSS	2	2
+0x004143fc	21540	engine/Core/code/resManager	_BSS	26	26
+0x00419820	11280	engine/Core/code/PERSIST	_BSS	8	8
+0x0041c430	408	engine/Dgfx/code/g_font	_BSS	68	68
+0x0041c5c8	144	engine/Dgfx/code/gfxRes	_BSS	54	54

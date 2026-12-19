@@ -1,0 +1,68 @@
+## The original's module order, for `ssm link`: one module per line, in link order.
+##   path.cpp / path.asm / path.obj    a source or prebuilt object under src/
+##   LIB:MEMBER                         a member of a prebuilt library (staged as an object), or of the
+##                                      runtime library (not staged: the line says where the original has it)
+## Written by `ssm link --derive-order` from state/: each module at the start of its principal run of
+## functions in the original's .text (trailing `# 0xVA`).  Lines starting `##` and the trailing
+## `# 0xVA` / `# no address` are rewritten on every derive; any other line or comment is kept after
+## the module line it follows, so a module moved by hand with a comment of its own stays where it is.
+## A module state/ has no address for stays where a hand put it among the placed ones (`# no address`).
+c0x32.obj
+tools/picanew/code/main.cpp                              # 0x0040111c
+tools/picanew/code/pnOptions.cpp                         # 0x004026e8
+tools/picanew/code/pnState.cpp                           # 0x004045c4
+tools/picanew/code/pnFileList.cpp                        # 0x00404918
+tools/picanew/code/pnPseudoTrace.cpp                     # 0x004053b4
+tools/picanew/code/colorMatcher.cpp                      # 0x00405934
+tools/picanew/code/pnPopTable.cpp                        # 0x00406144
+tools/picanew/code/pnUnquantizedImage.cpp                # 0x004078ec
+tools/picanew/code/pnBMPUQImage.cpp                      # 0x004079e8
+tools/picanew/code/pnPNGUQImage.cpp                      # 0x00407fb4
+tools/picanew/code/pnUQImageFactory.cpp                  # 0x0040867c
+tools/picanew/code/pnQRenderer.cpp                       # 0x00408ac4
+tools/picanew/code/vector.asm                            # 0x0040a5c4
+tools/picanew/code/sVector.cpp                           # 0x0040a7c4
+Core/code/base.cpp                                       # 0x0040bad4
+Core/code/filrstrm.cpp                                   # 0x0040c0d4
+Core/code/filwstrm.cpp                                   # 0x0040c7a4
+Core/code/lzhuff.cpp                                     # 0x0040ca2c
+Core/code/streamio.cpp                                   # 0x0040ca5c
+Core/code/PERSIST.CPP                                    # 0x0040cb6c
+rbgfxio.lib:g_bm.asm                                     # 0x0040d1d0
+Dgfx/code/palMap.cpp
+Dgfx/code/g_bitmap.cpp                                   # 0x0040de8c
+Dgfx/code/g_pal.cpp                                      # 0x0040ef8c
+tools/picanew/zlib/code/adler32.c                        # 0x004102ec
+tools/picanew/zlib/code/crc32.c                          # 0x00410420
+tools/picanew/zlib/code/infblock.c                       # 0x00410534
+tools/picanew/zlib/code/infcodes.c                       # 0x00411304
+tools/picanew/zlib/code/inffast.c                        # 0x00411ba8
+tools/picanew/zlib/code/inflate.c                        # 0x00411fa4
+tools/picanew/zlib/code/inftrees.c                       # 0x00412694
+tools/picanew/zlib/code/infutil.c                        # 0x00412e0c
+tools/picanew/zlib/code/zutil.c                          # 0x00412f0c
+tools/picanew/lpng/code/png.c                            # 0x00412f4c
+tools/picanew/lpng/code/pngerror.c                       # 0x004131f4
+tools/picanew/lpng/code/pngmem.c                         # 0x00413398
+tools/picanew/lpng/code/pngread.c                        # 0x0041349c
+tools/picanew/lpng/code/pngset.c                         # 0x00414624
+tools/picanew/lpng/code/pngget.c                         # 0x00414c24
+tools/picanew/lpng/code/pngrio.c                         # 0x0041537c
+tools/picanew/lpng/code/pngrtran.c                       # 0x00415408
+tools/picanew/lpng/code/pngrutil.c                       # 0x004199dc
+tools/picanew/lpng/code/pngtrans.c                       # 0x0041c728
+CW32MTI.LIB:vdelldtc.cpp                                 # by hand: 0x0041cb48; ilink32 pulls it, the map has it here
+CW32MTI.LIB:vnewldtc.cpp                                 # by hand: 0x0041cca8; ilink32 pulls it, the map has it here
+CW32MTI.LIB:crtlstub.c                                   # 0x0041ce74
+CW32MTI.LIB:__strchr.ASM                                 # 0x0041ce80
+CW32MTI.LIB:__strrch.ASM                                 # 0x0041ce8c
+CW32MTI.LIB:__strstr.ASM                                 # 0x0041ce98
+CW32MTI.LIB:xxv.cpp                                      # 0x0041cea4
+CW32MTI.LIB:xxa.cpp                                      # by hand: 0x0041d06c; ilink32 pulls it, the map has it here
+CW32MTI.LIB:matherr.c                                    # 0x0041d0a8
+CW32MTI.LIB:matherrl.c                                   # 0x0041d0d4
+CW32MTI.LIB:pureerr.cpp                                  # by hand: 0x0041d104, 16 bytes, too short for the search; ilink32 pulls it, the map has it here
+CW32MTI.LIB:setargv2.c                                   # by hand: 0x0041d114, too short for the search; ilink32 pulls it, the map has it here
+CW32MTI.LIB:fmode.c                                      # by hand: no code; its _DATA follows the code members'
+CW32MTI.LIB:xinitcvt.c                                   # by hand: no code; its _DATA follows the code members'
+CW32MTI.LIB:xsetenvp.c                                   # by hand: no code; its _DATA follows the code members'

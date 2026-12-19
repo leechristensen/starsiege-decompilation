@@ -1,0 +1,165 @@
+## The original's module order, for `ssm link`: one module per line, in link order.
+##   path.cpp / path.asm / path.obj    a source or prebuilt object under src/
+##   LIB:MEMBER                         a member of a prebuilt library (staged as an object), or of the
+##                                      runtime library (not staged: the line says where the original has it)
+## Written by `ssm link --derive-order` from state/: each module at the start of its principal run of
+## functions in the original's .text (trailing `# 0xVA`).  Lines starting `##` and the trailing
+## `# 0xVA` / `# no address` are rewritten on every derive; any other line or comment is kept after
+## the module line it follows, so a module moved by hand with a comment of its own stays where it is.
+## A module state/ has no address for stays where a hand put it among the placed ones (`# no address`).
+c0x32.obj
+tools/ZedShape/code/zedSParse.cpp                        # 0x0040111c
+Interior/code/itrshape.cpp                        # 0x00401de0
+Interior/code/itrShapeEdit.cpp                    # 0x00402cb0
+Core/code/base.cpp                                # 0x00404a0c
+Core/code/bitstream.cpp                           # by hand: no function of its own is linked (the link keeps its static HuffmanProcessor, the constructor and destructor and its Vector instances), and they follow base
+Core/code/m_qsort.cpp                             # 0x00404f0c
+Core/code/registry.cpp                            # by hand: no function of its own is linked; its definition of the Vector<void*> instances is the first, and they follow m_qsort
+Core/code/stringTable.cpp                         # 0x00405044
+Core/code/blkstrm.cpp                             # 0x004053c0
+Core/code/filrstrm.cpp                            # 0x00405b00
+Core/code/filstrm.cpp                             # 0x00405ec4
+Core/code/filwstrm.cpp                            # 0x00406134
+Core/code/lzhrstrm.cpp                            # 0x0040640c
+Core/code/lzhuff.cpp                              # 0x00406748
+Core/code/lzhwstrm.cpp                            # 0x00406cd4
+Core/code/memstrm.cpp                             # 0x00407390
+Core/code/resManager.cpp                          # 0x004075b0
+Core/code/rlerstrm.cpp                            # 0x00407a10
+Core/code/rlewstrm.cpp                            # 0x00407d28
+Core/code/streamio.cpp                            # 0x00408154
+Core/code/volstrm.cpp                             # 0x004083bc
+Core/code/PERSIST.CPP                             # 0x00409a58
+Dgfx/code/g_bitmap.cpp                            # 0x0040a31c
+Dgfx/code/g_barray.cpp                            # 0x0040ae68
+Dgfx/code/g_font.cpp                              # 0x0040b42c
+rbgfxio.lib:g_bm.asm                                     # 0x0040c1d8
+Dgfx/code/g_pal.cpp                               # 0x0040c20c
+Dgfx/code/gfxRes.cpp                              # 0x0040cf3c
+CW32MT.LIB:calloc.c                                      # 0x0040d3e4
+CW32MT.LIB:del.cpp                                     # by hand: 0x0040d40f, 16 bytes, too short for the search; ilink32 pulls it, the map has it here
+CW32MT.LIB:delarray.cpp                                # by hand: 0x0040d41f, 16 bytes, too short for the search; ilink32 pulls it, the map has it here
+CW32MT.LIB:new.cpp                                     # by hand: 0x0040d42f; ilink32 pulls it, the map has it here
+CW32MT.LIB:newarray.cpp                                # by hand: 0x0040d478, 15 bytes, too short for the search; ilink32 pulls it, the map has it here
+CW32MT.LIB:setnew.cpp                                    # 0x0040d488
+CW32MT.LIB:virtmem.c                                     # 0x0040d7c4
+CW32MT.LIB:heap.c                                        # 0x0040d8cc
+CW32MT.LIB:heapchk.c                                     # 0x0040e3ac
+CW32MT.LIB:oheapchk.c                                    # 0x0040e658
+CW32MT.LIB:realloc.c                                     # 0x0040e674
+CW32MT.LIB:crtlstub.c                                    # 0x0040e860
+CW32MT.LIB:memchr.ASM                                    # 0x0040e8a4
+CW32MT.LIB:memcpy.ASM                                    # 0x0040e8c4
+CW32MT.LIB:memmove.ASM                                   # 0x0040e8e8
+CW32MT.LIB:memset.ASM                                    # 0x0040e934
+CW32MT.LIB:wmemset.ASM                                   # 0x0040e9c0
+CW32MT.LIB:strcat.ASM                                    # 0x0040e9d8
+CW32MT.LIB:strchr.ASM                                    # 0x0040ea14
+CW32MT.LIB:strlen.ASM                                    # 0x0040ea68
+CW32MT.LIB:strncat.ASM                                   # 0x0040eac4
+CW32MT.LIB:__strchr.ASM                                  # 0x0040eb34
+CW32MT.LIB:__strrch.ASM                                  # 0x0040eb40
+CW32MT.LIB:memcmp.ASM                                    # 0x0040eb4c
+CW32MT.LIB:stricmp.c                                     # 0x0040ebb8
+CW32MT.LIB:strncpy.c                                     # 0x0040ec00
+CW32MT.LIB:strnicmp.c                                    # 0x0040ec50
+CW32MT.LIB:strrchr.c                                     # 0x0040ecb0
+CW32MT.LIB:_stpcpy.ASM                                   # 0x0040ecdc
+CW32MT.LIB:wcslen.c                                      # 0x0040ed14
+CW32MT.LIB:wcscpy.c                                      # 0x0040ed2c
+CW32MT.LIB:xxa.cpp                                     # by hand: 0x0040ed6b; ilink32 pulls it, the map has it here
+CW32MT.LIB:xxtype.cpp                                    # 0x0040eda8
+CW32MT.LIB:xxv.cpp                                     # by hand: 0x0040f7f0; ilink32 pulls it, the map has it here
+CW32MT.LIB:defhandl.c                                    # 0x0040f9f8
+CW32MT.LIB:except.c                                      # 0x0040fa04
+CW32MT.LIB:setexc.ASM                                    # 0x0040fb80
+CW32MT.LIB:ta.ASM                                        # 0x0040fbc8
+CW32MT.LIB:__access.c                                    # 0x0040fbec
+CW32MT.LIB:__close.c                                     # 0x0040fc2c
+CW32MT.LIB:__isatty.c                                    # 0x0040fc8c
+CW32MT.LIB:__lseek.c                                     # 0x0040fcd4
+CW32MT.LIB:__open.c                                      # 0x0040fd58
+CW32MT.LIB:__write.c                                     # 0x0040ff58
+CW32MT.LIB:_cfinfo.c                                     # 0x00410108
+CW32MT.LIB:_flshall.c                                    # 0x0041011c
+CW32MT.LIB:_write.c                                      # 0x00410160
+CW32MT.LIB:access.ASM                                    # 0x004101c4
+CW32MT.LIB:allocbuf.c                                    # 0x004101cc
+CW32MT.LIB:fflush.c                                      # 0x0041024c
+CW32MT.LIB:flushout.c                                    # 0x004102dc
+CW32MT.LIB:fmodeptr.c                                    # 0x00410340
+CW32MT.LIB:fputn.c                                       # 0x00410350
+CW32MT.LIB:fullpath.c                                    # 0x0041042c
+CW32MT.LIB:getdcwd.c                                     # 0x00410500
+CW32MT.LIB:handles.c                                     # 0x00410644
+CW32MT.LIB:ioerror.c                                     # 0x004109f8
+CW32MT.LIB:lputc.c                                       # 0x00410a84
+CW32MT.LIB:printf.c                                      # 0x00410b94
+CW32MT.LIB:sprintf.c                                     # 0x00410bd0
+CW32MT.LIB:streams.c                                     # 0x00410c40
+CW32MT.LIB:vprinter.c                                    # 0x00410e78
+CW32MT.LIB:xfflush.c                                     # 0x00411834
+CW32MT.LIB:getinfo.c                                     # 0x00411868
+CW32MT.LIB:wis.c                                         # 0x00411df0
+CW32MT.LIB:iswctype.c                                    # 0x00411ef4
+CW32MT.LIB:mbyte1.c                                      # 0x00411f4c
+CW32MT.LIB:tolower.c                                     # 0x00412414
+CW32MT.LIB:toupper.c                                     # 0x00412440
+CW32MT.LIB:_ll.ASM                                       # 0x0041246c
+CW32MT.LIB:clear87.ASM                                   # 0x0041266c
+CW32MT.LIB:ctrl87.ASM                                    # 0x00412680
+CW32MT.LIB:cvtentry.ASM                                  # 0x004126a8
+CW32MT.LIB:fpreset.ASM                                   # 0x004126c0
+CW32MT.LIB:fuildq.ASM                                    # 0x004126d8
+CW32MT.LIB:fuistq.ASM                                    # 0x00412708
+CW32MT.LIB:fxam.ASM                                      # 0x0041272c
+CW32MT.LIB:int64toa.c                                    # 0x00412740
+CW32MT.LIB:qdiv10.ASM                                    # 0x004127f4
+CW32MT.LIB:qmul10.ASM                                    # 0x0041281c
+CW32MT.LIB:cvtfak.c                                    # by hand: 0x0041284c, two 12-byte functions too short for the search (push the message, call __ErrorExit); ilink32 pulls it, the map has it here
+CW32MT.LIB:cvtfakw.c                                   # by hand: 0x00412864, the same two for the wide formats; ilink32 pulls it, the map has it here
+CW32MT.LIB:ldtrunc.c                                     # 0x0041287c
+CW32MT.LIB:longtoa.c                                     # 0x0041297c
+CW32MT.LIB:matherr.c                                     # 0x00412a0c
+CW32MT.LIB:matherrl.c                                    # 0x00412a38
+CW32MT.LIB:mathptr.c                                     # 0x00412a68
+CW32MT.LIB:realcvt.c                                     # 0x00412a80
+CW32MT.LIB:realcvtw.c                                    # 0x00412d7c
+CW32MT.LIB:scantod.c                                     # 0x004130b0
+CW32MT.LIB:scanwtod.c                                    # 0x00413594
+CW32MT.LIB:xcvt.c                                        # 0x00413a78
+CW32MT.LIB:xcvtw.c                                       # 0x00413d44
+CW32MT.LIB:_pow10.c                                      # 0x0041402c
+CW32MT.LIB:mbctype.c                                     # 0x004141a4
+CW32MT.LIB:mbisspc.c                                     # 0x004142d8
+CW32MT.LIB:mbschr.c                                      # 0x004142f8
+CW32MT.LIB:mbsdec.c                                      # 0x00414348
+CW32MT.LIB:mbsicmp.c                                     # 0x004143a0
+CW32MT.LIB:mbsnbicm.c                                    # 0x00414438
+CW32MT.LIB:mbsrchr.c                                     # 0x004144f4
+CW32MT.LIB:errormsg.c                                    # 0x0041454c
+CW32MT.LIB:ermsghlp.c                                    # 0x004146b0
+CW32MT.LIB:platform.c                                    # 0x0041476c
+CW32MT.LIB:assert.c                                      # 0x004147f8
+CW32MT.LIB:errno.c                                       # 0x004148a0
+CW32MT.LIB:pureerr.cpp                                 # by hand: 0x004148a9, 19 bytes, too short for the search; ilink32 pulls it, the map has it here
+CW32MT.LIB:qsort.c                                       # 0x004148bc
+CW32MT.LIB:abort.c                                       # 0x00414af4
+CW32MT.LIB:exit.c                                        # 0x00414b18
+CW32MT.LIB:getenv.c                                      # 0x00414be0
+CW32MT.LIB:nowild.c                                      # 0x00414c44
+CW32MT.LIB:setargv.c                                     # 0x00414c48
+CW32MT.LIB:spawnvp.c                                     # 0x00414f50
+CW32MT.LIB:srchenv.c                                     # 0x00414f70
+CW32MT.LIB:srchstr.c                                     # 0x00414fa0
+CW32MT.LIB:setargv0.c                                    # 0x004150b0
+CW32MT.LIB:loadprog.c                                    # 0x004150f8
+CW32MT.LIB:setenvp.c                                     # 0x00415680
+CW32MT.LIB:signal.c                                      # 0x00415854
+CW32MT.LIB:initexit.c                                    # 0x00415b70
+CW32MT.LIB:startup.c                                     # 0x00415ce0
+CW32MT.LIB:tls.c                                         # 0x00415e6c
+CW32MT.LIB:thrddata.c                                    # 0x00415ed4
+CW32MT.LIB:_lock.c                                       # 0x0041608c
+CW32MT.LIB:getdate.c                                     # 0x00416164
+CW32MT.LIB:xx.cpp                                        # 0x004161c8
