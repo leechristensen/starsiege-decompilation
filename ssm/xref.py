@@ -99,8 +99,11 @@ def linked_object(cfg, mod):
 
 def emptied(path):
     """Whether a source defines no function of its own any more (what is left after its functions
-    were moved out: includes, statics, perhaps a header's series)."""
+    were moved out: includes, statics, perhaps a header's series).  An assembly source (a Microsoft build's
+    module is `Dgfx/code/g_bm`, its source g_bm.asm) is never emptied: its procedures are no C++ functions."""
     from . import units
+    if path.lower().endswith(".asm"):
+        return False
     try:
         with open(path, newline="", encoding="latin-1") as f:
             segs = units.segments(f.read())

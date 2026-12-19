@@ -412,7 +412,7 @@ def where(cfg, ix, f, srcs, lo=None, hi=None):
     """`file Lx-y` for matched function f (its whole span, or the original's address range [lo, hi))."""
     va, size, mod, sym = ix.funcs[f]
     path = srcs.get(mod)
-    rel = os.path.relpath(path, cfg.root) if path else mod
+    rel = os.path.relpath(cfg.real(path), cfg.root) if path else mod
     pl = _proc_lines(cfg, path, sym) if path else None
     if pl is None:
         return "%s (no line records: run `ssm scan` or `ssm tu` on it)" % rel

@@ -15,6 +15,8 @@ Borland specifics, each checked against TDUMP on real objects:
     in the thread-local block and records no base relocation for it.
 """
 import collections
+import os
+import pickle
 import struct
 
 ABS, REL, TLS = "abs", "rel", "tls"
@@ -25,7 +27,7 @@ _SEG_ALIGN = {1: 1, 2: 2, 3: 16, 4: 4096, 5: 4}      # SEGDEF's A field: byte, w
 
 
 class Section:
-    __slots__ = ("name", "cls", "virtual", "size", "data", "fixups", "records", "index", "unwritten", "align")
+    __slots__ = ("name", "cls", "virtual", "size", "data", "fixups", "records", "index", "unwritten", "align", "garbage")
 
     def __init__(self, name, cls, virtual, size, index):
         self.name, self.cls, self.virtual, self.size, self.index = name, cls, virtual, size, index
@@ -38,6 +40,9 @@ class Section:
         # 1.0f) and their `dd ?` reservations; never a byte of bcc32's own objects.
         self.unwritten = ()
         self.align = 4            # what its start is a multiple of (SEGDEF's A field; a virtual segment: 4)
+        # (offset, end) of operands Borland C++ 5.3 writes from its own heap (`garbage_operands`): bytes
+        # no source gives, compared as wild and set to the original's by the stamp
+        self.garbage = ()
 
     @property
     def is_code(self):
@@ -68,6 +73,7 @@ class Obj:
         # operand at its import address table slot (`mov eax,[slot]`: the slot holds the variable's
         # address); everything else that names an import, a call or an address taken, at its thunk.
         self.import_flags = {}
+        self.translator = None    # the compiler's name (COMENT class 0): "Borland C++ 5.2" (BC5), "Borland C++ 5.3"
 
     @property
     def label(self):
@@ -154,6 +160,8 @@ def parse(data, path="?", member=None, start=0):
             cls = b[1] if len(b) > 1 else 0
             if cls == 0xE9 and len(b) > 7:
                 o.deps.append(_name(b, 6)[0])
+            elif cls == 0x00 and o.translator is None:
+                o.translator = _name(b, 2)[0]                # a counted string
             elif cls == 0xFB and len(b) > 2 and b[2] == 0:
                 j = 3                                    # (external index, 32-bit flags) pairs
                 while j + 5 <= len(b):
@@ -296,6 +304,10 @@ def parse(data, path="?", member=None, start=0):
         if pos < s.size and s.cls != "BSS":
             holes.append((pos, s.size))
         s.unwritten = tuple(holes) if s.cls != "BSS" else ()
+    if o.translator and o.translator.startswith("Borland C++ 5.3"):
+        for s in o.sections:
+            if s.cls == "CODE":
+                s.garbage = garbage_operands(s)
     _procs(o)
     if KEEP_TYPES:
         o.types = next((s.data for s in o.sections if s.name == "$$BTYPES"), None)
@@ -304,6 +316,106 @@ def parse(data, path="?", member=None, start=0):
     for k, s in enumerate(o.sections):
         s.index = k
     return o, i
+
+
+VECTOR_NEW = "@_vector_new_ldtc_$qpvuiuiuit1uit1"
+
+
+def _modrm_len(b, j):
+    """Bytes of a 32-bit ModR/M operand at b[j] (the ModR/M byte, a SIB, a displacement), or None."""
+    if j >= len(b):
+        return None
+    m = b[j]
+    mod, rm = m >> 6, m & 7
+    n = 1
+    if mod == 3:
+        return n
+    if rm == 4:
+        if j + 1 >= len(b):
+            return None
+        n += 1
+        if mod == 0 and b[j + 1] & 7 == 5:
+            n += 4
+    elif mod == 0 and rm == 5:
+        n += 4
+    return n + (1 if mod == 1 else 4 if mod == 2 else 0)
+
+
+def _argument_setup(b, j, end):
+    """The pushes among the instructions b[j:end], or None when one of them is not of the forms bcc32 5.3
+    puts between `_vector_new_ldtc_`'s arguments (push imm8/imm32/reg/m32; lea, mov r,r/m, add r,r/m) or the walk does
+    not end exactly at end."""
+    pushes = 0
+    while j < end:
+        op = b[j]
+        if op == 0x6A:
+            j, pushes = j + 2, pushes + 1
+        elif op == 0x68:
+            j, pushes = j + 5, pushes + 1
+        elif 0x50 <= op <= 0x57:
+            j, pushes = j + 1, pushes + 1
+        elif op == 0xFF and j + 1 < end and (b[j + 1] >> 3) & 7 == 6:
+            n = _modrm_len(b, j + 1)
+            if n is None:
+                return None
+            j, pushes = j + 1 + n, pushes + 1
+        elif op in (0x8D, 0x8B, 0x03):
+            n = _modrm_len(b, j + 1)
+            if n is None:
+                return None
+            j += 1 + n
+        else:
+            return None
+    return pushes if j == end else None
+
+
+def garbage_operands(s):
+    """The operands of one Borland C++ 5.3 code segment that the compiler writes from its own heap:
+    ((offset, end), ..).
+
+    Where a function makes an array of objects whose class has a constructor and no destructor, 5.3 calls
+    the runtime's `_vector_new_ldtc_( void *p, unsigned size, unsigned count, unsigned mode, void *ctor,
+    unsigned dtorMode, void *dtor )` (cdecl, pushed right to left) with dtor NULL, `push 0`, and for
+    dtorMode a `push imm32` whose value nothing in the compiler sets: an address inside bcc32's process,
+    whatever its memory held (0x018d0918 in zedBuild.exe's `ITRPortal::buildPVS`, ours 0x01f30918; a
+    longer command line moves ours).  The runtime (BCB3's CW32MT.LIB, vnewldtc.cpp, read disassembled)
+    keeps dtorMode at [ebp+0x1c] and reads it in one place: its catch-all handler, which runs only when a
+    constructor throws part-way, loads it (`mov edi,[ebp+0x1c]; and edi,7`) to pick, by a jump table over
+    0..5, how to call `dtor` on the elements already built (0: no call, 4: __ErrorExit, else `call
+    [ebp+0x20]`).  With dtor NULL there is no destructor to call and no mode to choose: the value has no
+    meaning on any path, and the normal path never reads it.  (bcc32's low three bits are garbage too:
+    zedLight's PolyBSPClip has 0x0822cf70 in ours, 0x0822cdd4 in the original.)  With a destructor the
+    call pushes `offset dtor` (an operand with a fixup) and then dtorMode as a real mode, `6a 01` (the
+    runtime library's own Rogue Wave members, allstl.cpp and rwlocale.cpp, 13 calls; no object of ours has
+    one): that shape is never taken.
+
+    The operand is taken only in exactly this shape, from our own object: `6a 00` (dtor NULL), `68 imm32`
+    with no fixup on any of its bytes (dtorMode: the operand), `68 imm32` whose operand carries an absolute
+    fixup (ctor), then instructions of the argument setup (pushes; lea, mov, add into a register) with
+    exactly four pushes more (mode, count, size, p: seven arguments in all), ending at an `e8` call whose
+    operand's fixup targets `_vector_new_ldtc_`."""
+    b = s.data
+    fx = {f[0]: f for f in s.fixups}
+    out = []
+    for off, kind, target, addend in s.fixups:
+        if kind != REL or target != VECTOR_NEW or off < 1 or b[off - 1] != 0xE8:
+            continue
+        call = off - 1
+        # the dtorMode operand is the one whose `6a 00` / `68` / `68 <fixup>` frame starts the setup
+        for p in range(max(0, call - 64), call - 12 + 1):
+            if not (b[p] == 0x6A and b[p + 1] == 0x00 and b[p + 2] == 0x68 and b[p + 7] == 0x68):
+                continue
+            site = p + 3
+            ctor = fx.get(p + 8)
+            if ctor is None or ctor[1] != ABS:
+                continue
+            if any(k in fx for k in range(site - 3, site + 4)):
+                continue                                  # a fixup on the operand: it means something
+            if _argument_setup(b, p + 12, call) != 4:
+                continue
+            out.append((site, site + 4))
+            break
+    return tuple(out)
 
 
 def _procs(o):
@@ -472,12 +584,75 @@ class Types:
         return dict(ret=self.kind(rv), this=this, conv=self._CALLS.get(call & 0xF), args=args)
 
 
+_MEMO = collections.OrderedDict()   # signature of the file (stat_key) -> the parse, pickled
+_MEMO_BYTES = [0]
+MEMO_LIMIT = int(os.environ.get("SSM_OMF_MEMO_MB", "1024")) << 20
+
+
+def stat_key(path):
+    """What says a file is the one read before: its path, device, inode, size, modification time and the time its
+    inode last changed (a write changes it; os.utime cannot set it back)."""
+    st = os.stat(path)
+    return (os.path.abspath(path), st.st_dev, st.st_ino, st.st_size, st.st_mtime_ns, st.st_ctime_ns)
+
+
 def load(path):
-    """All modules in an .obj or .lib file."""
+    """All modules in an .obj or .lib file.  A process that reads the same file again (`ssm image`, the link's
+    accounts and scripts/test_link.py read every object of the link a few dozen times) gets the parse back from
+    a memo keyed by the file's signature (`stat_key`), unpickled: a fresh copy each time, as a parse would give,
+    which the caller may change (match.split_units adds fixups) without touching another's.  SSM_OMF_MEMO_MB
+    bounds the memo (1024 MB; 0: none)."""
+    key = stat_key(path) if MEMO_LIMIT else None
+    blob = _MEMO.get(key) if key else None
+    if blob is not None:
+        _MEMO.move_to_end(key)
+        return pickle.loads(blob)
     with open(path, "rb") as f:
         data = f.read()
     if not data:
         return []
+    out = _load(path, data)
+    if key and key == stat_key(path):             # not rewritten while it was read
+        try:
+            blob = pickle.dumps(out, protocol=pickle.HIGHEST_PROTOCOL)
+        except Exception:                         # not picklable: parsed each time, as before
+            return out
+        _MEMO[key] = blob
+        _MEMO_BYTES[0] += len(blob)
+        while _MEMO_BYTES[0] > MEMO_LIMIT and _MEMO:
+            _MEMO_BYTES[0] -= len(_MEMO.popitem(last=False)[1])
+    return out
+
+
+def translator(path):
+    """The translator record of an object file's first module (COMENT class 0, as Obj.translator), read from
+    its records up to the first that is no THEADR or COMENT, without parsing the module; None if it has none."""
+    with open(path, "rb") as f:
+        data = f.read(4096)
+    from . import coff
+    if not data or coff.is_coff(data) or data[0] == 0xF0:
+        objs = load(path) if data else []
+        return objs[0].translator if objs else None
+    i = 0
+    while i + 3 <= len(data):
+        t = data[i]
+        ln = struct.unpack_from("<H", data, i + 1)[0]
+        if i + 3 + ln > len(data):
+            break
+        b = data[i + 3:i + 3 + ln - 1]
+        i += 3 + ln
+        if t == 0x88 and len(b) > 1 and b[1] == 0x00:
+            return _name(b, 2)[0]
+        if t not in (0x80, 0x88):
+            return None
+    objs = load(path)
+    return objs[0].translator if objs else None
+
+
+def _load(path, data):
+    from . import coff
+    if coff.is_coff(data):                       # Microsoft's objects and libraries (Visual C++ 6.0)
+        return coff.load(path, data)
     if data[0] != 0xF0:
         return [parse(data, path)[0]]
     page = struct.unpack_from("<H", data, 1)[0] + 3

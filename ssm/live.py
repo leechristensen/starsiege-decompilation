@@ -2682,7 +2682,7 @@ def variant_text(cfg, a, src):
             with open(rev) as f:
                 text = f.read()
         else:
-            rel = os.path.relpath(src, cfg.root)
+            rel = os.path.relpath(cfg.real(src), cfg.root)          # the version's file, as git knows it
             r = subprocess.run(["git", "-C", cfg.root, "show", "%s:%s" % (rev, rel)], capture_output=True, text=True)
             if r.returncode:
                 raise SystemExit("ssm: --text %s is neither a file nor a revision holding %s: %s" % (rev, rel, r.stderr.strip()))

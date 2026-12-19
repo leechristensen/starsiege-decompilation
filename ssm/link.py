@@ -33,6 +33,7 @@ import shutil
 import struct
 import subprocess
 import time
+from types import SimpleNamespace
 
 from . import bcc, omf
 
@@ -69,12 +70,17 @@ def _rel(cfg, p):
 
 
 def _walk(cfg, exts):
+    only = cfg.linked_sources()              # a build of `"sources": "order"`: only what its link order names
     out = []
     for root, dirs, names in os.walk(cfg.src):
         dirs.sort()
         for n in sorted(names):
             if n.lower().endswith(exts):
                 p = os.path.join(root, n)
+                if only is not None and os.path.normcase(os.path.relpath(p, cfg.src)) not in only:
+                    continue
+                if only is None and cfg.mounted(os.path.relpath(p, cfg.src)):
+                    continue
                 if not any(e in _rel(cfg, p) for e in cfg.exclude):
                     out.append(p)
     return out
@@ -147,7 +153,7 @@ def startup_key(cfg):
 
 
 def startup(cfg):
-    return os.path.join(cfg.bc, "LIB", startup_key(cfg))
+    return cfg.tree("LIB", startup_key(cfg))
 
 
 def link_libs(cfg):
@@ -159,9 +165,9 @@ def link_libs(cfg):
     mine = [p for p, _ in libraries(cfg)]
     names = _link_key(cfg, "libs", None)
     if names is None:
-        return mine + [os.path.join(cfg.bc, "LIB", "import32.lib")]
+        return mine + [cfg.tree("LIB", "import32.lib")]
     by = {os.path.basename(p).lower(): p for p in mine}
-    return [by.get(n.lower()) or os.path.join(cfg.bc, "LIB", n) for n in names]
+    return [by.get(n.lower()) or cfg.tree("LIB", n) for n in names]
 
 
 # ---------------------------------------------------------------------------------------- assembling
@@ -172,8 +178,10 @@ def _asm_obj(cfg, s):
 
 def _asm_include(cfg):
     """/i options: the include directories of ssm.json that hold an assembler include file (.inc).
-    TASM32 takes a command line of about 128 characters, so all 22 directories do not fit."""
-    out = []
+    TASM32 takes a command line of about 128 characters, so all 22 directories do not fit.  A build with a
+    studio include path (bcc.studio) first takes its relative directories, as BORLAND.MAK's `tasmINC` gave
+    the library's INCdir (`/iinc`: mpMerger's vector.inc beside its vector.asm's library)."""
+    out = ["/i" + d for d in bcc.studio(cfg).get("include", []) if not (len(d) > 1 and d[1] == ":")]
     for d in cfg.include:
         if os.path.abspath(d).startswith(cfg.src + os.sep) and os.path.isdir(d) and \
                 any(n.lower().endswith(".inc") for n in os.listdir(d)):
@@ -181,15 +189,8 @@ def _asm_include(cfg):
     return out
 
 
-def _asm_defines(cfg):
-    """/d options: the build's own defines (`flags+`, -DSTARSIEGE_VERSION=1000), so an .asm source can
-    tell the builds apart as the C++ does (`IFDEF` / `IF STARSIEGE_VERSION EQ 1000`)."""
-    return ["/d" + d for d in getattr(cfg, "build_defines", [])]
-
-
 def _asm_recipe(cfg):
-    return hashlib.sha1(json.dumps([ASM_FLAGS, _asm_include(cfg), tasm_dir(cfg), "asm", 1]
-                                   + _asm_defines(cfg)).encode()).hexdigest()
+    return hashlib.sha1(json.dumps([ASM_FLAGS, _asm_include(cfg), tasm_dir(cfg), "asm", 1]).encode()).hexdigest()
 
 
 def asm_fresh(cfg, s):
@@ -309,6 +310,20 @@ def prefix_down(cfg):
                        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
 
+def asm_log(text):
+    """What to say when TASM32 made no object: its Error and Fatal lines; when it crashed (TASM32 5.2
+    faults under wine on a source with no `.code` or `.data` before a `segment virtual`), wine's
+    fault line, not the tail of the debugger's process list that follows it."""
+    lines = text.splitlines()
+    log = "\n".join(l for l in lines if ("Error" in l or "Fatal" in l) and "messages:" not in l)
+    if log:
+        return log
+    fault = [l.strip() for l in lines if l.startswith("wine: Unhandled")]
+    if fault:
+        return "TASM32.EXE crashed (%s)" % fault[0]
+    return text[-600:]
+
+
 def assemble(cfg, prefix, sources):
     """Assemble the stale .asm sources into the object cache, keyed by content as the C++ objects are.
     Run from the module's library directory with the source relative to it (`code\\stdlib.asm`), as
@@ -316,7 +331,7 @@ def assemble(cfg, prefix, sources):
     out = {}
     if not os.path.exists(os.path.join(tasm_dir(cfg), "BIN", "TASM32.EXE")):
         return {s: (None, "no TASM32.EXE under %s" % tasm_dir(cfg)) for s in sources}
-    inc = _asm_include(cfg) + _asm_defines(cfg)
+    inc = _asm_include(cfg)
     tmpdir = os.path.join(prefix, "drive_c", "asm")
     for s in sources:
         obj = _asm_obj(cfg, s)
@@ -331,10 +346,8 @@ def assemble(cfg, prefix, sources):
         r = subprocess.run(cmd, cwd=cwd, env=bcc._env(prefix), stdin=subprocess.DEVNULL, capture_output=True,
                            text=True, errors="replace")
         produced = os.path.join(tmpdir, "out.obj")
-        log = "\n".join(l for l in (r.stdout + r.stderr).splitlines()
-                        if ("Error" in l or "Fatal" in l) and "messages:" not in l)
         if r.returncode or not os.path.exists(produced) or not os.path.getsize(produced):
-            out[s] = (None, log or (r.stdout + r.stderr)[-600:])
+            out[s] = (None, asm_log(r.stdout + r.stderr))
             continue
         os.makedirs(os.path.dirname(obj), exist_ok=True)
         shutil.move(produced, obj)
@@ -370,7 +383,7 @@ def _rc_res(cfg, rc):
 
 def _rc_dirs(cfg, extra):
     """The include directories brcc32 is given for one script: the compiler's, ssm.json's, the entry's own."""
-    return [os.path.join(cfg.bc, "INCLUDE")] + list(cfg.include) + list(extra)
+    return [cfg.tree("INCLUDE")] + list(cfg.include) + list(extra)
 
 
 def _rc_win(cfg, p):
@@ -506,8 +519,15 @@ def read_res(path):
 
 # ------------------------------------------------------------------------------------ library members
 
+_MEMBERS = {}
+
+
 def lib_members(lib):
-    """[(member name, the member's bytes)] of a Borland library, in library order."""
+    """[(member name, the member's bytes)] of a Borland library, in library order (a fresh list; the same file,
+    by `omf.stat_key`, is split once per process)."""
+    key = omf.stat_key(lib)
+    if key in _MEMBERS:
+        return list(_MEMBERS[key])
     with open(lib, "rb") as f:
         data = f.read()
     page = int.from_bytes(data[1:3], "little") + 3
@@ -516,6 +536,8 @@ def lib_members(lib):
         o, end = omf.parse(data, lib, start=i)
         out.append(((o.source or "?").replace("\\", "/").rsplit("/", 1)[-1], data[i:end]))
         i = (end + page - 1) // page * page
+    if key == omf.stat_key(lib):
+        _MEMBERS[key] = tuple(out)
     return out
 
 
@@ -568,12 +590,15 @@ def original_places(cfg, extra=None):
     prebuilt ones), from `nonsrc_places`."""
     srcrel = {os.path.splitext(_rel(cfg, s))[0]: _rel(cfg, s) for s in cfg.sources()}
     members, _ = member_index(cfg)
+    owner = function_segments(cfg)
     byaddr = collections.defaultdict(list)
     with open(os.path.join(cfg.state, "functions.tsv")) as f:
         for line in f:
             r = line.rstrip("\n").split("\t")
             if not r[0].startswith("0x") or r[1] in ("COPY", "LOST", "EXTRA"):
                 continue
+            if r[3] == "-" and r[4] in owner:
+                r[3] = owner[r[4]]
             if "/" not in r[3] and r[3] not in ("-", startup_key(cfg)) and r[1] not in ("MATCH", "REF"):
                 continue
             byaddr[int(r[0], 16)].append((r[1] != "MATCH", "/" not in r[3], r[3], int(r[2])))
@@ -609,6 +634,102 @@ def original_places(cfg, extra=None):
     for k, va in series_starts(cfg, places).items():
         places[k] = va
     return places
+
+
+def function_level(o):
+    """True for an object of Borland C++ 5.3 (its translator record), which compiles one function to a
+    segment; BC5's 5.02 keeps a unit's functions in its `_TEXT`."""
+    return bool(o.translator) and o.translator.startswith("Borland C++ 5.3")
+
+
+def qualifier(name):
+    """A Borland-mangled name's part before its parameter list (`$q`): its scope and name, with a class or
+    function template's arguments between `%` signs (`@%Vector$ti%@resize$qqri` -> `@%Vector$ti%@resize`).  A
+    parameter's type may name a template too (`@ITRBSPBuild@buildTree$qqr..p17%Vector$tul%..`): that does not
+    make the function a template instance.  A const or volatile member's list opens `$xq`, `$wq` (`@Base@store$xqr8StreamIOi`):
+    its `$x` is no type descriptor's (`@$xt$..`)."""
+    m = _PARAMS.search(name)
+    return name if m is None else name[:m.start()]
+
+
+_PARAMS = re.compile(r"\$[xw]*q")
+
+
+def own_function(obj, sec):
+    """True for a virtual segment that is one of a 5.3 unit's own functions, as a 5.02 unit's `_TEXT` function
+    is: not a template instance (`%` in its qualifier, not in a parameter's type), a type descriptor (`$x`) or
+    a thunk set (`$vsn`)."""
+    return sec.virtual and function_level(obj) and not any(m in qualifier(sec.name) for m in ("%", "$x", "$vsn"))
+
+
+def function_segments(cfg):
+    """{segment name: module (`engine/Core/code/bitstream`)} for the code of a unit compiled one function
+    to a segment.  Borland C++ 5.3 (C++Builder 3's compiler, the volume tools') emits every function as a
+    virtual segment of its own, which ilink32 keeps only when something refers to it, and leaves `_TEXT`
+    the static constructors and destructors: state/'s rows for them carry no module ("-", as a template
+    instance's), and the module is the one object that defines the segment.  Only 5.3 units are read so
+    (`function_level`): a 5.02 unit's virtual segments are its templates and inlines, which belong to the
+    run they sit in."""
+    out, seen, any53 = {}, collections.Counter(), False
+    objs = [(s, cfg.obj_for(s)) for s in cfg.sources()]
+    objs = [(s, p, omf.stat_key(p)) for s, p in objs if os.path.exists(p)]
+    memo = (cfg.build, tuple(k for _, _, k in objs), tuple(_order_members(cfg)))   # read once per process
+    if memo in _FUNCTION_SEGMENTS:
+        return dict(_FUNCTION_SEGMENTS[memo])
+    for s, p, _ in objs:
+        if not function_level(SimpleNamespace(translator=omf.translator(p))):
+            continue                                       # a 5.02 or Microsoft object: nothing to read
+        try:
+            o = omf.load(p)[0]
+        except Exception:
+            continue
+        if not function_level(o):
+            continue
+        any53 = True
+        mod = os.path.splitext(_rel(cfg, s))[0]
+        for sec in o.sections:
+            if own_function(o, sec):
+                seen[sec.name] += 1
+                out[sec.name] = mod
+    # a 5.3 runtime member link.order names (`CW32MTI.LIB:vdelldtc.cpp`, a hand line): its C++ functions are
+    # virtual segments too, and state/'s rows for them name no module; the member's name is the module (as
+    # a C member's `_TEXT` rows have it, `crtlstub.c`), so the module gets its place in the original.  The
+    # runtime's members carry no translator record: the build's own units say the compiler is 5.3
+    if any53:
+        for name, lib in _order_members(cfg):
+            for mname, data in lib_members(lib):
+                if mname != name:
+                    continue
+                try:
+                    o, _ = omf.parse(data, lib, member=mname)
+                except Exception:
+                    break
+                for sec in o.sections:
+                    if sec.virtual and sec.is_code and not any(m in qualifier(sec.name) for m in ("%", "$x", "$vsn")):
+                        seen[sec.name] += 1
+                        out[sec.name] = mname
+                break
+    out = {k: v for k, v in out.items() if seen[k] == 1}
+    _FUNCTION_SEGMENTS[memo] = dict(out)
+    return out
+
+
+
+def _order_members(cfg):
+    """[(member name, library path)] of the `LIB:MEMBER` lines of link.order whose library is one of the build's."""
+    if not cfg.order or not os.path.exists(cfg.order):
+        return []
+    libs = {os.path.basename(p).lower(): p for p, _ in libraries(cfg)}
+    out = []
+    for key, _, _ in parse_order(cfg.order):
+        if key and ":" in key and "/" not in key.split(":", 1)[0]:
+            lib, member = key.split(":", 1)
+            if lib.lower() in libs:
+                out.append((member, libs[lib.lower()]))
+    return out
+
+
+_FUNCTION_SEGMENTS = {}
 
 
 def _object_names(path):
@@ -861,7 +982,7 @@ def _kind(cfg, key, members):
         return "startup"
     if ":" in key:
         return "runtime" if members.get(key.split(":", 1)[1], (None, False))[1] else "library member"
-    return {".cpp": "C++", ".asm": "assembly", ".obj": "prebuilt"}.get(os.path.splitext(key)[1].lower(), "?")
+    return {".cpp": "C++", ".c": "C++", ".asm": "assembly", ".obj": "prebuilt"}.get(os.path.splitext(key)[1].lower(), "?")
 
 
 def _exists(cfg, key, members):
@@ -1136,6 +1257,10 @@ def unresolved_kind(sym):
 def cmd_link(cfg, a):
     if getattr(a, "state", None):
         cfg.state = os.path.abspath(a.state)
+    from . import msvc
+    if msvc.enabled(cfg):                       # the studio's Microsoft link (mslink.py), not ilink32
+        from . import mslink
+        return mslink.cmd_link(cfg, a)
     t0 = time.time()
     out = os.path.abspath(a.out) if a.out else link_dir(cfg)
     if os.path.abspath(out).startswith(cfg.root + os.sep) or os.path.abspath(out) == cfg.root:
@@ -1199,7 +1324,7 @@ def cmd_link(cfg, a):
                     problems.append("%s: no such library member" % key)
                 continue                                    # a runtime member: searched by ilink32
             ext = os.path.splitext(key)[1].lower()
-            if ext == ".cpp":
+            if ext in (".cpp", ".c"):
                 if key not in srcs:
                     problems.append("%s: no such source (or excluded)" % key)
                 elif built[srcs[key]][0] is None:

@@ -40,6 +40,7 @@ def prefix_up(cfg, k):
             fcntl.flock(lk, fcntl.LOCK_EX)
             if not os.path.exists(os.path.join(d, ".ssm")):
                 _build_prefix(cfg, d)
+    _map_tree(cfg, d)
     env = _env(d)
     # -p<n>: the server outlives its last client by n seconds.  A bare -p keeps it forever, and the
     # servers of removed worktrees, which nothing stops, piled up for days.
@@ -76,9 +77,71 @@ def _build_prefix(cfg, d):
             shutil.copytree(s, t, symlinks=True)
         else:
             shutil.copy(s, t)
-    if not os.path.lexists(os.path.join(d, "drive_c", "BC5")):
-        os.symlink(cfg.bc, os.path.join(d, "drive_c", "BC5"))
+    _map_tree(cfg, d)
     open(os.path.join(d, ".ssm"), "w").close()
+
+
+def _map_tree(cfg, d):
+    """C:\\BC5 in prefix d is the build's compiler tree (cfg.bc): a prefix made for another tree is pointed
+    at this one, so two toolchains never share one by mistake.  A Microsoft build's tree is C:\\VC6 (msvc.py)."""
+    from . import msvc
+    if msvc.enabled(cfg):
+        return msvc.map_tree(cfg, d)
+    link = os.path.join(d, "drive_c", "BC5")
+    if not (os.path.islink(link) and os.readlink(link) == cfg.bc):
+        if os.path.lexists(link):
+            os.unlink(link)
+        os.symlink(cfg.bc, link)
+    drv = studio(cfg).get("drive")
+    if drv:                                 # the studio's drive (`studio.drive`): its merged include directory
+        p = os.path.join(d, "dosdevices", drv["letter"].lower() + ":")
+        want = msvc.drive_dir(cfg)
+        if not (os.path.islink(p) and os.readlink(p) == want):
+            if os.path.lexists(p):
+                os.unlink(p)
+            os.symlink(want, p)
+    t = studio(cfg).get("borland")
+    if t:                                   # the studio's compiler directory (`studio.borland`): the same tree
+        if not t.upper().startswith("C:\\"):
+            raise SystemExit("ssm: studio.borland must be a directory of drive C: (%s)" % t)
+        p = os.path.join(d, "drive_c", *[x for x in t[3:].split("\\") if x])
+        if not (os.path.islink(p) and os.readlink(p) == cfg.bc):
+            if os.path.lexists(p):
+                os.unlink(p)
+            os.makedirs(os.path.dirname(p), exist_ok=True)
+            os.symlink(cfg.bc, p)
+
+
+def studio(cfg):
+    """A Borland build's `studio` key, or {}: the studio's own build environment where the original's strings
+    show it.  A debug build compiles every assert in, and each names its file by __FILE__: an engine header as
+    the make file's include path found it, `inc\\tVector.h` from the library's own `inc` (BUILTINS.MAK's
+    `INCdir = inc;$(PhoenixInc)`) or `D:\\Phoenix\\Inc\\tvector.h` from the directory every library copied its
+    headers to.  `{"drive": {"letter": "D", "as": "Phoenix", "inc": [dirs under src]}, "include": ["inc",
+    "D:\\Phoenix\\Inc"]}`: `drive` as msvc.drive (a scratch directory of links, its `inc` the listed directories'
+    headers merged, the first of a name winning), mapped as that drive letter in the private prefixes;
+    `include`, the -I path as given, a relative directory taken in the directory bcc32 runs in.
+    `borland`: the directory the studio's compiler was installed in (BORLAND.MAK's `BORLAND`), mapped in the
+    private prefixes to the build's compiler tree beside C:\\BC5; bcc32 is given its INCLUDE and LIB under that
+    name (`tree_options`).  No string of the original's shows it, but its length is in the code: the path of
+    each header bcc32 opens goes to its small heap, and Borland C++ 5.3 lays out a local array or struct of 1
+    to 3 bytes by a byte of a recycled heap block it never sets (reference/BCC32-53-FRAMES.md)."""
+    if (getattr(cfg, "raw", None) or {}).get("toolchain", "").lower() == "msvc":
+        return {}
+    return (getattr(cfg, "raw", None) or {}).get("studio") or {}
+
+
+def _studio_host(cfg, cwd, d):
+    """A directory or file as bcc32 was given or recorded it (relative to cwd, on the studio's drive, or Z:)
+    -> host path, or None."""
+    from . import msvc
+    drv = studio(cfg).get("drive")
+    if len(d) > 1 and d[1] == ":":
+        if drv and d[0].upper() == drv["letter"].upper():
+            parts = [x for x in d[2:].split("\\") if x]
+            return _real(os.path.join(msvc.drive_dir(cfg), *parts))
+        return _host(d)
+    return _real(os.path.join(cwd, *d.split("\\")))
 
 
 def prefixes_down(cfg):
@@ -132,7 +195,7 @@ def _content(p):
         st = os.stat(p)
     except OSError:
         return "missing"
-    key = (p, st.st_size, st.st_mtime_ns)
+    key = (p, st.st_dev, st.st_ino, st.st_size, st.st_mtime_ns)   # a view's link turned to another version's copy: another file
     if key not in _hashes:
         with open(p, "rb") as f:
             _hashes[key] = hashlib.sha1(f.read()).hexdigest()
@@ -176,7 +239,9 @@ def seed(cfg):
             except ValueError:
                 os.unlink(q)
                 continue
-            here = lambda x: cfg.root + x[len(droot):] if x == droot or x.startswith(droot + os.sep) else x
+            dview = os.path.join(dwork, "view")             # the donor's merged view (versions.py): ours
+            here = lambda x: (cfg.root + x[len(droot):] if x == droot or x.startswith(droot + os.sep) else
+                              cfg.view + x[len(dview):] if getattr(cfg, "view", None) and x.startswith(dview + os.sep) else x)
             m["source"] = here(m.get("source", ""))
             m["deps"] = [here(x) for x in m.get("deps", [])]
             if "after" in m:
@@ -219,6 +284,16 @@ def _after_stamp(after):
     return [p for pred, pdeps in after for p in [pred] + pdeps]
 
 
+def _dep_moved(cfg, deps):
+    """True when a header the object read (its real path, recorded) is no longer the file the build's view
+    takes for that name: a version of the build's chain gained or lost its own copy, or the build now names
+    another version.  The record's content stamp cannot see that: the old file is unchanged."""
+    if not getattr(cfg, "view", None):
+        return False
+    from .versions import locate
+    return any(locate(cfg, d)[0] is None for d in deps)
+
+
 def fresh(cfg, source):
     """True when the cached object was built from the current source, headers and recipe, and (for a
     file listed under `after`) after the same predecessors, from their current text and headers."""
@@ -234,7 +309,9 @@ def fresh(cfg, source):
     after = m.get("after", [])
     if [p for p, _ in after] != chain(cfg, source):
         return False
-    return (m.get("recipe") == recipe(cfg, source)
+    if _dep_moved(cfg, m.get("deps", [])):
+        return False
+    return (m.get("recipe") == recipe_for(cfg, source)
             and m.get("stamp") == _stamp([source] + m.get("deps", []) + _after_stamp(after)))
 
 
@@ -254,12 +331,44 @@ def after_key(cfg, source):
     return "after " + " ".join(os.path.relpath(p, cfg.src) for p in pre) + " " + _stamp(_after_stamp(after))
 
 
+def _root_rel(cfg, d):
+    """A directory as the checkout names it: a path in the build's view (versions.py) as the same path under
+    the versions directory (`src/engine/Core/inc`), so the recipe is one in every checkout and every view."""
+    if getattr(cfg, "view", None) and (d == cfg.view or d.startswith(cfg.view + os.sep)):
+        return os.path.normpath(os.path.join(os.path.relpath(cfg.versions, cfg.root), os.path.relpath(d, cfg.view)))
+    return os.path.relpath(d, cfg.root)
+
+
+def recipe_for(cfg, source):
+    """A source's recipe: a Microsoft build's assembly source has the assembler's (msvc.asm_recipe)."""
+    from . import msvc
+    if msvc.enabled(cfg) and msvc.is_asm(source):
+        return msvc.asm_recipe(cfg)
+    return recipe(cfg, source)
+
+
 def recipe(cfg, source=None):
-    """The compiler recipe of `source`'s object (of the project's `flags` when None): a `file_flags`
-    entry changes only its own file's."""
-    inc = [os.path.relpath(d, cfg.root) for d in cfg.include]          # the same in every checkout
-    flags = cfg.flags_for(source) if source else cfg.flags
-    return hashlib.sha1(json.dumps([flags, inc, cfg.bc, PLAIN, DEBUG, 7]).encode()).hexdigest()
+    """The compiler recipe of `source`'s object (of the build's `flags` when None): a `file_flags` entry
+    changes only its own file's."""
+    inc = [_root_rel(cfg, d) for d in cfg.include]                      # the same in every checkout
+    tree = tree_options(cfg)                                            # [] for BC5: its recipe as before
+    ms = cfg.raw.get("msvc") if (cfg.raw.get("toolchain") or "").lower() == "msvc" else None   # msvc.py's groups, names
+    if ms and "asm" in ms:
+        ms = {k: v for k, v in ms.items() if k != "asm"}      # the assembler's flags: its own recipe (asm_recipe)
+    ms = ms or (["studio", studio(cfg)] if studio(cfg) else None)
+    cf = getattr(cfg, "cflags", None)
+    own = cfg.own_flags(source) if source and hasattr(cfg, "own_flags") else []
+    return hashlib.sha1(json.dumps([cfg.flags + own, inc, cfg.bc, PLAIN, DEBUG, 7] + ([tree] if tree else [])
+                                   + ([ms] if ms else []) + ([["cflags", cf]] if cf is not None else [])
+                                   ).encode()).hexdigest()
+
+
+def flags_for(cfg, source):
+    """The build's flags for a source: `cflags` for a C file where the build gives them (config.cflags), then
+    the file's own `file_flags`."""
+    cf = getattr(cfg, "cflags", None)
+    own = cfg.own_flags(source) if hasattr(cfg, "own_flags") else []
+    return (cf if cf is not None and source.lower().endswith(".c") else cfg.flags) + own
 
 
 def command(cfg, source, mode, outdir, extra=None, at=None):
@@ -282,12 +391,44 @@ def command(cfg, source, mode, outdir, extra=None, at=None):
     for p in pre:
         if os.path.dirname(p) not in dirs:
             dirs.append(os.path.dirname(p))
-    names = [(_win(p) if at else os.path.relpath(p, cwd)) for p in pre] + [rel]
-    args = ([mode] + cfg.flags_for(source) + ["-I" + _win(d) for d in dirs] + ["-n" + _win(outdir)]
+    names = [(_win(p) if at else os.path.relpath(p, cwd)) for p in pre] + [_studio_name(cfg, rel)]
+    inc = ["-I" + _win(d) for d in dirs]
+    if studio(cfg).get("include"):
+        inc = ["-I" + ";".join(_studio_include(cfg, source, cwd))]
+    args = ([mode] + flags_for(cfg, source) + inc + tree_options(cfg) + ["-n" + _win(outdir)]
             + (PLAIN if extra is None else list(extra)) + [n.replace("/", "\\") for n in names])
     files = [(p, os.path.splitext(os.path.basename(p))[0]) for p in pre]
     files.append((source, os.path.splitext(os.path.basename(rel))[0]))
     return cwd, args, files
+
+
+def _studio_name(cfg, rel):
+    """The name bcc32 is given for a source (its __FILE__): `studio.srcdir`'s spelling of the library's source
+    directory (BUILTINS.MAK's `SRCdir = code`), whatever the tree's directory is called (Starsiege's `Ts3/Code`)."""
+    sd = studio(cfg).get("srcdir")
+    parts = rel.replace("\\", "/").split("/")
+    if sd and len(parts) == 2 and parts[0].lower() == sd.lower():
+        return sd + "/" + parts[1]
+    return rel
+
+
+def _studio_include(cfg, source, cwd):
+    """`studio.include` as bcc32 is to be given it.  A variant runs in a copy of the library's directory
+    (trial.layout): a relative directory of the path is linked there to the library's own, so a header's
+    __FILE__ is the same."""
+    out = []
+    lib = cfg.libdir(os.path.abspath(source))
+    for d in studio(cfg)["include"]:
+        if not (len(d) > 1 and d[1] == ":") and os.path.abspath(cwd) != os.path.abspath(lib):
+            real, here = os.path.join(lib, *d.split("\\")), os.path.join(cwd, *d.split("\\"))
+            if os.path.isdir(real) and not os.path.lexists(here):
+                os.makedirs(os.path.dirname(here), exist_ok=True)
+                try:
+                    os.symlink(real, here)
+                except FileExistsError:
+                    pass
+        out.append(d)
+    return out
 
 
 def _find(d, name):
@@ -298,12 +439,33 @@ def _find(d, name):
     return None
 
 
+def tree_options(cfg):
+    """What the compiler tree's BCC32.CFG says, when it has none: its own INCLUDE and LIB.  Borland's
+    installer writes that file (BC5's two lines, `-IC:\\BC5\\INCLUDE` and `-LC:\\BC5\\LIB`); a tree copied from
+    a CD (C++Builder 3's) has none.  The file's directories are searched after the command line's (both
+    trees have a `bitset.h` of their own, and the game finds the engine's), so they go after them.  A build
+    whose `studio` names the compiler's directory (`borland`) gets the two under that name."""
+    from . import msvc
+    if msvc.enabled(cfg):
+        return []
+    t = studio(cfg).get("borland")
+    if t:                                   # the tree under the studio's name for it (_map_tree)
+        t = t.rstrip("\\")
+        return ["-I" + t + "\\INCLUDE", "-L" + t + "\\LIB"]
+    if _find(os.path.join(cfg.bc, "BIN"), "bcc32.cfg"):
+        return []
+    return ["-IC:\\BC5\\INCLUDE", "-LC:\\BC5\\LIB"]
+
+
 def compile_one(cfg, source, prefix, extra=None, out=None, at=None):
     """Compile one translation unit.  Returns (object path or None, compiler log, seconds).
     `at` = (directory to run in, the file to compile relative to it): a copy of `source` with other
     text, laid out so that __FILE__ and the include search come out as for `source` itself.
     A file listed under `after` is compiled after its predecessors in one run, into a scratch directory
     of its own; only its object is kept (a predecessor's cached object comes from its own compile)."""
+    from . import msvc
+    if msvc.enabled(cfg):
+        return msvc.compile_one(cfg, source, prefix, extra, out, at)
     source = os.path.abspath(source)
     obj = out or cfg.obj_for(source)
     outdir = os.path.dirname(obj)
@@ -337,7 +499,7 @@ def compile_one(cfg, source, prefix, extra=None, out=None, at=None):
                     return None, "the predecessor %s did not compile in this run:\n%s" % (
                         os.path.relpath(p, cfg.src), log or (r.stdout + r.stderr)[-2000:]), dt
                 if out is None:
-                    after.append([p, sorted({_real(h) for h in (_host(d) for d in omf.load(po)[0].deps) if h})])
+                    after.append([p, _deps_of(cfg, cwd, po)])
         produced = _find(rundir, stem + ".obj") if pre else os.path.join(outdir, stem + ".obj")
         if produced is None or not os.path.exists(produced) or not os.path.getsize(produced):
             return None, log or (r.stdout + r.stderr)[-2000:], dt
@@ -347,7 +509,7 @@ def compile_one(cfg, source, prefix, extra=None, out=None, at=None):
         if pre:
             shutil.rmtree(rundir, ignore_errors=True)
     if out is None:
-        deps = sorted({_real(h) for h in (_host(d) for d in omf.load(obj)[0].deps) if h})
+        deps = _deps_of(cfg, cwd, obj)
         # The stamp is computed from the files as they are now.  A file rewritten while bcc32 ran (a
         # mutation restored by `git checkout`, another process's edit) would stamp an object built from
         # its old text as built from the new: no stamp then, and the next use compiles again.
@@ -360,6 +522,19 @@ def compile_one(cfg, source, prefix, extra=None, out=None, at=None):
         with open(obj + ".json", "w") as f:
             json.dump(m, f)
     return obj, log, dt
+
+
+def _deps_of(cfg, cwd, obj):
+    """The headers an object's dependency records name, as host paths (a studio build's are relative to the
+    directory bcc32 ran in, or on the studio's drive: the real file each stands for)."""
+    if not studio(cfg):
+        return sorted({_real(h) for h in (_host(d) for d in omf.load(obj)[0].deps) if h})
+    out = set()
+    for d in omf.load(obj)[0].deps:
+        h = _studio_host(cfg, cwd, d)
+        if h:
+            out.add(h)              # in the view or the drive's directory, not resolved: a version that takes
+    return sorted(out)              # the header over later is a change of what the link names
 
 
 def _mtime(p):
@@ -382,9 +557,9 @@ def preprocess(cfg, source, prefix, out, at=None):
     rel = os.path.relpath(source, cwd).replace("/", "\\")
     if at:
         cwd, rel = at[0], at[1].replace("/", "\\")
-    flags = [f for f in cfg.flags_for(source) if f.startswith(("-D", "-U"))]
+    flags = [f for f in flags_for(cfg, source) if f.startswith(("-D", "-U"))]
     cmd = (["wine", "C:\\BC5\\BIN\\cpp32.exe"] + flags + ["-I" + _win(d) for d in cfg.include]
-           + ["-I" + _win(os.path.dirname(source)), "-o" + _win(out), rel])
+           + ["-I" + _win(os.path.dirname(source))] + tree_options(cfg)[:1] + ["-o" + _win(out), rel])
     r = subprocess.run(cmd, cwd=cwd, env=_env(prefix), stdin=subprocess.DEVNULL, capture_output=True,
                        text=True, errors="replace")
     log = "\n".join(l for l in (r.stdout + r.stderr).splitlines() if l.startswith(("Error", "Fatal")))
@@ -451,25 +626,26 @@ def _carry(d, o):
     return True, out
 
 
-def _twin_again(cfg, source, prefix, obj, tmp):
+def _twin_again(cfg, source, prefix, obj, tmp, at=None):
     """The plain compile worked and the debug twin did not: on a loaded machine bcc32 under wine
     sometimes produces nothing.  Try once more; if that fails too, drop the cache record so the next
     scan compiles the file again instead of keeping inferred boundaries."""
-    dbg = compile_one(cfg, source, prefix, extra=DEBUG, out=os.path.join(tmp, os.path.basename(obj)))[0]
+    dbg = compile_one(cfg, source, prefix, extra=DEBUG, out=os.path.join(tmp, os.path.basename(obj)), at=at)[0]
     if dbg is None and os.path.exists(obj + ".json"):
         os.unlink(obj + ".json")
     return dbg
 
 
-def boundaries(cfg, source, prefix, obj):
+def boundaries(cfg, source, prefix, obj, at=None):
     """Compile the debug twin and, if its code equals obj's, write obj + '.procs': the exact functions
-    of each real code segment.  Returns True when exact boundaries were written."""
+    of each real code segment.  Returns True when exact boundaries were written.  `at`: the copy obj was
+    compiled from (a variant), which the twin must compile too."""
     side = obj + ".procs"
     tmp = os.path.join(os.path.dirname(obj), ".dbg-" + os.path.basename(obj))
     dbg, log, dt = compile_one(cfg, source, prefix, extra=DEBUG,
-                               out=os.path.join(tmp, os.path.basename(obj)))
+                               out=os.path.join(tmp, os.path.basename(obj)), at=at)
     if dbg is None:
-        dbg = _twin_again(cfg, source, prefix, obj, tmp)
+        dbg = _twin_again(cfg, source, prefix, obj, tmp, at)
     exact, procs = False, []
     if dbg is not None:
         d = omf.load(dbg)[0]
@@ -497,15 +673,19 @@ def _own_procs(obj):
 
 def compile_pair(cfg, source, prefixes, out=None, at=None, extra=None):
     """Plain compile and debug twin; concurrent when two prefixes are given.  Same result as compile_one.
-    `extra`: more options for the plain compile (a precompiled header), only where no twin is needed."""
+    `extra`: more options for the plain compile (a precompiled header), only where no twin is needed.
+    A Microsoft object carries its own function list (msvc.compile_one writes it): no twin."""
+    from . import msvc
+    if msvc.enabled(cfg):
+        return compile_one(cfg, source, prefixes[0], out=out, at=at, extra=list(extra) if extra else None)
     if "-v" in cfg.flags:
         r = compile_one(cfg, source, prefixes[0], out=out, at=at, extra=PLAIN + list(extra) if extra else None)
         if r[0] is None or _own_procs(r[0]):
             return r
     if len(prefixes) < 2:
-        r = compile_one(cfg, source, prefixes[0], out=out)
+        r = compile_one(cfg, source, prefixes[0], out=out, at=at)     # `at` kept: a variant's copy, not the file
         if r[0]:
-            boundaries(cfg, source, prefixes[0], r[0])
+            boundaries(cfg, source, prefixes[0], r[0], at)
         return r
     obj = out or cfg.obj_for(source)
     tmp = os.path.join(os.path.dirname(obj), ".dbg-" + os.path.basename(obj))
@@ -514,7 +694,7 @@ def compile_pair(cfg, source, prefixes, out=None, at=None, extra=None):
         r = compile_one(cfg, source, prefixes[0], out=out, at=at)
         dbg = fd.result()[0]
     if r[0] and not dbg:
-        dbg = _twin_again(cfg, source, prefixes[1], obj, tmp)
+        dbg = _twin_again(cfg, source, prefixes[1], obj, tmp, at)
     exact, procs = False, []
     if r[0] and dbg:
         d = omf.load(dbg)[0]
@@ -593,9 +773,13 @@ def pch(cfg, source, prefix, text, layout):
     of the headers and of the file's text up to its last #include; bcc32 checks it against what it
     reads and does not use one that differs.  Measured on twenty files (scripts/test_sweep.py): the
     objects are byte for byte the plain compile's; a compile takes a quarter of the time.  None for a
-    file listed under `after`: the run's first file would generate the header and use it."""
+    file listed under `after`: the run's first file would generate the header and use it.  None for a C
+    file either: compiled as C (a build's `cflags`), bcc32 5.3 lays out a function's frame by the state a
+    precompiled header leaves (picaNew's `png_do_bgr` and libpng's `png_handle_*`: other frame sizes and
+    offsets with one), so a variant would be judged on code the plain compile does not give."""
     import re
-    if chain(cfg, source):
+    from . import msvc
+    if chain(cfg, source) or msvc.enabled(cfg) or source.lower().endswith(".c"):
         return []
     hdrs = deps(cfg, source)
     if hdrs is None:
@@ -626,6 +810,9 @@ def pch(cfg, source, prefix, text, layout):
 def load_procs(obj_path, o):
     """Attach the debug twin's function list to a loaded object.  Returns True/False (exact or not),
     or None when the object has no boundary record (a library member)."""
+    from . import coff
+    if o.translator == coff.TRANSLATOR:
+        return True                       # a Microsoft object's symbol table is its function list (coff.py)
     try:
         with open(obj_path + ".procs") as f:
             m = json.load(f)

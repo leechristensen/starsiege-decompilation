@@ -20,9 +20,21 @@ name); these it does not:
     unwritten _DATA runs                      an assembled module's `dd ?` / `db N dup(?)`: no record
                                               writes them (`buffer_pairs`; found from the link's objects
                                               and map, paired by the original's own operands)
+    unwritten _TEXT runs                      a library member's code pad given by an iterated-data
+                                              record (the runtime's `xchg bx,bx`, 87 db), which ilink32
+                                              does not write (`buffer_pairs`; paired at the member's
+                                              original address)
 
 Two links of identical input give the same bytes in all of these but the time stamps (ilink32's
 garbage is deterministic), and differ nowhere else; the original's values are as arbitrary.
+
+One kind more is not the linker's but the compiler's, and is counted apart on the `stamp:` line:
+
+  compiler operands                           Borland C++ 5.3's `push imm32` of `_vector_new_ldtc_`'s
+                                              destructor mode when there is no destructor: an address
+                                              in bcc32's own process, whatever its memory held, which
+                                              the runtime never reads to any effect (`_garbage_pairs`,
+                                              omf.garbage_operands)
 
 Each field is found by parsing OUR file's own headers and tables (never at an offset taken from the
 original's layout), checked to lie where that structure says it does, and paired with the original's
@@ -39,6 +51,7 @@ from . import image, pe
 Field = collections.namedtuple("Field", "key off size kind")     # file offset, bytes; kind: "time stamp" | "uninitialised"
 
 TIME, UNINIT = "time stamp", "uninitialised"
+COMPILER = "compiler operand"          # bcc32 5.3's heap garbage in an object (`_garbage_pairs`): not the linker's
 
 
 class Refused(Exception):
@@ -116,7 +129,9 @@ def fields(path):
         sec_name, sec = _section_of(p, irva)
         for e, dll, nm in entries:
             pad = e + 2 + len(nm) + 1
-            if pad % 2:
+            if (2 + len(nm) + 1) % 2:                   # the entry's length, not its address: an import
+                                                        # table whose names start odd (RemapArt.exe) is
+                                                        # packed by length as one that starts even
                 key = "hint/name pad %s %s" % (dll, nm)
                 _check(pad not in covered, "%s: 0x%x belongs to another import structure" % (key, pad))
                 _check(sec is not None and sec["VirtualAddress"] <= pad < sec["VirtualAddress"] + sec["SizeOfRawData"],
@@ -240,6 +255,120 @@ def buffer_pairs(cfg, exe, original):
                 if not any(ig.reloc[v - ig.base] for v in range(ga - 3, ga + (b - a))):
                     h = Field(fk, _off(pg, ga - ig.base, b - a, fk + " (original)"), b - a, UNINIT)
             out.append((f, h))
+    out += _code_pairs(cfg, out_dir, rows, io, ig, po, pg)
+    out += _garbage_pairs(cfg, out_dir, rows, io, ig, po, pg)
+    return out
+
+
+def _garbage_pairs(cfg, out_dir, rows, io, ig, po, pg):
+    """The operands Borland C++ 5.3 writes from its own heap (`omf.garbage_operands`: `_vector_new_ldtc_`'s
+    destructor mode when there is no destructor, which the runtime never reads to any effect), each paired
+    with the same operand of the same function in the original: [(our Field, the original's Field or None)].
+    These the COMPILER leaves, not the linker, so they are a kind of their own (`COMPILER`), counted apart.
+
+    Found from our link only: each site of our objects (never an address read from the original), its
+    segment where the link lays it out (`relocs.places`, from the map), checked to lie inside its module's
+    row of the map's `_TEXT`, with no relocated operand in the four bytes or the three before, the ctor's
+    operand after it relocated, and the instruction bytes around it `6a 00 68 [....] 68`.  The original's
+    place is the function's own original address (state/functions.tsv: the row of the same module and
+    symbol) plus the same offset into the function; there the same instruction bytes and the same
+    relocation pattern must hold, else the site has no counterpart and is left as linked."""
+    import os
+    from . import link, match, relocs
+    objs = link._link_objects(cfg, out_dir)
+    if not any(s.garbage for _, os_ in objs for o in os_ for s in o.sections):
+        return []
+    place = relocs.places(cfg, out_dir, objs)
+    mods = {}
+    for va, ln, key, og in rows["_TEXT"]:
+        mods.setdefault(key, (va, ln))
+    orig = {}
+    try:
+        with open(os.path.join(cfg.state, "functions.tsv")) as f:
+            for line in f:
+                p = line.rstrip("\n").split("\t")
+                if len(p) >= 5 and p[0].startswith("0x"):
+                    orig.setdefault((p[3], p[4]), int(p[0], 16))
+    except OSError:
+        pass
+
+    def frame(img, v):
+        m = img.mem
+        b = v - img.base
+        return (bytes(m[b - 3:b]) == b"\x6a\x00\x68" and m[b + 4] == 0x68 and img.reloc[b + 5]
+                and not any(img.reloc[x - img.base] for x in range(v - 3, v + 4)))
+    out = []
+    for key, os_ in objs:
+        stem = os.path.splitext(key)[0]
+        for o in os_:
+            if not any(s.garbage for s in o.sections):
+                continue
+            units = [u for u in match.split_units(o) if u.is_code]
+            for s in o.sections:
+                for a, b in s.garbage:
+                    u = next((u for u in units if u.sec is s and u.off <= a and b <= u.off + u.size), None)
+                    name = u.name if u is not None else "%s+0x%x" % (s.name, a)
+                    fk = "compiler operand %s %s +0x%x" % (key, name, a - (u.off if u is not None else 0))
+                    base = place.get(id(s))
+                    if base is None:
+                        continue                    # a segment nothing reaches: ilink32 discards it, no bytes
+                    _check(key in mods, "%s: its module has no row in the map's _TEXT" % fk)
+                    va = base + a
+                    mva, mln = mods[key]
+                    _check(mva <= va and va + 4 <= mva + mln, "%s: outside the module's _TEXT in the map" % fk)
+                    _check(frame(io, va), "%s: not `6a 00 68 <operand> 68 <relocated>` with no relocation on it" % fk)
+                    f = Field(fk, _off(po, va - io.base, 4, fk), 4, COMPILER)
+                    h = None
+                    start = None
+                    if u is not None:
+                        # a virtual segment's name is a global symbol: state/ lists a template instance's
+                        # (an inline's, a type descriptor's) under `-`, a 5.3 unit's own function under its module
+                        start = orig.get((stem, u.name)) or (orig.get(("-", u.name)) if s.virtual else None)
+                    if start is not None:
+                        g = start + (a - u.off)
+                        if ig.in_text(g - 3) and ig.in_text(g + 8) and frame(ig, g):
+                            h = Field(fk, _off(pg, g - ig.base, 4, fk + " (original)"), 4, COMPILER)
+                    out.append((f, h))
+    return out
+
+
+def _code_pairs(cfg, out_dir, rows, io, ig, po, pg):
+    """The bytes of a module's _TEXT segment that no enumerated-data record writes: a library member's pad
+    given by an iterated-data record (the 5.02 runtime's `xchg bx,bx` between two functions: RAND.C,
+    SETARGV.C), which ilink32 does not write; it leaves its buffer there, in ours another member's raw code
+    at the same offset (RemapArt.exe: QSORT.C's at SETARGV.C's +0x192 and +0x221).  Each run is paired
+    with the same run of the same module at its original address (`image._layout`: from state/), checked
+    to lie inside the module's row in the map and to hold no relocated operand in either file.  The
+    objects are the link's own and the members of the runtime library ilink32 pulls by itself."""
+    import os
+    from . import link, omf
+    objs = dict(link._link_objects(cfg, out_dir))
+    runtime = {}
+    for lib, rt in link.libraries(cfg):
+        if rt:
+            for name, blob in link.lib_members(lib):
+                runtime.setdefault("%s:%s" % (os.path.basename(lib), name), blob)
+    out = []
+    for va, ln, key, og in rows["_TEXT"]:
+        if key in objs:
+            os_ = objs[key]
+        elif key in runtime:
+            os_ = [omf.parse(runtime[key], key)[0]]
+        else:
+            continue
+        text = [s for o in os_ for s in o.sections if s.cls == "CODE" and not s.virtual]
+        if len(text) != 1 or not text[0].unwritten:
+            continue
+        for a, b in text[0].unwritten:
+            fk = "unwritten %s _TEXT +0x%x" % (key, a)
+            _check(0 <= a < b <= ln, "%s: outside the module's _TEXT" % fk)
+            _check(not any(io.reloc[v - io.base] for v in range(va + a - 3, va + b)),
+                   "%s: a relocated operand reaches into it" % fk)
+            f = Field(fk, _off(po, va + a - io.base, b - a, fk), b - a, UNINIT)
+            h = None
+            if og is not None and not any(ig.reloc[v - ig.base] for v in range(og + a - 3, og + b)):
+                h = Field(fk, _off(pg, og + a - ig.base, b - a, fk + " (original)"), b - a, UNINIT)
+            out.append((f, h))
     return out
 
 
@@ -257,6 +386,7 @@ def stamp(exe, original, cfg=None):
     with open(exe, "rb") as f:
         o = bytearray(f.read())
     nbytes = changed = 0
+    cbytes = cchanged = 0                               # the compiler's operands, counted apart
     unpaired = []
     kinds = collections.Counter()
     for f, h in pairs:
@@ -264,17 +394,28 @@ def stamp(exe, original, cfg=None):
             unpaired.append(f.key)
             continue
         new = g[h.off:h.off + h.size]
-        changed += sum(1 for a, b in zip(o[f.off:f.off + f.size], new) if a != b)
+        d = sum(1 for a, b in zip(o[f.off:f.off + f.size], new) if a != b)
         o[f.off:f.off + f.size] = new
-        nbytes += f.size
+        if f.kind == COMPILER:
+            cbytes += f.size
+            cchanged += d
+        else:
+            nbytes += f.size
+            changed += d
         kinds[f.kind] += 1
     with open(exe, "r+b") as f:
         f.write(o)
-    return {"fields": sum(kinds.values()), "bytes": nbytes, "changed": changed, "kinds": dict(kinds), "unpaired": unpaired}
+    linker = {k: n for k, n in kinds.items() if k != COMPILER}
+    return {"fields": sum(linker.values()), "bytes": nbytes, "changed": changed, "kinds": linker, "unpaired": unpaired,
+            "compiler": {"fields": kinds[COMPILER], "bytes": cbytes, "changed": cchanged}}
 
 
 def line(s):
-    return ("stamp: %d fields, %d bytes set to the original's (%s); %d bytes changed%s" % (
+    c = s.get("compiler") or {}
+    return ("stamp: %d fields, %d bytes set to the original's (%s); %d bytes changed%s%s" % (
         s["fields"], s["bytes"], ", ".join("%d %s" % (n, k) for k, n in sorted(s["kinds"].items())), s["changed"],
+        "; and %d compiler operand%s (bcc32's own garbage: `_vector_new_ldtc_`'s destructor mode with no destructor), "
+        "%d bytes set to the original's, %d changed" % (c["fields"], "" if c["fields"] == 1 else "s", c["bytes"], c["changed"])
+        if c.get("fields") else "",
         "; %d with no counterpart in the original, left as linked: %s" % (len(s["unpaired"]), ", ".join(s["unpaired"][:4]))
         if s["unpaired"] else ""))

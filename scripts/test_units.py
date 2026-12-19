@@ -24,8 +24,9 @@ ENGINE = os.path.join(cfg.src, "engine", "Sim", "code", "netCSDelegate.cpp")
 SQUAD = os.path.join(GAME, "ssSquadCommand.cpp")
 AREA = os.path.join(GAME, "ssAreaDetach.cpp")
 SPAWN = os.path.join(GAME, "ssSpawnState.cpp")
-TMP_A = os.path.join(GAME, "ssTestUnitsA.cpp")
-TMP_B = os.path.join(GAME, "ssTestUnitsB.cpp")
+# the scratch files are made in the version's directory (cfg.real), not in the build's view, which holds links only
+TMP_A = os.path.join(cfg.real(GAME), "ssTestUnitsA.cpp")
+TMP_B = os.path.join(cfg.real(GAME), "ssTestUnitsB.cpp")
 
 
 def ssm(*args):
@@ -97,6 +98,26 @@ def test_outline_matches_tu():
         funcs = [it for it in o["items"] if it["kind"] == "func"]
         assert funcs and all(it["functions"] for it in funcs), path
         print("outline %s: %d items, %d functions, as `ssm tu --all`" % (os.path.basename(path), len(o["items"]), len(mine)))
+
+
+def test_attach_by_name():
+    """An object with no line records (the studio's debug builds, compiled without -v's line numbers; and a 5.3
+    unit's functions, each a virtual segment of its own) still gives each function item its code: by name, in
+    source order, overloads in turn, a constructor and destructor by their class (2026-12-16: `ssm outline`
+    called every function of a 5.3 debug build `no code of its own`)."""
+    from types import SimpleNamespace as NS
+    text = ("int A::f( int x )\n{\n   return x;\n}\n\nint A::f( char *s )\n{\n   return 0;\n}\n\n"
+            "A::A()\n{\n}\n\nA::~A()\n{\n}\n\nint g()\n{\n   return 1;\n}\n")
+    its = units.items(text)
+    us = [NS(name=n, line=None, off=k) for k, n in enumerate(
+        ["@A@f$qi", "@A@f$qpc", "@A@$bctr$qv", "@A@$bdtr$qv", "@g$qv", "@B@h$qv"])]
+    rest = units.attach(its, us, "/nowhere/a.cpp")
+    got = {it.name: [u.name for u in it.units] for it in its if it.kind == "func"}
+    assert [u.name for u in rest] == ["@B@h$qv"], rest
+    fs = [it for it in its if it.kind == "func"]
+    assert [[u.name for u in it.units] for it in fs] == [["@A@f$qi"], ["@A@f$qpc"], ["@A@$bctr$qv"], ["@A@$bdtr$qv"],
+                                                         ["@g$qv"]], got
+    print("attach by name: %d functions placed with no line records" % len(fs))
 
 
 def test_extents():
@@ -691,13 +712,15 @@ def test_move_registration():
 def test_line_pins():
     """`#line N` pins: one in a branch the build skips is not read, a trailing comment is allowed."""
     from ssm import match
-    text = ["a", "#if STARSIEGE_VERSION < 1004   // why", "x", "#line 3", "#endif", "b",
+    text = ["a", "#if TEST_LEVEL < 1004   // why", "x", "#line 3", "#endif", "b",
             "#line 40 // why", "c", "#ifdef FOO", "#line 90", "#endif", "d"]
     saved = match.DEFINES
     try:
-        match.DEFINES = {}
+        match.DEFINES = {}                                  # TEST_LEVEL not a -D macro: the branch counts as read
         assert match._live_pins(text) == [(4, 3), (7, 40), (10, 90)], match._live_pins(text)
-        match.DEFINES = {"STARSIEGE_VERSION": "1004"}
+        match.DEFINES = {"TEST_LEVEL": "1"}                 # defined, 1 < 1004: read
+        assert match._live_pins(text) == [(4, 3), (7, 40), (10, 90)], match._live_pins(text)
+        match.DEFINES = {"TEST_LEVEL": "1004"}
         assert match._live_pins(text) == [(7, 40), (10, 90)], match._live_pins(text)
     finally:
         match.DEFINES = saved
@@ -736,6 +759,7 @@ def test_lane_claim():
 
 if __name__ == "__main__":
     try:
+        test_attach_by_name()
         test_line_pins()
         test_lane_claim()
         test_cover_every_file()

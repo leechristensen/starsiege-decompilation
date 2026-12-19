@@ -13,7 +13,9 @@ resolver holds a call into one to OUR symbol.
   entry's; renamed to a name no import has: REF (before: MATCH, the call voted the name onto the thunk);
 - the master server (`--build mstrsvr`), which imports the runtime: cw32mti.lib names its entries, `_cout` and
   `__argc` are read through their import address table slots (`mov eax,[slot]`: the objects' import flags) and
-  `_main` MATCHes; with the flag taken off the object, REF (the operand is the slot, the name's thunk is not)."""
+  `_main` MATCHes; with the flag taken off the object, REF (the operand is the slot, the name's thunk is not);
+- VMerge: cw32mti.lib's two strchr overloads, one body twice in one segment, each at its own place, and a call of
+  the wrong one REF (`test_twins`)."""
 import os
 import sys
 
@@ -40,6 +42,49 @@ def judge(cfg, image, obj, src, seeds, rename=None):
     r.run()
     u = next(u for u in units if u.va == FUNC and u.is_code)
     return u, r
+
+
+def test_twins(check):
+    """VMerge links cw32mti.lib's __strchr.ASM, two overloads of one body, `jmp ___org_strchr`:
+    `strchr(const char *, int)` at 0x00412aec and `strchr(char *, int)` at 0x00412af1, and both of its callers call
+    the second.  With FindMatch::isMatch's call made the const one's (its `const char *` text before 2026-12-16),
+    the resolver put that overload on its twin's address, both MATCHed there and so did the caller; now each
+    overload sits at its place in the segment and the caller is REF (`Resolver._twin_at`, `_place_twin`)."""
+    os.environ["SSM_BUILD"] = "vmerge"
+    try:
+        cfg = Config()
+    finally:
+        del os.environ["SSM_BUILD"]
+    image = scanmod.pe.Image(cfg.exe)
+    srcs = [os.path.join(cfg.src, f) for f in ("Core/code/volstrm.cpp", "Core/code/tagDictionary.cpp")]
+    built = bcc.build(cfg, srcs)
+    lib = os.path.join(cfg.tree("LIB/CW32MTI.LIB"))
+    for const, lib_first in ((False, False), (True, False), (False, True), (True, True)):
+        scanmod._IMG, scanmod._ROOT = image, cfg.obj
+        scanmod._SOURCES = {label_of(cfg, s): s for s in srcs}
+        units = []
+        for s in (srcs[::-1] if lib_first else srcs):
+            _, err, loaded = scanmod._load(built[s][0])
+            assert err is None, err
+            units += [u for _, us in loaded for u in us]
+        _, err, loaded = scanmod._load(lib)
+        assert err is None, err
+        mine = [u for o, us in loaded if o.label.endswith("__strchr.ASM") for u in us]
+        units = mine + units if lib_first else units + mine
+        if const:
+            for u in units:
+                if "@FindMatch@isMatch$qpct1" in u.names:
+                    u.sec.fixups = [(f, k, "@std@strchr$qpxci" if t == "@std@strchr$qpci" else t, a)
+                                    for (f, k, t, a) in u.sec.fixups]
+        r = Resolver(image, units, None, None)
+        r.placed = {}
+        r.run()
+        at = {n: u for u in units for n in u.names}
+        cx, nc, im = at["@std@strchr$qpxci"], at["@std@strchr$qpci"], at["@FindMatch@isMatch$qpct1"]
+        check(cx.va == 0x00412aec and nc.va == 0x00412af1 and im.status == (REF if const else MATCH),
+              "vmerge: strchr's twins at %s and %s, isMatch calling the %s one %s%s" % (
+                  hex(cx.va or 0), hex(nc.va or 0), "const" if const else "non-const", im.status,
+                  " (the objects in the other order)" if lib_first else ""))
 
 
 def main():
@@ -89,7 +134,7 @@ def main():
     slots = image.slot_names()
     check(image.thunk_names().get("_cout") == 0x00403184 and slots.get("__imp__cout") == 0x004071f4
           and slots.get("__imp___argc") == 0x004071d4, "mstrsvr: _cout's thunk 0x00403184, its slot 0x004071f4")
-    src = os.path.join(cfg.src, "MasterServer/code/mstrsvr.cpp")
+    src = os.path.join(cfg.src, "tools/MasterServer/code/mstrsvr.cpp")
     built = bcc.build(cfg, [src])
     obj = built[src][0]
     assert obj, built[src][1]
@@ -110,6 +155,7 @@ def main():
                   "mstrsvr: _main without _cout's import flag: %s %s" % (u.status, u.badrefs[:1]))
         else:
             check(u.status == MATCH and u.va == 0x00401108, "mstrsvr: _main %s at %s" % (u.status, hex(u.va or 0)))
+    test_twins(check)
     print("FAILED %d" % bad if bad else "all passed")
     return 1 if bad else 0
 

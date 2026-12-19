@@ -528,6 +528,19 @@ void f( Pt *p, float step )
 }
 """, ["constlocal"])
     check("constlocal: a clashing name is refused", not b and refused(s, "constlocal", "clash"))
+    b, s = gen("""
+void f( unsigned char *p, int n )
+{
+   while( n-- )
+   {
+      p[ 0 ] = p[ 0 ] & 31;
+      p[ 1 ] = p[ 1 ] & 31;
+      p += 2;
+   }
+}
+""", ["constlocal"])
+    check("constlocal: an integer local is int in a file that never names Int32 (C: zlib, libpng)",
+          bool(b) and all("Int32" not in v for v in b) and any("int value = 31;" in v for v in b))
 
     # reversecond
     b, s = gen("""
@@ -3625,7 +3638,7 @@ void f( SimSet *set, MHashMap *m, Obj *a, Obj *b )
         text = r0.stdout
         it = [i for i in units.items(text) if i.kind == "func" and i.name == name][0]
         # the headers (ssm.json's src) show CollisionSurface: no destructor
-        vs, skip, dup = shapes.generate(text, it.core[0], it.core[1], ["unwrapblock"], cfg=Config(os.path.join(root, "ssm.json")))
+        vs, skip, dup = shapes.generate(text, it.core[0], it.core[1], ["unwrapblock"], cfg=Config(os.environ.get("SSM_CONFIG") or os.path.join(root, "ssm.json")))
         got = [_function_text(shapes.apply_edits(text, v[3]), name) for v in vs]
         check("real: %s on 25d7316f: unwrapblock writes the text that matched (%s)" % (name, after), want in got)
 
@@ -3820,6 +3833,86 @@ void f( Cache *c, bool flag, int n )
     check("boolcmp: an int and a Bool are not compared with true",
           not has(b, "if( n == true )") and not has(b, "c->loaded() == true") and not has(b, "if( c->count() )"))
     check("boolcmp: the operand that is no bool is refused", refused(s, "boolcmp", "not a bool in view"))
+
+
+def section_siblingdecl():
+    """siblingdecl (2026-12-16): the declarations another run of the file has for the same object and this one
+    does not, added unread at their place in that run's order (HudMtrWeapDisplay::onPreRender, 1.002); the refusal."""
+    src = """
+struct Display { Int32 columnGap, rowGap, baseline, groupWidth, rowHeight, headerGap; };
+struct Hud { Display m_display[ 2 ]; Int32 m_res; Int32 baseline2; void onRender(); void onPreRender(); };
+void Hud::onRender()
+{
+   Int32 columnGap = m_display[m_res].columnGap;
+   Int32 rowGap = m_display[m_res].rowGap;
+   Int32 baseline = m_display[m_res].baseline;
+   Int32 groupWidth = m_display[m_res].groupWidth;
+   Int32 rowHeight = m_display[m_res].rowHeight;
+   Int32 headerGap = m_display[m_res].headerGap;
+   g( columnGap + rowGap + baseline + groupWidth + rowHeight + headerGap );
+}
+void Hud::onPreRender()
+{
+   Int32 columnGap = m_display[m_res].columnGap;
+   Int32 rowGap = m_display[m_res].rowGap;
+   Int32 groupWidth = m_display[m_res].groupWidth;
+   Int32 rowHeight = m_display[m_res].rowHeight;
+   Int32 total = groupWidth * 3;
+   g( columnGap + rowGap + rowHeight + total );
+}
+"""
+    b, s = gen(src, ["siblingdecl"])
+    check("siblingdecl: a declaration the other run has, after the one before it there",
+          has(b, "Int32 rowGap = m_display[m_res].rowGap; Int32 baseline = m_display[m_res].baseline; Int32 groupWidth ="))
+    check("siblingdecl: the other run's last, after this run's last",
+          has(b, "Int32 rowHeight = m_display[m_res].rowHeight; Int32 headerGap = m_display[m_res].headerGap; Int32 total ="))
+    check("siblingdecl: one variant each and one with all (%d)" % len(b),
+          len(b) == 3 and has(b, "Int32 baseline = m_display[m_res].baseline;", "Int32 headerGap = m_display[m_res].headerGap; Int32 total"))
+    b, s = gen(src.replace("Int32 total = groupWidth * 3;", "Int32 baseline = groupWidth * 3;").replace("+ total", "+ baseline"),
+               ["siblingdecl"])
+    check("siblingdecl: a name this function uses is refused, the other still added",
+          len(b) == 1 and has(b, "Int32 headerGap = m_display[m_res].headerGap;") and refused(s, "siblingdecl", "a name this function uses"))
+    b, s = gen(src.replace("   Int32 rowGap = m_display[m_res].rowGap;\n   Int32 groupWidth = m_display[m_res].groupWidth;\n"
+                           "   Int32 rowHeight = m_display[m_res].rowHeight;\n   Int32 total", "   Int32 total"), ["siblingdecl"])
+    check("siblingdecl: one declaration is no run: nothing", not b)
+
+
+def section_byteflag():
+    """byteflag (2026-12-16): a bool local only a callee writes, never read, as a BYTE passed `(bool *)&x`, and
+    back (ScrollCtrl::read, 1.002); a flag that is read is left alone."""
+    b, s = gen("""
+void f( StreamIO &sio )
+{
+   sio.read(&pbaTag);
+   bool constantThumb;
+   sio.read(&constantThumb);
+   g( 0 );
+}
+""", ["byteflag"])
+    check("byteflag: bool x; read(&x) -> BYTE x; read((bool *)&x)",
+          len(b) == 1 and has(b, "BYTE constantThumb; sio.read((bool *)&constantThumb); g( 0 );"))
+    b, s = gen("""
+void f( StreamIO &sio )
+{
+   BYTE temp;
+   sio.read( (bool *) &temp );
+   g( 0 );
+}
+""", ["byteflag"])
+    check("byteflag: and back", len(b) == 1 and has(b, "bool temp; sio.read( &temp ); g( 0 );"))
+    b, s = gen("""
+void f( StreamIO &sio )
+{
+   bool flag;
+   sio.read(&flag);
+   if( flag )
+      g( 0 );
+   BYTE b;
+   sio.read(&b);
+}
+""", ["byteflag"])
+    check("byteflag: a flag that is read: refused; a BYTE passed as it is: nothing",
+          not b and refused(s, "byteflag", "mentioned again"))
 
 
 def section_reread():
@@ -4630,6 +4723,8 @@ def main():
     section_getteruse()
     section_deaddef()
     section_boolcmp()
+    section_siblingdecl()
+    section_byteflag()
     section_reread_addr()
     section_declmove()
     section_scope_label_kinds()
@@ -4903,6 +4998,21 @@ void f( Int32 n )
 }
 """, ["decl"])
     check("decl: initialisers with calls are not swapped", not has(b, "Int32 b = k(); Int32 a = h();"))
+    # the reverse, the assignment right after the bare declaration (GFXFont::getCharInfo, VMerge: under Borland
+    # C++ 5.3's -x the initialised declaration after a static object ends the static's exception context)
+    b, s = gen("""
+void f( Int32 n, Int32 k )
+{
+   static Node bitmap;
+   Int32 index;
+   index = n - k;
+   Int32 other;
+   if( index < 0 )
+      g( index, other );
+}
+""", ["decl"])
+    check("decl: a bare declaration assigned by the next statement -> declared with its initialiser",
+          has(b, "static Node bitmap; Int32 index = n - k; Int32 other;") and not refused(s, "decl", "not first assigned"))
 
     # structcopy, compound on points, cache: these need the class, given in the text
     pt = """

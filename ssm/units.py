@@ -427,6 +427,36 @@ def items(text):
     return merged
 
 
+def _item_key(name):
+    """An item's function name as asm.pretty spells a unit's: `X::X` -> `X::<ctor>`, `X::~X` -> `X::<dtor>`,
+    a C function's `f` -> `_f` as well."""
+    parts = name.split("::")
+    if len(parts) >= 2 and parts[-1] == parts[-2]:
+        parts[-1] = "<ctor>"
+    elif len(parts) >= 2 and parts[-1] == "~" + parts[-2]:
+        parts[-1] = "<dtor>"
+    return "::".join(parts)
+
+
+def _attach_by_name(its, rest):
+    """A unit with no line record (an object compiled without -v's line numbers: the studio's debug builds)
+    goes to the first function item of its name that has none yet, in source order (overloads in turn).
+    Returns the units left."""
+    left = []
+    for u in rest:
+        if u.line and u.line[0]:
+            left.append(u)
+            continue
+        name = asm.pretty(u.name)
+        for it in its:
+            if it.kind == "func" and not it.units and name in (_item_key(it.name), "_" + it.name):
+                it.units.append(u)
+                break
+        else:
+            left.append(u)
+    return left
+
+
 def attach(its, units, path):
     """Give each item the compiled functions whose first line record lies in its statement.  Returns
     the functions that lie in no item's text (from headers, or with no line record)."""
@@ -443,8 +473,9 @@ def attach(its, units, path):
             rest.append(u)
             continue
         its[k].units.append(u)
+    rest = _attach_by_name(its, rest)
     for it in its:
-        it.units.sort(key=lambda u: (u.line[1], u.off))
+        it.units.sort(key=lambda u: (u.line[1] if u.line else it.first, u.off))
         if it.kind in ("other", "data", "include") and it.units:
             it.kind = "macro"                           # a macro that emits code where it stands (`ForceLink(x);`)
         elif it.kind == "func" and not it.units:
@@ -472,7 +503,10 @@ def judge(cfg, src, obj, image, symbols, label_of):
 
 
 def own_units(res):
-    return [u for u in res["units"] if u.is_code and not u.sec.virtual]
+    """The functions the file defines: its `_TEXT`'s, and a Borland C++ 5.3 unit's own virtual segments (it
+    compiles each function to one; `link.own_function`), not its template instances or inline copies."""
+    from . import link
+    return [u for u in res["units"] if u.is_code and (not u.sec.virtual or link.own_function(u.obj, u.sec))]
 
 
 def _va(u):
@@ -846,7 +880,7 @@ def cmd_outline(cfg, a):
     src = os.path.abspath(a.file)
     (j,), _ = judge_files(cfg, [src])
     if j.error:
-        print("ssm outline: cannot read %s: %s" % (os.path.relpath(src), j.error))
+        print("ssm outline: cannot read %s: %s" % (os.path.relpath(cfg.real(src)), j.error))
         return 2
     if j.res is None:
         print(j.log.strip() or "compile failed")
@@ -861,7 +895,7 @@ def cmd_outline(cfg, a):
         listed = [it for it in (rec["listed"] if rec else []) if not getattr(a, "emitted", False) or it.kind == "virt"]
         if a.json:
             import json
-            print(json.dumps({"file": os.path.relpath(src, cfg.root), "placement": [
+            print(json.dumps({"file": os.path.relpath(cfg.real(src), cfg.root), "placement": [
                 {"name": it.name, "pretty": it.pretty, "kind": it.kind, "cause": it.cause, "fix": it.fix, "size": it.size,
                  "our_offset": it.off, "original_offset": it.oo, "original": it.va} for it in listed]}, indent=1))
             return 0
@@ -879,11 +913,11 @@ def cmd_outline(cfg, a):
         return 0
     if a.json:
         import json
-        print(json.dumps(dict(outline_json(j.items, j.rest), file=os.path.relpath(src, cfg.root)), indent=1))
+        print(json.dumps(dict(outline_json(j.items, j.rest), file=os.path.relpath(cfg.real(src), cfg.root)), indent=1))
         return 0
     import sys
     format_outline(j.items, j.rest, src, sys.stdout)
-    rel = os.path.relpath(src, cfg.root)
+    rel = os.path.relpath(cfg.real(src), cfg.root)
     if j.res is not None:
         from . import place
         recs = []
@@ -925,6 +959,22 @@ def _ago(t):
     return "%dm" % (s // 60) if s < 3600 else "%dh %02dm" % (s // 3600, s % 3600 // 60) if s < 86400 else "%dd" % (s // 86400)
 
 
+_ALONE = {}
+
+
+def _judge_alone(item):
+    """(va, status, size, label, symbol) of one file's object judged alone against state/'s symbols (as `ssm tu`
+    judges it): the best verdict at each address."""
+    label, src, obj = item
+    cfg, t = _ALONE["cfg"], _tools()
+    res = scanmod.scan(cfg.exe, [obj], seeds=_ALONE["symbols"], root=cfg.obj, image=_ALONE["image"], sources={label: src})
+    best = {}
+    for u in own_units(res):
+        if u.va is not None and (u.va not in best or t.RANK[u.status] > t.RANK[best[u.va].status]):
+            best[u.va] = u
+    return [(u.va, u.status, u.size, label, u.name) for u in best.values()]
+
+
 def current_rows(cfg, fresh, jobs=None):
     """(rows, how): every function of ours with an address, as (va, status, size, file, symbol).
 
@@ -951,16 +1001,18 @@ def current_rows(cfg, fresh, jobs=None):
            and ("/" not in r[3] or r[3] in labels)]                # a file since deleted has nothing here
     image = scanmod.pe.Image(cfg.exe)
     symbols = t.load_symbols(cfg)
-    for label, src in sorted(changed.items()):
-        obj = built[src][0]
-        if obj is None:
-            continue
-        res = scanmod.scan(cfg.exe, [obj], seeds=symbols, root=cfg.obj, image=image, sources={label: src})
-        best = {}
-        for u in own_units(res):
-            if u.va is not None and (u.va not in best or t.RANK[u.status] > t.RANK[best[u.va].status]):
-                best[u.va] = u
-        out += [(u.va, u.status, u.size, label, u.name) for u in best.values()]
+    work = [(label, src, built[src][0]) for label, src in sorted(changed.items()) if built[src][0] is not None]
+    _ALONE.update(cfg=cfg, image=image, symbols=symbols)
+    if len(work) > 4:
+        # each file judged alone, as `ssm tu` judges it, in forked workers that share the image and symbols
+        import multiprocessing
+        from concurrent.futures import ProcessPoolExecutor
+        with ProcessPoolExecutor(max_workers=jobs or os.cpu_count(), mp_context=multiprocessing.get_context("fork")) as ex:
+            judged = list(ex.map(_judge_alone, work, chunksize=4))
+    else:
+        judged = [_judge_alone(w) for w in work]
+    for rows in judged:
+        out += rows
     how = "state/functions.tsv (written %s ago)" % _ago(os.path.getmtime(fp))
     if changed:
         how += " and %d file%s compiled since, judged now: %s" % (len(changed), "" if len(changed) == 1 else "s",
@@ -1601,7 +1653,7 @@ def _header(cfg, name, here):
     """The path of `#include <name>` as the compiler finds it (the file's directory, the include
     path, Borland's own), case-insensitively; or None."""
     name = name.replace("\\", "/")
-    for d in [here] + list(cfg.include) + [os.path.join(cfg.bc, "INCLUDE")]:
+    for d in [here] + list(cfg.include) + [cfg.tree("INCLUDE")]:
         if "/" in name:
             p = os.path.join(d, name)
             if os.path.isfile(p):
@@ -1823,7 +1875,7 @@ def cmd_move(cfg, a):
     same = src == dest
     for p in (src, dest):
         if not os.path.isfile(p):
-            print("ssm move: no file %s (create DEST first, with its includes); nothing written" % os.path.relpath(p))
+            print("ssm move: no file %s (create DEST first, with its includes); nothing written" % os.path.relpath(cfg.real(p)))
             return 2
     if a.after and a.at_end:
         print("ssm move: give --after or --at-end, not both; nothing written")
@@ -1834,10 +1886,10 @@ def cmd_move(cfg, a):
     sj, dj = judged[0], judged[-1]
     for j in judged:
         if j.error:
-            print("ssm move: cannot read %s: %s; nothing written" % (os.path.relpath(j.path), j.error))
+            print("ssm move: cannot read %s: %s; nothing written" % (os.path.relpath(cfg.real(j.path)), j.error))
             return 2
         if j.res is None:
-            print("ssm move: %s does not compile as it is; nothing written\n%s" % (os.path.relpath(j.path), j.log.strip()[:2000]))
+            print("ssm move: %s does not compile as it is; nothing written\n%s" % (os.path.relpath(cfg.real(j.path)), j.log.strip()[:2000]))
             return 2
     picked, problems = select(sj, a.what)
     if same and not problems:
@@ -1941,7 +1993,7 @@ def cmd_move(cfg, a):
             ", ".join(b.describe() for b in moving), "s" if len(moving) == 1 else "",
             "--after" if a.after else "--at-end" if a.at_end else "address order", "it" if len(moving) == 1 else "them"))
         return 0
-    rel = lambda p: os.path.relpath(p, cfg.root)
+    rel = lambda p: os.path.relpath(cfg.real(p), cfg.root)
     n = len(moving)
     print(("reorder %d function%s within %s" % (n, "" if n == 1 else "s", rel(src))) if same else
           ("move %d function%s from %s to %s" % (n, "" if n == 1 else "s", rel(src), rel(dest))))
@@ -2079,7 +2131,7 @@ def report_gone(cfg, *judged):
 def _after(cfg, t, olds, news, moving, data_before, pool_before, image, on_fail):
     """What the move did to the files: compiles, verdicts that changed, GONE addresses, data and pool
     head that changed."""
-    rel = lambda p: os.path.relpath(p, cfg.root)
+    rel = lambda p: os.path.relpath(cfg.real(p), cfg.root)
     rc = 0
     print()
     for old, new in zip(olds, news):

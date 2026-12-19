@@ -302,6 +302,10 @@ def segments(cfg, out_dir, objs=None, exe=None):
     # the _INIT_/_EXIT_ records at the head of .data: each class's segments in link order, unaligned
     # (`_INIT_` .. `_INITEND_`, then `_EXIT_` .. `_EXITEND_`)
     segrows, bases = link.read_map(link.map_path(cfg, out_dir))
+    if "_TEXT" not in segrows:
+        # `-s -m` (the studio's order in its make rules) writes the publics alone: the last of the two wins
+        raise SystemExit("ssm: %s lists no module segments: ilink32 writes them when -s comes after -m "
+                         "(a build's link.flags)" % link.map_path(cfg, out_dir))
     va = bases["_DATA"][0]
     for cls in ("INITDATA", "EXITDATA"):
         for end in (False, True):

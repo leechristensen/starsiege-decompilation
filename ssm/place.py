@@ -48,6 +48,15 @@ def _align(n):
     return (n + 3) & ~3
 
 
+def instance_start(row, own, v):
+    """The original start of a module with no address, from its first laid-out instance at `v` there: `row` is
+    its row's address in our map and `own` the bytes from it to that instance in ours.  The module's own code
+    starts at a multiple of 4, and so does the instance: a row that starts where the module before it ended
+    (a module with no `_TEXT` bytes: 1.002's ts_template.cpp at 0x0062683a, its stdlib.asm at 0x00673787) holds
+    padding first, which is the module before's, not this one's."""
+    return v - max(0, row + own - _align(row))
+
+
 class Item:
     __slots__ = ("key", "name", "kind", "off", "size", "va", "status", "cause", "fix", "oo", "unit", "room", "voff")
 
@@ -224,7 +233,7 @@ def analyse(cfg, out_dir, keys=None, rows=None):
         if v is None and lst[0][0] in byname:
             v = byname[lst[0][0]][0]
         if v is not None and own >= 0:
-            s = v - _align(own)
+            s = instance_start(va_, own, v)
             if s not in keyat:
                 keyat[s] = key
                 bisect.insort(placed, s)
@@ -303,6 +312,14 @@ def classify(key, items, size, g0, g1, linked_len, st, where, starts, keyat, pla
         """The kept items around an original address: (before, after) names."""
         j = bisect.bisect_left(kva, va)
         return (kept_sorted[j - 1] if j > 0 else None, kept_sorted[j] if j < len(kept_sorted) else None)
+    # our room for each item: to the next item of ours, as laid out.  A virtual segment starts at a multiple
+    # of 4; the functions of one `_TEXT` follow each other as the object has them (Borland C++ 5.3 packs a
+    # debug build's `_STCON0_` and `_STDES0_`, 50 and 48 bytes, back to back), so the room of one is not its
+    # size rounded up
+    laid = sorted((it for it in items if it.off is not None), key=lambda it: it.off)
+    ours_room = {id(a): b.off - a.off for a, b in zip(laid, laid[1:])}
+    if laid:
+        ours_room[id(laid[-1])] = _align(laid[-1].off + laid[-1].size) - laid[-1].off
     rec = {"key": key, "g0": g0, "g1": g1, "size": size, "orig_size": g1 - g0, "linked": linked_len,
            "items": items, "listed": [], "shifted": 0, "shifted_bytes": 0}
     for i, it in enumerate(items):
@@ -340,11 +357,12 @@ def classify(key, items, size, g0, g1, linked_len, st, where, starts, keyat, pla
                          "instance: where its class is first instantiated; README, \"The linked image\")" % between
             continue
         room = oext.get(it.va)
-        if room is not None and _align(it.size) != room and not (it.kind == "virt" and room > _align(it.size)
-                                                                and room - _align(it.size) < 4):
+        mine_room = ours_room.get(id(it), _align(it.size))
+        if room is not None and mine_room != room and not (it.kind == "virt" and room > mine_room
+                                                           and room - mine_room < 4):
             it.cause, it.room = "size", room
-            it.fix = "ours %d bytes (aligned %d), the original's room %d (%s)" % (
-                it.size, _align(it.size), room, it.status or "?")
+            it.fix = "ours %d bytes (%d to what follows it), the original's room %d (%s)" % (
+                it.size, mine_room, room, it.status or "?")
             continue
         if it.off != it.oo:
             rec["shifted"] += 1

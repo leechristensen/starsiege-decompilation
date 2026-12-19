@@ -230,6 +230,15 @@ The kinds (`KINDS`): ifchain, earlyret, ternary, structcopy, compound, loopvar, 
               interleave (k, i, k, i, i, i) are apart, one loop inside the other's is not; `int k;` dropped, k -> i
               (ESCSDelegate::onConnectionAccepted 547 -> 689 of 689).  Here, not in sharedcounter: those counters
               are the function's, declared bare, and the pair is `--cut`'s.  The reverse is splitcounter's
+  siblingdecl a run of declarations each reading one member of the same object (`Int32 rowGap = m_display[ k ].rowGap;`)
+              beside a run elsewhere in the file that reads more of its members -> each declaration this function
+              lacks, added at its place in the other's order and never read (one each, and all): a block of locals
+              copied whole from the function beside it.  No code; one table entry and one value of the optimizer's
+              32-place expression list each, so a later expression gets no place and is read again
+              (HudMtrWeapDisplay::onPreRender, 1.002)
+  byteflag    `bool x;` .. `f( &x )`, x never read -> `BYTE x;` .. `f( (bool *)&x )`, and back: an inline's store
+              through `bool *` is an assignment to a bool or char local, dropped when dead; to an unsigned byte it
+              is a store to memory, kept (ScrollCtrl::read, 1.002: `mov [ebp-0xa],dl`)
 Generated text keeps the function's conventions: the spacing inside `if( .. )`, the indentation
 unit, Allman or Whitesmiths braces, one-line or two-line `if( c ) continue;`.  Statements that are
 moved keep their lines (comments included); statements that are rebuilt lose their comments.
@@ -256,6 +265,7 @@ KINDS = ("ifchain", "earlyret", "ternary", "structcopy", "compound", "loopvar", 
          "gatenest", "earlyblock", "ctorargs", "declswap", "accessortemp", "splitcounter", "forscope",
          "unwrapblock", "wrapblock", "bodydecl", "declmove", "reread", "rereadunsafe",
          "forwhileunsafe", "incuse", "elsebreak", "samereg", "getteruse", "deaddef", "boolcmp",
+         "siblingdecl", "byteflag",
          "emptyblock", "addrderef")
 # kinds that may change the meaning under a condition the parser cannot check (named in each label):
 # off in `--shapes all`, on in the sweep (`SWEEP`)
@@ -3321,7 +3331,7 @@ class Gen:
             if init or ctor or arr:
                 continue
             name = t[name_i].text
-            ms = [i for i in fn.mentions(name) if i > n.t1]
+            ms = [i for i in fn.mentions(name) if i >= n.t1]          # t1 is the first token after: the assignment may follow at once
             if not ms or declared[name] != 1:
                 continue
             first = ms[0]
@@ -6879,7 +6889,9 @@ class Gen:
                 if x.kind == "num" and not re.search(r"[.eE]|[fF]$", x.text) and x.text not in ("0", "1") and \
                         t[i - 1].text not in ("case", "[") and t[i + 1].text != "]":
                     ints.setdefault(x.text, []).append(i)
-            cands += [(lit, occ, "Int32") for lit, occ in ints.items() if len(occ) >= 2 and lit not in floats]
+            # Int32 where the file names it (types.h), else int: a C file (zlib, libpng) has no Int32
+            ity = "Int32" if re.search(r"\bInt32\b", fn.text) else "int"
+            cands += [(lit, occ, ity) for lit, occ in ints.items() if len(occ) >= 2 and lit not in floats]
         seen = set()
         for lit, occ, ty in sorted(cands, key=lambda c: -len(c[1]))[:4]:
             if (lit, occ[0]) in seen:
@@ -10597,6 +10609,126 @@ class Gen:
                          "name and the expression are the tool's)" % (text, fn.line(fn.S(nx)), name),
                          [(at, at, fn.indent(nx) + text + "\n")])
 
+    _SIBLING = r"^[ \t]*((?:const[ \t]+)?[A-Za-z_][\w:]*(?:[ \t]*\*+)?[ \t]+\**(\w+)[ \t]*=[ \t]*%s[ \t]*(?:\.|->)[ \t]*(\w+)[ \t]*;)"
+
+    def siblingdecls(self):
+        """A run of declarations that each read one member of the SAME object (`Int32 rowGap = m_display[ k ].rowGap;`:
+        two or more with one text before the last `.` or `->`) beside a run elsewhere in the file that reads more
+        members of it -> each declaration this function lacks, added at its place in the other run's order and
+        never read; one variant each and one with all.  A block of locals copied whole from the function beside
+        it: the unread ones emit no code, but each is a table entry (a PHANTOM of `alloc --table`) and its right
+        side one more value in the optimizer's 32-place expression list, so a later expression finds the list
+        full, gets no place and is computed or read again (HudMtrWeapDisplay::onPreRender, 1.002: onRender's
+        `baseline` and `headerGap`, and `imul esi,[eax+0x2e8]` where the test's register was taken without)."""
+        fn = self.fn
+        t = fn.t
+        k = "siblingdecl"
+        taken = None
+        for blk in fn.blocks():
+            run = []
+            for n in blk.kids + [None]:
+                site = None
+                if n is not None and n.decl and len(n.decl.decls) == 1:
+                    name, ptr, init, ctor, arr = n.decl.decls[0]
+                    if init and not ctor and not arr and init[1] - init[0] >= 3 and t[init[1] - 1].kind == "id" \
+                            and t[init[1] - 2].text in (".", "->") and pure(t, init[0], init[1]):
+                        site = (n, fn.text[t[init[0]].s:t[init[1] - 3].e], t[init[1] - 1].text)
+                if site:
+                    run.append(site)
+                    continue
+                stems = Counter(s for _, s, _ in run)
+                for stem, cnt in stems.items():
+                    if cnt < 2:
+                        continue
+                    mine = [(m, x) for m, s, x in run if s == stem]
+                    have = {x for _, x in mine}
+                    pat = re.compile(self._SIBLING % r"\s*".join(re.escape(w) for w in re.split(r"\s+", stem)), re.M)
+                    # the other runs of the file: consecutive lines, in file order
+                    runs, last = [], None
+                    for m in pat.finditer(fn.text):
+                        if fn.lo <= m.start() < fn.hi:
+                            continue
+                        ln = fn.line(m.start(1))
+                        if last is not None and ln == last + 1:
+                            runs[-1].append((m.group(1).strip(), m.group(2), m.group(3), ln))
+                        else:
+                            runs.append([(m.group(1).strip(), m.group(2), m.group(3), ln)])
+                        last = ln
+                    adds, seen = [], set()
+                    for other in runs:
+                        for j, (line, name, member, ln) in enumerate(other):
+                            if member in have or member in seen:
+                                continue
+                            if taken is None:
+                                taken = self._names_taken(self._member_names())
+                            if name in taken:
+                                self.refuse(k, "the other run's local has a name this function uses")
+                                continue
+                            before = next((m for z in reversed(other[:j]) for m, x in mine if x == z[2]), None)
+                            after = next((m for z in other[j + 1:] for m, x in mine if x == z[2]), None)
+                            at_node = before or after
+                            if at_node is None:
+                                continue
+                            if fn.text[fn.lstart(fn.S(at_node)):fn.S(at_node)].strip() or not fn._tail_ok(fn.E(at_node)):
+                                self.refuse(k, "the declaration beside it shares its line")
+                                continue
+                            at = fn.lend(fn.E(at_node)) + 1 if before else fn.lstart(fn.S(at_node))
+                            seen.add(member)
+                            adds.append((at, fn.indent(at_node) + line + "\n", line, ln, j))
+                    for at, text, line, ln, _ in adds:
+                        self.add(k, at, "%s added before line %d, never read: the run at line %d has it and this one "
+                                 "does not (no code: one table entry and one expression-list value more)"
+                                 % (line, fn.line(at), ln), [(at, at, text)])
+                    if len(adds) > 1:
+                        by = OrderedDict()
+                        for at, text, line, ln, j in sorted(adds, key=lambda a: (a[0], a[3], a[4])):
+                            by[at] = by.get(at, "") + text
+                        self.add(k, adds[0][0], "all %d declarations the other runs have and this one does not, never "
+                                 "read" % len(adds), [(at, at, text) for at, text in by.items()])
+                run = []
+
+    def byteflags(self):
+        """`bool x;` whose one other mention is `&x`, the whole argument of a call (x written by the callee and never
+        read) -> `BYTE x;` and `(bool *)&x`; and back.  An inline that stores through its `bool *` parameter is
+        folded into a plain assignment to a bool or char local, and an assignment nothing reads is dropped;
+        through a pointer to an unsigned byte it is a store to memory, which stays: `mov [ebp-0xa],dl` after
+        StreamIO::read( bool * )'s `setne dl; and edx,1` (ScrollCtrl::read, 1.002: a format's flag the class has
+        no member for, read into a scratch byte as Control::read's `BYTE temp2;`)."""
+        fn = self.fn
+        t = fn.t
+        k = "byteflag"
+        for n in fn.decls():
+            if n.kind == "for" or len(n.decl.decls) != 1:
+                continue
+            name, ptr, init, ctor, arr = n.decl.decls[0]
+            if ptr or init or ctor or arr:
+                continue
+            ty = fn.tx(n.decl.a, n.decl.b)
+            if ty not in ("bool", "Bool", "BYTE", "UInt8", "unsigned char"):
+                continue
+            uses = [i for i in fn.mentions(t[name].text) if i != name]
+            if len(uses) != 1:
+                if len(uses) > 1 and ty in ("bool", "Bool"):
+                    self.refuse(k, "the flag is mentioned again: read, its store is kept as it is")
+                continue
+            i = uses[0]
+            if t[i - 1].text != "&" or i + 1 >= len(t) or t[i + 1].text != ")":
+                continue
+            ts, te = t[n.decl.a].s, t[n.decl.b - 1].e
+            if ty in ("bool", "Bool"):
+                if t[i - 2].text != "(" or t[i - 3].kind != "id":
+                    continue
+                gap = " " if t[i - 1].s > t[i - 2].e else ""
+                self.add(k, t[i].s, "%s %s; .. ( &%s ) -> BYTE %s; .. ( (bool *)&%s ): the callee's store through "
+                         "the pointer is a store to memory, kept though nothing reads it"
+                         % (ty, t[name].text, t[name].text, t[name].text, t[name].text),
+                         [(ts, te, "BYTE"), (t[i - 1].s, t[i - 1].s, "(bool *)" + gap)])
+            elif i >= 6 and [x.text for x in t[i - 5:i - 1]] == ["(", "bool", "*", ")"] and t[i - 6].text == "(":
+                self.add(k, t[i].s, "%s %s; .. ( (bool *)&%s ) -> bool %s; .. ( &%s ): a bool local takes the "
+                         "callee's store as an assignment, dropped when nothing reads it"
+                         % (ty, t[name].text, t[name].text, t[name].text, t[name].text),
+                         [(ts, te, "bool"), (t[i - 5].s, t[i - 1].s, "")])
+
     def _getter_sites(self, blk):
         """[(statement, whole-?: range, getter text, occurrences [(s, e)], (x, m, (type, plain)))] for the statements
         of blk that initialise a local or assign a name from `G ? .. G-> .. : ..` (G a getter call)."""
@@ -14031,7 +14163,7 @@ _RUNS = ((("onceuse",), "onceuses"), (("swapstmt", "swapunsafe"), "swapstmts"), 
          (("forscope",), "forscopes"), (("unwrapblock",), "unwrapblocks"), (("bodydecl",), "bodydecls"), (("declmove",), "declmoves"),
          (("reread", "rereadunsafe"), "rereads"), (("incuse",), "incuses"), (("elsebreak",), "elsebreaks"),
          (("samereg",), "sameregs"), (("getteruse",), "getteruses"), (("deaddef",), "deaddefs"),
-         (("boolcmp",), "boolcmps"))
+         (("boolcmp",), "boolcmps"), (("siblingdecl",), "siblingdecls"), (("byteflag",), "byteflags"))
 
 
 def _composed(text, first, last, cfg, line, lab, at):

@@ -263,6 +263,27 @@ def needs_another(rows, bodies, nsingle, nvariants):
             if rows[k][2] < 0 and bodies[k][1] is not None and rows[k][0] in ok]
 
 
+def read_source(path):
+    """A source file as text.  The studio's files are in its code page (a `\xb1` in a comment, a `\xe9` in a
+    string), so the bytes that are not UTF-8 are kept as surrogates and `layout` and `--apply` write them back
+    as they were: a variant's copy differs from the file only where the variant changed it."""
+    with open(path, errors="surrogateescape") as f:
+        return f.read()
+
+
+def with_bodies(paths):
+    """`ssm try --with`'s whole alternative files, as (name, text, why) with the text read as `read_source`
+    reads the source (2026-12-16: a copy of g_font.cpp, `\xb1` in a comment, stopped `try` with a
+    UnicodeDecodeError); a file that cannot be read is (name, None, the error)."""
+    out = []
+    for path in paths:
+        try:
+            out.append((os.path.basename(path), read_source(path), ""))
+        except OSError as e:
+            out.append((os.path.basename(path), None, str(e)))
+    return out
+
+
 def layout(cfg, src, text, base, label_of):
     """Write `text` as a copy of src under base, laid out like the real file (same name, same depth
     below its library directory), so it compiles as src would.  -> (copy, `at` for bcc, object path).
@@ -271,13 +292,14 @@ def layout(cfg, src, text, base, label_of):
     lib = os.path.relpath(cfg.libdir(src), cfg.src)
     copy = os.path.join(base, "src", rel)
     os.makedirs(os.path.dirname(copy), exist_ok=True)
-    with open(copy, "w") as f:
+    with open(copy, "w", errors="surrogateescape") as f:
         f.write(text)
     at = (os.path.join(base, "src", lib), os.path.relpath(copy, os.path.join(base, "src", lib)))
     return copy, at, os.path.join(base, "obj", label_of(cfg, src) + ".obj")
 
 
-CACHE_VERSION = 3                # 3: rows carry the lines of our inserted instructions (row[14])
+CACHE_VERSION = 5                # 3: rows carry the lines of our inserted instructions (row[14]); 4: a 5.3 variant compiled as itself;
+                                 # 5: a /Yu variant's #line after the precompiled header's #include (msvc.compile_one)
 DIFF_VERSION = 4                # the scored diffs (asm.distance): 3 charges a flipped conditional jump; 4 keeps `ins`
 PCH = not os.environ.get("SSM_NO_PCH")          # variants compile against a precompiled header where the file's headers allow
 STATS = Counter()           # what the runs of this process did: bodies, text duplicates, cache hits, compiles
@@ -334,7 +356,7 @@ def _cache_key(cfg, src, text, what, at_va, wanted):
     for part in (str(CACHE_VERSION), bcc.recipe(cfg, src), bcc._stamp(deps), bcc.after_key(cfg, src),
                  bcc._content(os.path.join(cfg.state, "symbols.tsv")),
                  bcc._content(os.path.join(cfg.state, "functions.tsv")), bcc._content(cfg.functions or ""),
-                 os.path.relpath(src, cfg.root), str(what), str(at_va), repr(sorted(wanted) if wanted else wanted),
+                 os.path.relpath(cfg.real(src), cfg.root), str(what), str(at_va), repr(sorted(wanted) if wanted else wanted),
                  normalise(text)):
         h.update(part.encode("utf-8", "replace") + b"\0")
     return h.hexdigest()
@@ -497,7 +519,8 @@ def _score(job):
     res = scanmod.scan(cfg.exe, [obj], seeds=_W["symbols"], root=os.path.join(base, "obj"), image=image,
                        sources={_W["label"]: copy})
     shutil.rmtree(base, ignore_errors=True)
-    mine = [u for u in res["units"] if u.is_code and not u.sec.virtual]
+    # the file's own functions: Borland C++ 5.3 puts each in a virtual segment of its own
+    mine = [u for u in res["units"] if u.is_code and (not u.sec.virtual or "5.3" in (u.obj.translator or ""))]
     nmatch = sum(1 for u in mine if u.status == MATCH)
     rr = res["resolver"]
     rr.ends = starts

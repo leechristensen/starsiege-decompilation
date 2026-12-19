@@ -19,8 +19,9 @@ import hashlib
 import json
 import os
 import struct
+from types import SimpleNamespace
 
-from . import asm, imgdata, link, pe, relocs, stamp
+from . import asm, imgdata, link, omf, pe, relocs, stamp
 
 RES_TYPES = {1: "CURSOR", 2: "BITMAP", 3: "ICON", 4: "MENU", 5: "DIALOG", 6: "STRING", 7: "FONTDIR", 8: "FONT",
              9: "ACCELERATOR", 10: "RCDATA", 11: "MESSAGETABLE", 12: "GROUP_CURSOR", 14: "GROUP_ICON",
@@ -355,7 +356,65 @@ def _layout(cfg, out_dir, mapfile):
     rows = {}
     for seg in ("_TEXT", "_DATA", "_BSS"):
         rows[seg] = [(va, ln, names.key(m), orig[seg].get(names.key(m))) for va, ln, m in segs.get(seg, [])]
+    # ilink32 3.0's map starts a 5.3 module's code row where the module before it ended; its first byte, a
+    # segment's, is at the next multiple of 4 (xtrct.cpp: the row at 0x0040111b, main at 0x0040111c)
+    level = {}
+    for k, w, p in tokens:
+        if w not in ("library member",) and os.path.exists(p):
+            try:
+                level[k] = link.function_level(SimpleNamespace(translator=omf.translator(p)))   # the record alone
+            except Exception:
+                level[k] = False
+    # the runtime's members carry no translator record (C++Builder 3's CW32MT.LIB, CW32MTI.LIB): its library
+    # is 5.3's when the build's own units are
+    units53 = any(level.get(k) for k, w, p in tokens if w not in ("library member", "assembly", "prebuilt"))
+    for lib, rt in link.libraries(cfg):
+        if rt:
+            try:
+                five3 = units53 or any(link.function_level(o) for o in omf.load(lib)[:8])
+            except Exception:
+                five3 = units53
+            if five3:
+                for va, ln, k, og in rows["_TEXT"]:
+                    if k.lower().startswith(os.path.basename(lib).lower() + ":"):
+                        level.setdefault(k, True)
+    rows["_TEXT"] = [((va + 3) & ~3, ln - (((va + 3) & ~3) - va), k, og) if level.get(k) and ln else (va, ln, k, og)
+                     for va, ln, k, og in rows["_TEXT"]]
+    lead = _lead_segments(cfg, out_dir, [k for _, _, k, og in rows["_TEXT"] if level.get(k) and og is not None])
+    rows["_TEXT"] = [(va, ln, k, og - lead.get(k, 0) if og is not None else og) for va, ln, k, og in rows["_TEXT"]]
     return rows, bases, len(tokens) > 0
+
+
+def _lead_segments(cfg, out_dir, keys):
+    """{module key: bytes} that a 5.3 module's code holds before its first function with an original address:
+    the module's place (`link.original_places`) is that function's, but ilink32 lays out first the segments
+    the module keeps ahead of it in section order, each at a multiple of 4: a type descriptor (filwstrm.cpp's
+    `@$xt$p11FileWStream`, 26 bytes before FileWStream's constructor in texTable.exe), an instance no row
+    places.  The leading run of the module's laid-out segments (`link.emitted`) with no address in state/."""
+    if not keys:
+        return {}
+    try:
+        em = link.emitted(cfg, out_dir)
+    except OSError:
+        return {}
+    addressed = set()
+    with open(os.path.join(cfg.state, "functions.tsv")) as f:
+        for line in f:
+            r = line.rstrip("\n").split("\t")
+            if len(r) > 4 and r[0].startswith("0x") and r[1] not in ("COPY", "LOST", "EXTRA", "UNUSED"):
+                addressed.add(r[4])
+    out = {}
+    for k in keys:
+        n = 0
+        for name, size in em.get(k, []):
+            if name in addressed:
+                break
+            n += (size + 3) & ~3
+        else:
+            n = 0                                    # nothing of it has an address: no lead to take back
+        if n:
+            out[k] = n
+    return out
 
 
 def data_account(io, ig, rows, seg0, sizes):
@@ -781,7 +840,8 @@ def summary_line(r):
 def noise_line(r):
     """(a): the fields `ssm link` stamps, and whether they now hold the original's values."""
     n = r["noise"]
-    head = "(a) stamped fields (time stamps and uninitialised bytes ilink32 leaves): %d fields, %d bytes (%s)" % (
+    head = "(a) stamped fields (time stamps and uninitialised bytes ilink32 leaves%s): %d fields, %d bytes (%s)" % (
+        "; the compiler operands bcc32 5.3 leaves" if stamp.COMPILER in n["kinds"] else "",
         n["fields"], n["bytes"], ", ".join("%d %s" % (c, k) for k, c in sorted(n["kinds"].items())))
     if not n["differ"]:
         tail = "; all equal the original's"
@@ -1274,6 +1334,10 @@ def cmd_relocs(cfg, a, exe):
 def cmd_image(cfg, a):
     if getattr(a, "state", None):
         cfg.state = os.path.abspath(a.state)
+    from . import msvc
+    if msvc.enabled(cfg):                       # a Microsoft link's PE (mslink.py)
+        from . import mslink
+        return mslink.cmd_image(cfg, a)
     if getattr(a, "relocs", False):
         return cmd_relocs(cfg, a, os.path.join(link.link_dir(cfg), link.exe_name(cfg)))
     if getattr(a, "functions", False):

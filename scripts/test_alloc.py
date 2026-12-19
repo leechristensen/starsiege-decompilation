@@ -12,6 +12,12 @@ os.chdir(ROOT)
 
 from ssm import alloc, config  # noqa: E402
 
+
+def in_view(rel):
+    """A source named as `src/<module path>` -> the file the build compiles (its view, ssm/versions.py)."""
+    c = config.Config()
+    return os.path.join(c.src, rel[len("src/"):]) if rel.startswith("src/") else os.path.abspath(rel)
+
 FILE = "src/game/code/ssMountableTypes.cpp"
 WHAT = "ssDescribeSingleMountedType"     # MATCH at 0x0041a5a4: i EDX, slot EAX, matchingBitCount and descriptionTag EBX
 # (two loops, four named candidates, no stand-in; registerOrReplaceEntry served until its `(void) manager;` went)
@@ -429,7 +435,7 @@ def section_armed(cfg):
     good &= check("break *0x40618e" not in tgt and tgt.count("disable $b_") == 3 + 4
                   and "enable $b_sorted\nenable $b_cut\nenable $b_col" in tgt,
                   "a target run: the later breakpoints armed at the target's sort, all disarmed after its colouring")
-    src = os.path.join(ROOT, FILE)
+    src = in_view(FILE)
     t, why = alloc.table(cfg, src, WHAT)
     if not check(t is not None, "the table of %s (%s)" % (WHAT, why or "")):
         return False
@@ -457,7 +463,7 @@ def section_pad(cfg):
     more records made early (a9ffbe3: `GuiHeadAnimate *head`, `SimpleText *skill`) gives, instruction for
     instruction (599 of 605, 2241 bytes).  Five debugged compiles."""
     good = True
-    src = os.path.join(ROOT, PAD_FILE)
+    src = in_view(PAD_FILE)
     old, new = _git_show("172f013", PAD_FILE), _git_show("a9ffbe3", PAD_FILE)
     if not check(old.count(PAD_SUB[0]) == 1 and new, "the texts of 172f013 and a9ffbe3"):
         return False
@@ -520,7 +526,7 @@ def section_frame_giant():
 def section_table(cfg):
     """--table, --rewrite and --ranges on the matched function, under the debugger."""
     good = True
-    src = os.path.abspath(FILE)
+    src = in_view(FILE)
     t, why = alloc.table(cfg, src, WHAT)
     if not check(t is not None, "the table of %s (%s)" % (WHAT, why or "")):
         return False
@@ -544,7 +550,7 @@ def section_table(cfg):
     # a file-static function: --rewrite scores it (the debugged compile did not fail; the unit was not found by the
     # table's mangled name).  self (c11, 3.00) put just above n (c10, 3.01) gives the original's code
     # (its text before it matched as a Vehicle member, 0ea8ee05^)
-    src = os.path.join(ROOT, "src", "game", "code", "ssSquadCommand.cpp")
+    src = in_view("src/game/code/ssSquadCommand.cpp")
     t, why = alloc.table(cfg, src, "0x004adb90", _git_show("0ea8ee05^", "src/game/code/ssSquadCommand.cpp") or None)
     if check(t is not None, "the table of ssRunCallbackOverSetMembers (%s)" % (why or "")):
         res = alloc.cmd_rewrite(cfg, src, t, ["c11@7"], log=lambda s: None)
@@ -898,7 +904,7 @@ CHAT_PREFIX = (("Int32 message;", ""), ("message = static_cast<const SimMessageE
 def section_scratch_log(cfg):
     """`ssm alloc --scratch` on a known body: HudMtrChatRecieve::processEvent before its fix parts from the original
     at the message's request, a candidate to name; the matched text does not part."""
-    src = os.path.join(ROOT, CHAT)
+    src = in_view(CHAT)
     with open(src) as f:
         text = f.read()
     for old, new in CHAT_PREFIX:
@@ -1449,7 +1455,7 @@ def section_colouring(cfg):
     """A value that dies in a call's statement escapes the call's constraint only when the call is the statement's whole
     right side (no conversion around it): `int t = p->get();` p EAX; `unsigned t = p->get();` (a signedness conversion,
     no code), `m->open( p->get() )` and a mention after the call put p in EBX (showScanMovie, HudMtrWeapDisplay::onAdd)."""
-    src = os.path.join(ROOT, FILE)
+    src = in_view(FILE)
     with open(src) as f:
         probes = f.read() + COLOUR_PROBES
     good = True
@@ -1493,7 +1499,7 @@ void phConstInLoop( PhObj *p, int n )
 def section_phantom(cfg):
     """A dead definition in a loop (`int dead = p->b;`) and a const local (`const int mask = 7;`): an entry of the loop's
     weight (4), made first by the loop pass, flagged PHANTOM by `--table`, and the same code as without it."""
-    src = os.path.join(ROOT, FILE)
+    src = in_view(FILE)
     with open(src) as f:
         probes = f.read() + PHANTOM_PROBES
     good = True
@@ -1522,7 +1528,7 @@ def section_variants_pick(cfg):
     import subprocess
     import tempfile
     from ssm import live as livemod
-    src = os.path.abspath(FILE)
+    src = in_view(FILE)
     with open(src) as f:
         text = f.read()
     old = BREAK[0][0]
@@ -1685,7 +1691,7 @@ bool ssVehicleStatsFitCaps( Vehicle *vehicle, float capMass, float addMass, floa
 def section_frame_open(cfg):
     """`ssm alloc --frame` on an open function: ssVehicleStatsFitCaps before it matched, whose original has a 4-byte
     home before `have`."""
-    with open(os.path.join(ROOT, "src/game/code/ssVehicleModule.cpp"), errors="replace") as f:
+    with open(in_view("src/game/code/ssVehicleModule.cpp"), errors="replace") as f:
         now = f.read()
     marker = "//@WRITTEN 0x00479eb4 ssVehicleStatsFitCaps\n"
     a = now.find(marker)
@@ -1693,7 +1699,7 @@ def section_frame_open(cfg):
     if b < 0:
         return check(False, "--frame on ssVehicleStatsFitCaps: the function's marker is no longer in the file")
     old = now[:a] + FRAME_OPEN_OLD + now[b + 3:]
-    r, why = alloc.frame_log(cfg, os.path.join(ROOT, "src/game/code/ssVehicleModule.cpp"), "0x00479eb4", old)
+    r, why = alloc.frame_log(cfg, in_view("src/game/code/ssVehicleModule.cpp"), "0x00479eb4", old)
     if not check(r is not None, "--frame on ssVehicleStatsFitCaps (%s)" % why):
         return False
     out = "\n".join(alloc.render_frame(r))
@@ -1991,7 +1997,7 @@ def main():
     good &= section_frame_open(cfg)
     if os.environ.get("SCRATCH_ONLY"):
         return 0 if good else 1
-    src = os.path.abspath(FILE)
+    src = in_view(FILE)
     # two solves started together in one checkout and one lane both finish (they shared alloc/solve-0, and
     # one's cleanup deleted the other's gdb script)
     import subprocess

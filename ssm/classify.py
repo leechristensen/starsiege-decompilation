@@ -341,7 +341,7 @@ def _file(job):
     cfg = _T["cfg"]
     obj = cfg.obj_for(src)
     if not bcc.fresh(cfg, src):
-        return [dict(address="0x%08x" % va, function=name, file=os.path.relpath(src, cfg.root), note="object not fresh: run "
+        return [dict(address="0x%08x" % va, function=name, file=os.path.relpath(cfg.real(src), cfg.root), note="object not fresh: run "
                      "`ssm scan` (or `ssm tu` on the file) first") for va, name in want]
     res = scanmod.scan(cfg.exe, [obj], seeds=_T["symbols"], root=cfg.obj, image=_T["image"],
                        sources={cli.label_of(cfg, src): src})
@@ -350,7 +350,7 @@ def _file(job):
     out = []
     for va, name in want:
         u = next((u for u in res["units"] if u.is_code and u.name == name), None)
-        row = dict(address="0x%08x" % va, function=name, file=os.path.relpath(src, cfg.root))
+        row = dict(address="0x%08x" % va, function=name, file=os.path.relpath(cfg.real(src), cfg.root))
         if u is None:
             row["note"] = "not in the object"
             out.append(row)

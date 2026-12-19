@@ -16,9 +16,29 @@ _IMPDEFS = {}
 
 def _impdefs(path):
     if path not in _IMPDEFS:
-        from .omf import impdefs
-        _IMPDEFS[path] = impdefs(path) if os.path.exists(path) else {}
+        from . import coff, omf
+        if not os.path.exists(path):
+            _IMPDEFS[path] = {}
+        else:
+            with open(path, "rb") as f:
+                ms = f.read(8) == b"!<arch>\n"          # a Microsoft import library (short import members)
+            _IMPDEFS[path] = coff.impdefs(path) if ms else omf.impdefs(path)
     return _IMPDEFS[path]
+
+
+_ALIASES = {}
+
+
+def _aliases(path):
+    """A Microsoft library's weak-external aliases (coff.aliases); {} for any other file."""
+    if path not in _ALIASES:
+        from . import coff
+        _ALIASES[path] = {}
+        if os.path.exists(path):
+            with open(path, "rb") as f:
+                if f.read(8) == b"!<arch>\n":
+                    _ALIASES[path] = coff.aliases(path)
+    return _ALIASES[path]
 
 
 # The key an operand pointing at an import's address table slot is judged by: the linker name with this
@@ -55,6 +75,13 @@ class Image:
         self._thunks = None
         self._names = None
         self.data = (sec[".data"][1], sec[".data"][1] + sec[".data"][2])
+        # Microsoft's link (6.00) puts the constants (string literals, virtual tables) in an .rdata before
+        # .data; a data unit is searched in both.  ilink32 (2.25) writes .data first, and .rdata holds
+        # only its debug directory there.
+        self.linker = struct.unpack_from("<BB", raw, opt + 2)
+        self.microsoft = self.linker[0] >= 6
+        if self.microsoft and ".rdata" in sec and sec[".rdata"][1] < sec[".data"][1]:
+            self.data = (sec[".rdata"][1], self.data[1])
         # relocation sites: a byte flag per image byte and a prefix count for O(1) range queries
         flag = bytearray(hi)
         _, rva, vsize, rsize, roff = sec[".reloc"]
@@ -70,6 +97,33 @@ class Image:
             j += size
         self.reloc = bytes(flag)
         self.nreloc = flag.count(1)
+        self.ilt = self._ilt()
+
+    ILT_MIN = 8               # `jmp` entries in a row, from the head of .text, that make an incremental-link table
+
+    def _ilt(self):
+        """{thunk va: the function it jumps to} of an incrementally linked image (Microsoft's link
+        /incremental:yes): .text opens with a table of `jmp rel32` entries, one per function the link may
+        move, after a few `int3`s, and every call or pointer to such a function in the image points at its
+        entry.  A unit's operand is followed through it (`follow`).  {} for an image without one (every
+        Borland image: c0w32's code opens .text)."""
+        lo, hi = self.text
+        m, b = self.mem, self.base
+        o = lo - b
+        while o < hi - b and m[o] == 0xCC:
+            o += 1
+        out = {}
+        while o + 5 <= hi - b and m[o] == 0xE9:
+            t = o + 5 + struct.unpack_from("<i", m, o + 1)[0] + b
+            if not lo <= t < hi:
+                break
+            out[o + b] = t
+            o += 5
+        return out if len(out) >= self.ILT_MIN else {}
+
+    def follow(self, va):
+        """va, or the function an incremental-link thunk at va jumps to."""
+        return self.ilt.get(va, va)
 
     def off(self, va):
         return va - self.base
@@ -125,17 +179,29 @@ class Image:
         entry name itself: the names our objects' references carry, so both sides print alike."""
         if self._names is not None:
             return self._names
-        names = {}
+        names, defs = {}, {}
         for lib in IMPORT_LIBS:
             for internal, (dll, entry) in _impdefs(lib).items():
+                defs.setdefault(internal, (dll, entry))
                 k = names.setdefault((dll.lower(), entry), [])
                 if internal not in k:
                     k.append(internal)
+        if self.microsoft:
+            # OLDNAMES.LIB's weak externals: `stricmp` is the runtime's `_stricmp` entry
+            for lib in IMPORT_LIBS:
+                for alias, name in _aliases(lib).items():
+                    if name in defs and alias not in defs:
+                        k = names[(defs[name][0].lower(), defs[name][1])]
+                        if alias not in k:
+                            k.append(alias)
         out = {}
         for slot, (dll, entry) in self.imports().items():
             known = sorted(names.get((dll.lower(), entry), []), key=lambda n: (n != entry, n))
-            if entry not in known and not entry.startswith("#"):
-                known.append(entry)                # an object naming the entry itself (a .asm source's `wsprintfA`)
+            if entry not in known and not entry.startswith("#") and not self.microsoft:
+                # an object naming the entry itself (a .asm source's `wsprintfA`); never in a Microsoft image,
+                # whose objects name every import by its decorated name (`_exit` is MSVCRTD's `exit`, and
+                # the entry `_exit` is `__exit`'s)
+                known.append(entry)
             out[slot] = (dll, entry, known)
         self._names = out
         return out

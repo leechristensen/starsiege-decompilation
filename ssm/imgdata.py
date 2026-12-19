@@ -73,7 +73,9 @@ def collect(cfg, out_dir, image, g, order, state=None, symbols=None, objs=None, 
                     r = line.rstrip("\n").split("\t")
                     if len(r) >= 4:
                         datatsv[(r[2], r[3])] = (int(r[0], 16), int(r[4]) if len(r) > 4 else 0)
-    srcs = {link._rel(cfg, s) for s in cfg.sources()}
+    # the assembled sources too: an .asm module's _DATA lies between its neighbours' (mpMerger's vector.asm,
+    # 48 bytes before base.cpp's), so the module before it ends no chain to the one after it
+    srcs = {link._rel(cfg, s) for s in list(cfg.sources()) + link.asm_sources(cfg)}
     placed = collections.defaultdict(dict)             # label -> {(plain name, size): va}
     for va, st, size, mod, name, _ in state:
         if va is not None and st in ("MATCH", "REF"):
@@ -170,13 +172,18 @@ def _own_tables(e, s):
 
 
 def exact_end(e, s=None):
-    """Where the module's data ends in the original, when its virtual tables are placed there (they
-    come last in a module's _DATA): the end of the last of them."""
+    """Where the module's data ends in the original, when its virtual tables are placed there: the end of
+    the last of them, and what our layout has after that table (a 5.02 module's tables come last in its
+    _DATA; a 5.3 debug unit's exception tables, `_$ECT..` virtual segments, may follow them: palMap's 56
+    bytes in VMerge and picaNew)."""
     s = e.start if s is None else s
     if s is None:
         return None
     ts = _own_tables(e, s)
-    return max(va + size for name, off, size, va in ts) if ts else None
+    if not ts:
+        return None
+    name, off, size, va = max(ts, key=lambda t: t[3])
+    return va + max(size, e.ours - off)
 
 
 def _fits(e, s):

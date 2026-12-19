@@ -19,6 +19,7 @@ from collections import Counter, defaultdict
 
 from . import pe
 from .omf import ABS, REL, TLS
+from .coff import TRANSLATOR as COFF
 
 MATCH, REF, DIFF, LOST, EXTRA = "MATCH", "REF", "DIFF", "LOST", "EXTRA"
 # A virtual code segment (template instance, out-of-line inline, thunk set) that nothing the link lays out
@@ -146,6 +147,22 @@ def split_units(obj):
     return units
 
 
+def garbage_in(unit):
+    """The unit's compiler-garbage operands (`omf.garbage_operands`) as [(start, end)] within the unit."""
+    g = getattr(unit.sec, "garbage", ())
+    if not g:
+        return []
+    lo, hi = unit.off, unit.off + unit.size
+    return [(a - lo, b - lo) for a, b in g if lo <= a and b <= hi]
+
+
+def garbage_note(unit):
+    """The words a row carries for a unit with such operands, or ""."""
+    g = garbage_in(unit)
+    return ("compiler garbage set aside: %s (bcc32's heap, `_vector_new_ldtc_`'s destructor mode with no "
+            "destructor; the stamp sets the original's)" % ", ".join("+0x%x" % a for a, _ in g)) if g else ""
+
+
 def _gaps(unit):
     """Fixup-free byte runs of a unit: [(start, end)].
 
@@ -153,12 +170,17 @@ def _gaps(unit):
     does not write them.  The runtime pads a function with `xchg bx,bx` (87 db) in an iterated-data
     record, and in the linked image those bytes are whatever ilink32's buffer held (00 00 after RAND.C's
     _srand, 17 8b after SETARGV.C's __setargv): the six such ranges our link lays out each hold the
-    original's bytes there and none holds 87 db."""
+    original's bytes there and none holds 87 db.
+
+    So are the operands Borland C++ 5.3 writes from its own heap (`Section.garbage`: `_vector_new_ldtc_`'s
+    destructor mode with no destructor, omf.garbage_operands): wild, as a relocated operand's bytes are,
+    with nothing to resolve (`garbage_in` names them on the row)."""
     skip = [(o, o + 4) for (o, kind, target, addend) in unit.fixups()]
     if unit.sec.unwritten and not unit.sec.virtual:
         lo, hi = unit.off, unit.off + unit.size
         skip += [(max(a, lo) - lo, min(b, hi) - lo) for a, b in unit.sec.unwritten if a < hi and b > lo]
-        skip.sort()
+    skip += garbage_in(unit)
+    skip.sort()
     out, pos = [], 0
     for a, b in skip:
         if a > pos:
@@ -256,10 +278,15 @@ def implied(image, unit, va, fixup):
     """The address the image gives this fixup's target symbol (target base, addend removed)."""
     o, kind, target, addend = fixup
     site = va + o
+    # an incrementally linked image (Microsoft's) calls and points at a function through its thunk: the
+    # target is the function the thunk jumps to (pe.Image.follow; no thunks, no change)
+    ilt = getattr(image, "ilt", None)
     if kind == ABS:
-        return (image.u32(site) - addend) & 0xFFFFFFFF
+        v = image.u32(site)
+        return ((image.follow(v) if ilt else v) - addend) & 0xFFFFFFFF
     if kind == REL:
-        return (site + 4 + image.i32(site) - addend) & 0xFFFFFFFF
+        v = (site + 4 + image.i32(site)) & 0xFFFFFFFF
+        return ((image.follow(v) if ilt else v) - addend) & 0xFFFFFFFF
     if kind == TLS:
         return (image.u32(site) - addend) & 0xFFFFFFFF     # the target's offset in the thread-local block
     return None
@@ -302,6 +329,7 @@ class Resolver:
         self._inst_note = {}                     # template key -> what is known of an instance that has no address
         self._heard = set()
         self._layouts = {}
+        self._shapes = {}                        # id(unit) -> its bytes, fixups blanked, and fixups (`_twin_at`)
         self._tables, self._cuts = set(), {}
         self.whole = seeds is None                # every object is here (a scan), not one file checked against the last scan
         names = image.thunk_names() if hasattr(image, "thunk_names") else {}
@@ -311,6 +339,7 @@ class Resolver:
         # points at (`_key`)
         self.slot_at = image.slot_names() if hasattr(image, "slot_names") else {}
         self._defset = None
+        self._coff_rows = None                   # a Microsoft object's functions in section order (_comdat_neighbours)
 
     def _defined(self):
         """Every name the linked objects define (their publics), and the image's imports."""
@@ -433,6 +462,8 @@ class Resolver:
             if not img.is_reloc(site):
                 return                                 # not the same table: stop believing it
             tv = img.u32(site)
+            if getattr(img, "ilt", None):
+                tv = img.follow(tv)
             if isinstance(target, str):
                 self.votes[target][(tv - a2) & 0xFFFFFFFF] += 1
             elif target.virtual:
@@ -472,6 +503,58 @@ class Resolver:
                     want = nb.va + (u.off - nb.off)
                     if want not in out:
                         out.append(want)
+            for want in self._comdat_neighbours(u):
+                if want not in out:
+                    out.append(want)
+        return out
+
+    PAD_CC = 0xCC
+
+    def _comdat_neighbours(self, u):
+        """Where a Microsoft object's function sits by its placed neighbours: compiled with /Gy (which /ZI
+        implies) each function is a COMDAT section of its own, and the link lays an object's out in section
+        order, each at a multiple of its alignment (16), with `int3` padding between them (the length varies:
+        an incremental link leaves room to grow).  The function before ends, a run of 0xCC follows, and the
+        next aligned byte that is not padding starts this one; or the run of 0xCC before the function after
+        ends where this one does, and it starts after the padding before it, at the aligned address nearest
+        to where its size puts it (a function of another size is placed for its diff).  The neighbours are
+        sections, each by its first unit: a function's exception funclets (`.text$x`, named by their
+        `__ehhandler$`) are laid out apart from the functions, in a run of their own, so each kind is
+        a row of its own.  [] for any other object."""
+        rows = self._coff_rows
+        if rows is None:
+            rows = self._coff_rows = {}
+            by = defaultdict(list)
+            for x in self.units:
+                if x.is_code and not x.sec.virtual and not x.off and getattr(x.obj, "translator", None) == COFF:
+                    by[(id(x.obj), x.sec.name.startswith("__ehhandler$"))].append(x)
+            for row in by.values():
+                row.sort(key=lambda x: x.sec.index)
+                for k, x in enumerate(row):
+                    rows[id(x)] = (row, k)
+        if id(u) not in rows:
+            return []
+        row, k = rows[id(u)]
+        img, out = self.image, []
+        lo, hi = img.text
+        mem, base = img.mem, img.base
+        al = max(1, u.sec.align)
+        size = u.sec.size
+        if k and row[k - 1].va is not None and row[k - 1].how != "target":
+            p = row[k - 1].va + row[k - 1].sec.size - base
+            while p < hi - base and (mem[p] == self.PAD_CC or (p + base) % al):
+                p += 1
+            out.append(p + base)
+        if k + 1 < len(row) and row[k + 1].va is not None and row[k + 1].how != "target":
+            p = row[k + 1].va - 1 - base
+            while p >= lo - base and mem[p] == self.PAD_CC:
+                p -= 1
+            end = p + 1
+            # this function's start: an aligned byte after padding, the nearest to where our size puts it
+            starts = [a for a in range((end - size - 64) & ~(al - 1), end, al)
+                      if a > lo - base and mem[a - 1] == self.PAD_CC and mem[a] != self.PAD_CC]
+            if starts:
+                out.append(min(starts, key=lambda a: abs(a - (end - size))) + base)
         return out
 
     def _linked_reach(self):
@@ -566,9 +649,94 @@ class Resolver:
             else:
                 pending.append(u)
         pending = self._propagate(pending)
+        pending = self._split_sections(pending)
         pending = self._instances(pending, shared)
         pending = self._order_neighbours(pending)
+        pending = self._text_before_segments(pending)
         self._settle(pending)
+
+    def _split_sections(self, pending):
+        """A section split into several units (a Microsoft function's `.text$x` funclets, cut at their
+        labels) is one block in the image: every unit of it sits at the section's one base plus its offset.
+        Where the placed units disagree, the base is the one a unit placed by a reference to it says (the
+        function's `push offset __ehhandler$..` names its handler); the units placed elsewhere only by a
+        neighbour are taken back and put at that base when their bytes are there (CBrushGroupDialog's
+        constructor's first three funclets, the same bytes as its destructor's, were put after the funclets
+        before them in section order).  Returns what is still unplaced."""
+        by = defaultdict(list)
+        for u in self.units:
+            if getattr(u.obj, "translator", None) == COFF:        # a Borland _TEXT is many functions, not one block
+                by[id(u.sec)].append(u)
+        img, moved = self.image, False
+        for us in by.values():
+            if len(us) < 2:
+                continue
+            placed = [u for u in us if u.va is not None]
+            bases = {u.va - u.off for u in placed}
+            if len(bases) < 2 and len(placed) == len(us):
+                continue
+            said = Counter(u.va - u.off for u in placed if self._voted(u)[u.va] > 0)
+            if len(said) != 1:
+                continue
+            base = next(iter(said))
+            for u in us:
+                va = base + u.off
+                if u.va == va or not (va in u.cands or check(img, u, va)):
+                    continue
+                if u.va is not None:
+                    if self._voted(u)[u.va] > 0:
+                        continue
+                    self._unplace(u)
+                self._place(u, va, "ref")
+                moved = True
+        if moved:
+            pending = self._propagate([u for u in pending if u.va is None])
+        return [u for u in pending if u.va is None]
+
+    def _text_before_segments(self, pending):
+        """A unit compiled one function to a segment (Borland C++ 5.3, the volume tools' compiler) keeps
+        in `_TEXT` only its static constructor and destructor (`_STCON0_`, `_STDES0_`: 11 and 16 bytes, too
+        short to search for, and nothing refers to them from code; C++Builder 3's runtime members alike: XXV.CPP's
+        `_TEXT` is one unnamed 43-byte initialiser), and ilink32 lays every module out as its `_TEXT` followed
+        by the virtual segments it owns, each at a multiple of 4.  So `_TEXT` ends at the first of them: where
+        the module's own placed segments start, less `_TEXT`'s size rounded to 4.  Read for a module none of
+        whose `_TEXT` is placed, from segments no other module defines (so they are its own); the place is
+        taken when the bytes there are `_TEXT`'s."""
+        img = self.image
+        defs = defaultdict(int)
+        for u in self.units:
+            if u.sec.virtual and u.is_code:
+                defs[u.key] += 1
+        mods = {}
+        for u in self.units:
+            if u.is_code:
+                mods.setdefault(id(u.obj), []).append(u)
+        placed_any = False
+        for us in mods.values():
+            own = [u for u in us if not u.sec.virtual]
+            if not own or any(u.va is not None for u in own):
+                continue
+            # its own segments: those no other module defines, and in a whole scan with a link order also
+            # those it defines first in link order, the copy the link keeps (`kept`): itr3dmimport.cpp's
+            # segments start with `TPolyVertex::TPolyVertex`, an inline other units define too
+            segs = [u.va for u in us if u.sec.virtual and u.va is not None
+                    and (defs[u.key] == 1 or (self.kept and self.kept.get(u.sec.name) is u.sec))]
+            if not segs:
+                continue
+            text = own[0].sec
+            first = min(segs)
+            al = max(1, text.align)
+            room = (text.size + 3) & ~3
+            good = [c for c in range(first - room - 3, first - room + 1)
+                    if not c % al and ((c + text.size + 3) & ~3) == first and img.in_text(c)
+                    and all(check(img, u, c + u.off) for u in own)]
+            if len(good) == 1:
+                for u in own:
+                    self._place(u, good[0] + u.off, "segments")
+                placed_any = True
+        if not placed_any:
+            return pending
+        return self._propagate([u for u in pending if u.va is None])
 
     def _order_neighbours(self, pending):
         """A module of one code segment and no template instances, none of whose functions is placed, sits
@@ -630,6 +798,63 @@ class Resolver:
             return pending
         return self._propagate([u for u in pending if u.va is None])
 
+    def _twin_at(self, u, va):
+        """The twin of `u` placed at `va`, or None: a unit of the same segment with the same bytes and the same
+        fixup targets.  Twins check at each other's address, so a caller's vote for one can put it on the
+        other's, and two functions of one segment never share an address.  cw32mti.lib's __strchr.ASM is
+        `jmp ___org_strchr` twice, `strchr(const char *, int)` at +0 and `strchr(char *, int)` at +5: a call of
+        the const one voted it onto the other's address, both MATCHed there, and the caller calling the wrong
+        overload was MATCH (VMerge's FindMatch::isMatch).  Twins at distinct addresses are left alone: a
+        prebuilt member of another revision than our source (rbts.lib's ts_matRender.cpp, its one-`ret`
+        functions) has its twins each at its own address, whatever the segment's layout says."""
+        if u.sec.virtual:
+            return None
+        row = self.text_units.get((u.obj.label, u.sec.index))
+        if not row or len(row) < 2:
+            return None
+        shape = self._twin_shape
+        me = None
+        for x in row:
+            if x is not u and x.va == va:
+                if me is None:
+                    me = shape(u)
+                if shape(x) == me:
+                    return x
+        return None
+
+    def _place_twin(self, u, va):
+        """Place `u` at `va`, where its bytes are; when a twin already holds `va` (`_twin_at`), the segment's
+        offsets say which of the two is there: `u` there and the twin moved by their distance, or the twin kept
+        and `u` put at its distance from it, whichever alone has both on their bytes.  False when neither."""
+        x = self._twin_at(u, va)
+        if x is None:
+            return self._place(u, va, "ref")
+        img = self.image
+        a = va - u.off + x.off                    # u at va, the twin where the segment puts it
+        b = va - x.off + u.off                    # the twin kept, u where the segment puts it
+        ok_a = check(img, x, a) and self._twin_at(x, a) in (None, u)
+        ok_b = check(img, u, b) and self._twin_at(u, b) is None
+        if ok_a == ok_b:
+            return False
+        if ok_a:
+            self._unplace(x)
+            self._place(u, va, "ref")
+            self._place(x, a, "ref")
+        else:
+            self._place(u, b, "ref")
+        return True
+
+    def _twin_shape(self, u):
+        s = self._shapes.get(id(u))
+        if s is None:
+            d = bytearray(u.data())
+            fx = []
+            for (o, kind, target, addend) in u.fixups():
+                d[o:o + 4] = b"\0\0\0\0"
+                fx.append((o, kind, target if isinstance(target, str) else id(target), addend))
+            s = self._shapes[id(u)] = (bytes(d), tuple(fx))
+        return s
+
     def _propagate(self, pending):
         """Place what the placed units imply, until nothing more follows."""
         img = self.image
@@ -639,8 +864,7 @@ class Resolver:
             rest = []
             for u in pending:
                 for va in self._guesses(u):
-                    if va in u.cands or check(img, u, va):
-                        self._place(u, va, "ref")
+                    if (va in u.cands or check(img, u, va)) and self._place_twin(u, va):
                         changed = True
                         break
                 else:
@@ -697,6 +921,9 @@ class Resolver:
                         self._unplace(u)
                         pending.append(u)
             pending = self._propagate(pending)
+        # 1b. A Microsoft object's instances between two placed ones of its own (`_comdat_fill`).
+        if self._comdat_fill(pending):
+            pending = self._propagate([u for u in pending if u.va is None])
         # 2. No reference: the instance is among the code after the module that instantiates it.
         reach = self._reachable()
         taken = set(self._seeded)
@@ -752,6 +979,107 @@ class Resolver:
                 rest.append(u)
         return rest
 
+    def _comdat_fill(self, pending):
+        """Place a Microsoft object's unplaced functions by its placed ones.  Under /Gy each function, its
+        own or an instance, is a COMDAT section; an incremental link keeps every one (/OPT:NOREF), called or
+        not, and lays out those an object is the first to define in its section order, each at a multiple
+        of its alignment after `int3` padding (an instance an earlier object defined is left out).  So a run
+        of unplaced sections after a placed one is laid out from its end, one after the other, and before a
+        placed one back from its start, each ending where the padding before the next begins.  Believed
+        while each one's bytes are there: the whole run when it meets the placed section at its other end,
+        else only from a neighbour of the object's own (never an instance, which an earlier object may have
+        put elsewhere).  Zed's Map<String,DWORD>::begin() const, called by nothing; GlobalEnvironment's
+        static initialisers, before an inline destructor.  True when it placed any."""
+        img = self.image
+        mem, base = img.mem, img.base
+        lo, hi = img.text
+        waiting = {id(u) for u in pending if u.va is None and u.is_code}
+        if not waiting:
+            return False
+        held = {u.va for u in self.units if u.va is not None}
+        by = defaultdict(list)
+        for x in self.units:
+            if (x.is_code and not x.off and getattr(x.obj, "translator", None) == COFF
+                    and not x.sec.name.startswith("__ehhandler$")):
+                by[id(x.obj)].append(x)
+        placed = False
+
+        def fits(x, va):
+            return (lo <= va < hi - x.sec.size and va not in held
+                    and not (x.sec.virtual and va in self._denied[x.key])
+                    and (va in x.cands or check(img, x, va)))
+
+        def forward(row, k, j):
+            out, va = [], None
+            prev = row[k - 1]
+            p = prev.va + prev.sec.size - base
+            for i in range(k, j + 1 if j < len(row) else j):
+                al = max(1, row[i].sec.align)
+                while p < hi - base and (mem[p] == self.PAD_CC or (p + base) % al):
+                    p += 1
+                va = p + base
+                if i == j or not fits(row[i], va):
+                    break
+                out.append(va)
+                p = va + row[i].sec.size - base
+            return out, va
+
+        def backward(row, k, j):
+            out = []
+            p = row[j].va - base
+            for i in range(j - 1, k - 1, -1):
+                while p > lo - base and mem[p - 1] == self.PAD_CC:
+                    p -= 1
+                va = p + base - row[i].sec.size
+                if va % max(1, row[i].sec.align) or not fits(row[i], va):
+                    break
+                out.append(va)
+                p = va - base
+            return out[::-1]
+        ok = lambda x: x is not None and x.va is not None and x.how != "target"
+
+        def own(idx, at):
+            # one side alone: the object's own functions, up to its first instance (which an earlier object
+            # may have laid out, so that what follows sits elsewhere and an instance of the same bytes is
+            # where it was expected)
+            got = {}
+            for i, v in zip(idx, at):
+                if row[i].sec.virtual:
+                    break
+                got[i] = v
+            return got
+        for row in by.values():
+            row.sort(key=lambda x: x.sec.index)
+            k = 0
+            while k < len(row):
+                if row[k].va is not None or id(row[k]) not in waiting:
+                    k += 1
+                    continue
+                j = k
+                while j < len(row) and row[j].va is None and id(row[j]) in waiting:
+                    j += 1
+                prev = row[k - 1] if k else None
+                nxt = row[j] if j < len(row) else None
+                got = {}
+                if ok(prev):
+                    at, end = forward(row, k, j)
+                    if len(at) == j - k and ok(nxt) and end == nxt.va:
+                        got = dict(zip(range(k, j), at))
+                    else:
+                        got = own(range(k, k + len(at)), at)
+                if not got and ok(nxt):
+                    at = backward(row, k, j)
+                    got = own(range(j - 1, j - 1 - len(at), -1), at[::-1])
+                for i, v in sorted(got.items()):
+                    x = row[i]
+                    for y in (self.by_key[x.key] if x.sec.virtual else [x]):
+                        if y.va is None:
+                            self._place(y, v, "between")
+                    held.add(v)
+                    placed = True
+                k = j + 1
+        return placed
+
     def _reachable(self):
         """Template keys our own functions use, directly or through other template members: an
         instance nothing uses was not linked (Borland emits a class template's members whether or not
@@ -791,6 +1119,15 @@ class Resolver:
     def _settle(self, pending):
         img = self.image
         matched = [u for u in self.units if u.va is not None]
+        # A library member's function whose bytes occur in the middle of another module's matched function
+        # is not there: the other function holds a copy of its code (vt.exe's m_matf.asm, linked, spells
+        # out m_base.asm's _m_sqrtf_RealF inside _m_Point3F_lenf; m_base.asm is not linked)
+        inside = self._inside_matched(matched)
+        drop = [u for u in matched if u.obj.prebuilt and u.is_code and inside(u.va, u.obj.label)]
+        for u in drop:
+            self._unplace(u)
+        if drop:
+            matched = [u for u in self.units if u.va is not None]
         # one address per symbol: a matched definition is authoritative, otherwise the references vote
         defs = defaultdict(Counter)
         for u in matched:
@@ -817,7 +1154,10 @@ class Resolver:
         for u in matched:
             want = sym.get(u.key)
             if want is not None and want != u.va:
-                if check(img, u, want):
+                if self._twin_at(u, want) is not None:
+                    # its twin's address: the definition holds, and a caller voting there calls the other
+                    sym[u.key] = u.va
+                elif check(img, u, want):
                     u.va, u.how = want, "ref"
                 elif "|" in u.key and u.mark is None:
                     # Callers inside the file name this function by position, not by symbol.  Where its
@@ -825,6 +1165,11 @@ class Resolver:
                     # calling another function, however many of them there are.  (A `//@` marker is the
                     # exception: it is believed over the match, and the callers that disagree show REF.)
                     sym[u.key] = u.va
+            # a public name whose votes put it on its twin's address (`_twin_at`) is where it is defined: a
+            # caller voting there calls the other overload
+            for n in u.names:
+                if n != u.key and sym.get(n, u.va) != u.va and self._twin_at(u, sym[n]) is not None:
+                    sym[n] = u.va
         self.symbols = sym
         self.tls = {k: c.most_common(1)[0][0] for k, c in self.tlsvotes.items() if c}
         self.conflicts = {k: c for k, c in self.votes.items() if len(c) > 1}
@@ -1138,6 +1483,8 @@ class Resolver:
                     if not m:
                         continue
                     va = int(m.group(0), 16)
+                    if getattr(img, "ilt", None):
+                        va = img.follow(va)                    # a call through an incremental-link thunk
                     if img.in_text(va) and (not starts or va in starts):
                         for t in ts:
                             said[id(t)][va] += 1
@@ -1504,7 +1851,8 @@ class Resolver:
         k = bisect.bisect_right(self._starts, va)
         end = self._starts[k] if k < len(self._starts) else self.image.text[1]
         mem = self.image
-        while end > va + 1 and mem.bytes_at(end - 1, 1) == b"\x90":
+        pad = (b"\x90", b"\xcc") if getattr(mem, "microsoft", False) else (b"\x90",)   # Microsoft's link pads with int3
+        while end > va + 1 and mem.bytes_at(end - 1, 1) in pad:
             end -= 1
         return min(end - va, 65536)
 
@@ -1560,10 +1908,15 @@ def claimed(image, units, also=(MATCH,)):
     """The bytes of .text the scan claims, as a mask over .text, and {kind: bytes}:
       functions  the bytes of the units whose status is in `also` (MATCH: each image byte counted once);
       padding    a run of fewer than PAD_RUN `nop`s (0x90) with claimed bytes on both sides: the alignment
-                 a function or a module is given (bcc32's inside an object, ilink32's between modules);
+                 a function or a module is given (bcc32's inside an object, ilink32's between modules); in a
+                 Microsoft image (`pe.Image.microsoft`) a run of `int3` (0xCC) of any length with claimed bytes
+                 on both sides, the room link.exe leaves after each COMDAT function (about a quarter of its
+                 size, to a multiple of 16: `Resolver._comdat_neighbours`);
       thunks     the import thunks (`jmp [IAT slot]`, `pe.Image.import_thunks`), which ilink32 makes after the
-                 last module, one per imported entry;
-      fill       the zeros from the last thunk to the end of the section.
+                 last module, one per imported entry; in a Microsoft image each thunk's six bytes alone (they
+                 are the import libraries' members, laid out in groups where the link pulls them, with code
+                 between the groups);
+      fill       the zeros from the last thunk to the end of the section (not in a Microsoft image).
     `ssm link` + `scripts/test_link.py` check that the linked image has the original's bytes in each of the
     last three (taken back by the module distance): what the link reproduces.  An open function's bytes
     are never claimed, nor a pad beside one (one side unclaimed)."""
@@ -1574,14 +1927,20 @@ def claimed(image, units, also=(MATCH,)):
             seen[u.va - lo:u.va - lo + u.size] = b"\1" * u.size
     kinds = Counter(functions=sum(seen))
     th = sorted(va for va in (image.import_thunks() if hasattr(image, "import_thunks") else {}) if lo <= va <= hi - 6)
+    ms = getattr(image, "microsoft", False)
     last = lo
-    if th:
+    if th and ms:
+        for va in th:
+            new = 6 - sum(seen[va - lo:va - lo + 6])
+            seen[va - lo:va - lo + 6] = b"\1" * 6
+            kinds["thunks"] += new
+    elif th:
         # the thunks and the two bytes that take each DLL's group of them to a multiple of 4 (bytes ilink32
         # leaves holding its buffer's contents: `ssm link` stamps them with the original's, README "The stamp")
         first, last = th[0], min(hi, (th[-1] + 6 + 3) & ~3)
         seen[first - lo:last - lo] = b"\1" * (last - first)
         kinds["thunks"] += last - first
-    if th and last < hi and not image.bytes_at(last, hi - last).strip(b"\0"):
+    if th and not ms and last < hi and not image.bytes_at(last, hi - last).strip(b"\0"):
         seen[last - lo:] = b"\1" * (hi - last)
         kinds["fill"] += hi - last
     mem, base = image.mem, image.base
@@ -1591,6 +1950,16 @@ def claimed(image, units, also=(MATCH,)):
             k += 1
             continue
         j = k
+        if ms and mem[lo - base + k] == 0xCC:
+            while j < n and not seen[j] and mem[lo - base + j] == 0xCC:
+                j += 1
+            if 0 < k and j < n and seen[j]:
+                seen[k:j] = b"\1" * (j - k)
+                kinds["padding"] += j - k
+            while j < n and not seen[j]:
+                j += 1
+            k = j
+            continue
         while j < n and not seen[j] and j - k < PAD_RUN:
             j += 1
         if 0 < k and j < n and seen[j] and j - k < PAD_RUN and \
@@ -1664,7 +2033,7 @@ def _branch(kind, expr):
     condition is not one of the build's own macros compared with a number (then it counts as read)."""
     if kind == "if":
         m = _CMP.match(expr)
-        if m and (m.group(1) in DEFINES or m.group(1) == "STARSIEGE_VERSION"):
+        if m and m.group(1) in DEFINES:
             try:
                 have = int(DEFINES.get(m.group(1), 0))          # an undefined macro reads as 0
             except ValueError:

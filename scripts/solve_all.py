@@ -83,8 +83,8 @@ def todo(cfg, module=None):
             r = line.rstrip("\n").split("\t")
             if len(r) < 5 or r[1] != "DIFF" or "/" not in r[3] or (module and module not in r[3]):
                 continue
-            path = os.path.join("src", r[3] + ".cpp")
-            if not os.path.exists(os.path.join(ROOT, path)):
+            path = os.path.join(cfg.src, r[3] + ".cpp")         # the build's view (ssm/versions.py)
+            if not os.path.exists(path):
                 continue
             rows.append({"file": path, "address": r[0], "function": r[4], "size": int(r[2]) if r[2].isdigit() else 0})
     shared = Counter((r["file"], r["address"]) for r in rows)

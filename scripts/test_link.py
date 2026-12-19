@@ -31,6 +31,18 @@ def run(*args):
     return r.returncode, r.stdout + r.stderr
 
 
+def start(*args):
+    """`ssm ARGS` started in the background (a command that only reads the link, run beside the checks that
+    follow); `finish` waits for it and gives what `run` gives."""
+    return subprocess.Popen([os.path.join(ROOT, "bin", "ssm")] + list(args), cwd=ROOT, stdout=subprocess.PIPE,
+                            stderr=subprocess.STDOUT, text=True)
+
+
+def finish(p):
+    text, _ = p.communicate()
+    return p.returncode, text
+
+
 def stable(text):
     return [l for l in text.splitlines() if not l.startswith(("time:", "output:", "link: "))] + \
         [re.sub(r"PE written: \S+", "PE written", l) for l in text.splitlines() if l.startswith("link: ")]
@@ -169,7 +181,12 @@ def test_stamp(cfg, out, exe, stamped, check):
     rows, _, _ = image._layout(cfg, out, link.map_path(cfg, out))
     blank = place.unwritten(cfg, out, rows)
     io = pe.Image(exe)
-    buf = [(f, h) for f, h in pairs if f.key.startswith("unwritten ")]
+    buf = [(f, h) for f, h in pairs if f.key.startswith("unwritten ") and " _DATA " in f.key]
+    code = [(f, h) for f, h in pairs if f.key.startswith("unwritten ") and " _TEXT " in f.key]
+    # the code runs: a runtime member's LIDATA pad (RAND.C's `xchg bx,bx`), two bytes each, paired
+    check(code and all(f.size == 2 and h is not None for f, h in code)
+          and "unwritten cw32mt.lib:RAND.C _TEXT +0x1a" in {f.key for f, _ in code},
+          "the code runs (%d) are two-byte LIDATA pads, each paired, RAND.C's among them" % len(code))
     sec = next(s for s in io.sections if s[0] == ".data")
     va = {f.key: sec[1] + f.off - sec[4] for f, _ in buf}                            # .data: VA from file offset
     outside = [f.key for f, _ in buf if not all(v in blank for v in range(va[f.key], va[f.key] + f.size))]
@@ -198,6 +215,267 @@ def test_stamp(cfg, out, exe, stamped, check):
         check(r2["noise"]["differ"] and r2["noise"]["stamped"] == "no-stamp",
               "ssm image says a --no-stamp PE was not stamped (%d fields differ)" % len(r2["noise"]["differ"]))
     shutil.rmtree(raw, ignore_errors=True)
+
+
+def test_compiler_operands_synthetic(check):
+    """omf.garbage_operands takes `_vector_new_ldtc_`'s destructor mode only with no destructor (`6a 00`), no
+    fixup on it, a relocated ctor after it and seven arguments in all; never a real mode after `push offset dtor`."""
+    from ssm import omf
+
+    def sec(code, fixups):
+        s = omf.Section("_TEXT", "CODE", False, len(code), 0)
+        s.data = bytes(code)
+        s.fixups = sorted(fixups)
+        return s
+    call = omf.VECTOR_NEW
+    # push 0; push 0x01f30918; push offset ctor; push 3; push 6; push 0x10; lea edx,[esp+0x54]; push edx; call
+    null = bytes.fromhex("6a00" "681809f301" "6800000000" "6a03" "6a06" "6a10" "8d542454" "52" "e800000000")
+    fx = [(8, omf.ABS, "@ctor", 0), (len(null) - 4, omf.REL, call, 0)]
+    check(omf.garbage_operands(sec(null, fx)) == ((3, 7),), "garbage operand: the destructor mode with no destructor")
+    check(omf.garbage_operands(sec(null, fx + [(3, omf.ABS, "@x", 0)])) == (),
+          "garbage operand: not when the operand carries a fixup")
+    check(omf.garbage_operands(sec(null, [fx[1]])) == (), "garbage operand: not when the ctor is not relocated")
+    check(omf.garbage_operands(sec(null, [fx[0], (len(null) - 4, omf.REL, "@other", 0)])) == (),
+          "garbage operand: not for a call to another function")
+    # with a destructor (the 5.3 runtime's allstl.cpp): push offset dtor; push 1; push offset ctor; ..
+    dtor = bytes.fromhex("6800000000" "6a01" "6800000000" "6a01" "6a0e" "6a08" "8b5508" "52" "e800000000")
+    fx = [(1, omf.ABS, "@dtor", 0), (8, omf.ABS, "@ctor", 0), (len(dtor) - 4, omf.REL, call, 0)]
+    check(omf.garbage_operands(sec(dtor, fx)) == (), "garbage operand: never with a destructor (a real mode)")
+    # one argument fewer: not the shape
+    short = bytes.fromhex("6a00" "681809f301" "6800000000" "6a03" "6a06" "6a10" "e800000000")
+    check(omf.garbage_operands(sec(short, [(8, omf.ABS, "@ctor", 0), (len(short) - 4, omf.REL, call, 0)])) == (),
+          "garbage operand: not with six arguments")
+
+
+def test_asm_log(check):
+    """link.asm_log: TASM32's Error lines when it has them; wine's fault line when it crashed, not the
+    tail of the debugger's process list (which read `pcss.exe`, 2026-12-16)."""
+    err = "Turbo Assembler  Version 5.2\n**Error** code\\x.asm(3) Undefined symbol: FOO\nError messages:    1\n"
+    check(link.asm_log(err) == "**Error** code\\x.asm(3) Undefined symbol: FOO", "asm log: the Error line")
+    crash = ("wine: Unhandled page fault on read access to 0000001C at address 0041CC95 (thread 0110), "
+             "starting debugger...\n000000e0 rpcss.exe\n\t000000e4    0     \n")
+    check(link.asm_log(crash).startswith("TASM32.EXE crashed (wine: Unhandled page fault"),
+          "asm log: a crash says so")
+
+
+def test_instance_start_synthetic(check):
+    """place.instance_start: a module with no address starts where its first laid-out instance puts it, less its
+    own code; a row that begins at the end of the module before it (no `_TEXT` bytes of its own) begins with that
+    module's padding.  1.002: ts_template.cpp's row 0x0062683a, 158 bytes to glidein.cpp, Vector<TS::Face>::resize
+    (155 bytes) at 0x0062683c; stdlib.asm's row 0x00673787, 61 bytes, _stricmp (59 bytes) at 0x00673788: both
+    start AT their instance (ts_shadow.cpp and netPacketStream.cpp were each 4 bytes short: "size 8")."""
+    from ssm import place
+    got = [place.instance_start(0x0062683a, 158 - 156, 0x0062683c), place.instance_start(0x00673787, 61 - 60, 0x00673788),
+           place.instance_start(0x00401000, 12, 0x00500010), place.instance_start(0x00401000, 0, 0x00500010),
+           place.instance_start(0x00401002, 14, 0x00500010)]
+    check(got == [0x0062683c, 0x00673788, 0x00500004, 0x00500010, 0x00500004],
+          "instance_start: a row's leading padding is not the module's own code (%s)" % ["0x%08x" % x for x in got])
+
+
+def test_own_function_synthetic(check):
+    """link.own_function: a 5.3 virtual segment is a unit's own function unless its QUALIFIER (the name before
+    `$q`, or a const or volatile member's `$xq`, `$wq`) holds a template's `%`, `$x` or `$vsn`; a template named by a parameter's type does not count."""
+    from types import SimpleNamespace as NS
+    o53 = NS(translator="Borland C++ 5.3 for Win32 Copyright (c) 1993, 1998 Borland International")
+    o52 = NS(translator="Borland C++ 5.0")
+    seg = lambda name: NS(virtual=True, name=name)
+    own = ["@ITRBSPBuild@buildTree$qqrp11ITRGeometryp12%Vector$tul%4bool", "@readNameBuffer$qqrr8StreamIOr11%Vector$tc%",
+           "@ITRPortal@buildPVS$qqrp11ITRGeometry", "@Persistent@Base@store$xqr8StreamIOi", "@A@f$wqv"]
+    other = ["@%Vector$tul%@resize$qqri", "@Persistent@%TaggedClass$t8ITRShape%@$bdtr$qqrv", "@$xt$12ITRShapeEdit",
+             "@SimGame@3$vsn", "@%Vector$tp22ITRBasicLighting@Light%@$bctr$qqrv"]
+    bad = [n for n in own if not link.own_function(o53, seg(n))] + [n for n in other if link.own_function(o53, seg(n))]
+    check(not bad and not link.own_function(o52, seg(own[0])) and not link.own_function(o53, NS(virtual=False, name=own[2])),
+          "own_function: a template in a parameter's type is the unit's own function, in the qualifier an instance "
+          "(wrong: %s)" % bad)
+
+
+def test_compiler_operands(check):
+    """zedBuild.exe (Borland C++ 5.3): its two compiler operands (ITRPortal::buildPVS, itrportal's _STCON0_) are
+    found from our objects, paired at the functions' original addresses, and stamped; a --no-stamp link
+    differs from the stamped one only inside the listed fields, those two among them, and the stamped
+    file is the original."""
+    os.environ["SSM_BUILD"] = "zedbuild"
+    try:
+        zcfg = Config(os.environ.get("SSM_CONFIG") or os.path.join(ROOT, "ssm.json"))
+    finally:
+        del os.environ["SSM_BUILD"]
+    out = os.path.join(zcfg.work, "test-link-zed")
+    raw = os.path.join(out, "no-stamp")
+    shutil.rmtree(out, ignore_errors=True)
+    rc, text = run("--build", "zedbuild", "link", "--out", out)
+    rc2, text2 = run("--build", "zedbuild", "link", "--out", raw, "--no-stamp")
+    exe, unst = os.path.join(out, link.exe_name(zcfg)), os.path.join(raw, link.exe_name(zcfg))
+    check(rc == rc2 == 0 and os.path.exists(exe) and os.path.exists(unst)
+          and re.search(r"and 2 compiler operands .*8 bytes set to the original's, 5 changed", text),
+          "zedbuild: the stamp line counts 2 compiler operands apart (%s)" % next(
+              (l for l in text.splitlines() if l.startswith("stamp")), text[-200:]))
+    if not (os.path.exists(exe) and os.path.exists(unst)):
+        return
+    pairs = stamp.all_pairs(zcfg, unst, zcfg.exe)
+    comp = [(f, h) for f, h in pairs if f.kind == stamp.COMPILER]
+    names = {f.key.split(" ")[3] for f, _ in comp}
+    check(len(comp) == 2 and all(h is not None for _, h in comp)
+          and names == {"@ITRPortal@buildPVS$qqrp11ITRGeometry", "_STCON0_"},
+          "zedbuild: buildPVS's and _STCON0_'s operands, each paired (%s)" % [f.key for f, _ in comp])
+    with open(exe, "rb") as f:
+        s = f.read()
+    with open(unst, "rb") as f:
+        u = f.read()
+    with open(zcfg.exe, "rb") as f:
+        g = f.read()
+    inside = {x for f, _ in pairs for x in range(f.off, f.off + f.size)}
+    ops = {x for f, _ in comp for x in range(f.off, f.off + f.size)}
+    d = [i for i in range(len(u)) if u[i] != s[i]] if len(u) == len(s) else None
+    check(d is not None and all(i in inside for i in d) and sum(1 for i in d if i in ops) == 5,
+          "zedbuild: --no-stamp differs from stamped only in the stamped fields, 5 bytes of them in the compiler "
+          "operands (%s bytes differ)" % (len(d) if d is not None else "size"))
+    check(s == g, "zedbuild: the stamped link is the original byte for byte")
+    # a 5.3 unit's own function whose parameter names a template (`buildTree( .., Vector<UInt32> *, .. )`) is
+    # its module's, not a template instance's: `ssm image` finds every function at its place and no byte of
+    # .text differs at the modules' original addresses (it reported 9564 bytes "elsewhere" when state/ gave
+    # such functions module `-`)
+    p_scan = start("--build", "zedbuild", "scan", "--check")
+    rc, itext = run("--build", "zedbuild", "image", exe)
+    check(rc == 0 and "functions inside their modules: 0 items not at their place" in itext
+          and re.search(r"^as linked: \.text at the modules' original addresses: 0 of \d+ bytes differ", itext, re.M),
+          "zedbuild image: every function at its place, 0 bytes of .text differ at the modules' addresses (%s)" % (
+              "; ".join(l for l in itext.splitlines() if l.startswith(("functions inside", "as linked: .text")))))
+    # the scan claims every byte of .text: the runtime's members too short for the search (del.cpp,
+    # pureerr.cpp, ..) are hand lines of link.order, judged and placed there
+    rc, stext = finish(p_scan)
+    m = re.search(r"^\.text: (\d+) of (\d+) bytes are ours", stext, re.M)
+    check(rc == 0 and m is not None and m.group(1) == m.group(2),
+          "zedbuild scan: every byte of .text is claimed (%s)" % (m.group(0) if m else stext[-200:]))
+    shutil.rmtree(out, ignore_errors=True)
+
+
+def test_debug_build(check):
+    """The studio's debug builds (Borland C++ 5.3): linked and stamped each is the original, and `ssm image` finds
+    every function at its place and every module's .text and .data at the original's address the original's.
+    texTable: filwstrm.cpp's code opens with the type descriptor `@$xt$p11FileWStream`, 26 bytes no row of
+    state/ places, before its first function (image._lead_segments; it reported 776 bytes of .text "elsewhere"
+    with the file identical).  mpMerger: a debug `_STCON0_` and `_STDES0_` share one `_TEXT`, back to back at
+    50 and 48 bytes, not each rounded to 4 (place.classify; 14 functions were "size"); vector.asm's 48 bytes of
+    _DATA lie before base.cpp's (imgdata.collect takes the assembled sources: base.cpp was placed at
+    colorMatcher.cpp's end, 274 bytes of .data "differed"); the assembler is BC5's TASM, as the game's, with the
+    library's own `inc` (`/iinc`, config and link._asm_include)."""
+    for build in ("textable", "mpmerger"):
+        os.environ["SSM_BUILD"] = build
+        try:
+            tcfg = Config(os.environ.get("SSM_CONFIG") or os.path.join(ROOT, "ssm.json"))
+        finally:
+            del os.environ["SSM_BUILD"]
+        out = os.path.join(tcfg.work, "test-link-" + build)
+        shutil.rmtree(out, ignore_errors=True)
+        rc, text = run("--build", build, "link", "--out", out)
+        exe = os.path.join(out, link.exe_name(tcfg))
+        check(rc == 0 and os.path.exists(exe), "%s: ssm link writes a PE" % build)
+        if not os.path.exists(exe):
+            continue
+        rc, itext = run("--build", build, "image", exe)
+        check(rc == 0 and "functions inside their modules: 0 items not at their place" in itext
+              and re.search(r"^as linked: \.text at the modules' original addresses: 0 of \d+ bytes differ", itext, re.M)
+              and re.search(r"^as linked: \.data at the modules' original addresses: 0 of \d+ bytes differ", itext, re.M)
+              and re.search(r"^file: identical ", itext, re.M),
+              "%s image: identical, every function at its place, 0 bytes of .text and .data differ at the modules' "
+              "addresses (%s)" % (build, "; ".join(l for l in itext.splitlines()
+                                                   if l.startswith(("functions inside", "as linked: .", "file:")))))
+        shutil.rmtree(out, ignore_errors=True)
+
+
+def test_exact_end_synthetic(check):
+    """imgdata.exact_end: a module's data ends after its last virtual table AND what our layout has after that
+    table.  A 5.3 debug unit's exception tables (`_$ECT..` virtual segments) may follow its tables: picaNew's
+    palMap.cpp has 56 bytes of them, and g_bitmap.cpp was placed 56 bytes early ("-56", "+56", 1031 content bytes
+    of .data "differing" in a file whose .data differs only in pointers to code that moved)."""
+    from ssm import imgdata
+    e = imgdata.Ev("palMap", "_DATA")
+    e.ours, e.start = 0x2a0, 0x1000
+    e.tables = [("@A@", 0x200, 0x14, 0x1200), ("@B@", 0x214, 0x34, 0x1214)]       # 56 bytes after the last
+    f = imgdata.Ev("g_pal", "_DATA")
+    f.ours, f.start = 0x248, 0x2000
+    f.tables = [("@C@", 0x200, 0x48, 0x2200)]                                      # tables last: as before
+    got = (imgdata.exact_end(e), imgdata.exact_end(f))
+    check(got == (0x12a0, 0x2248), "exact_end: the bytes after the last virtual table count (0x%x, 0x%x)" % got)
+
+
+def test_debug_dll_build(check):
+    """picaNew (5.3 debug, the runtime DLL): its link pulls no runtime member link.order does not name, and `ssm
+    image` sees every module where the original has it and every byte of .data at its module's address the
+    original's.  The runtime's members carry no translator record: their C++ functions (vdelldtc.cpp's
+    `_vector_delete_ldtc_`, ..) are virtual segments of a 5.3 member, placed by the hand lines' modules
+    (link.function_segments), and their map rows start where the row before ended (image._layout rounds them to
+    4 as a 5.3 unit's).  Linked and stamped it is the original.  libpng's png_do_bgr and png_handle_hIST have a
+    local array of 2 bytes, whose place in the frame 5.3 takes from a byte of a recycled heap block; which
+    block follows from the paths of the headers bcc32 opens, and the build names the compiler's directory as
+    long as the studio's was (`studio.borland`, 25 characters; reference/BCC32-53-FRAMES.md): a C file's
+    command line gives INCLUDE and LIB under it."""
+    from ssm import bcc
+    os.environ["SSM_BUILD"] = "picanew"
+    try:
+        tcfg = Config(os.environ.get("SSM_CONFIG") or os.path.join(ROOT, "ssm.json"))
+    finally:
+        del os.environ["SSM_BUILD"]
+    t = bcc.studio(tcfg).get("borland") or ""
+    _, ca, _ = bcc.command(tcfg, os.path.join(tcfg.src, "tools/picanew/lpng/code/pngtrans.c"), "-c", tcfg.obj)
+    check(len(t) == 25 and "-I" + t + "\\INCLUDE" in ca and "-L" + t + "\\LIB" in ca
+          and not [a for a in ca if "BC5" in a.upper()],
+          "picanew: bcc32 is given the tree's INCLUDE and LIB under studio.borland, 25 characters (%s)" % t)
+    fs = link.function_segments(tcfg)
+    check(fs.get("@_vector_new_ldtc_$qpvuiuiuit1uit1") == "vnewldtc.cpp" and fs.get("__pure_error_") == "pureerr.cpp",
+          "function_segments: a hand-lined runtime member's functions are its module's")
+    out = os.path.join(tcfg.work, "test-link-picanew")
+    shutil.rmtree(out, ignore_errors=True)
+    rc, text = run("--build", "picanew", "link", "--out", out)
+    exe = os.path.join(out, link.exe_name(tcfg))
+    check(rc == 0 and os.path.exists(exe) and "library members pulled that link.order does not name: 0" in text,
+          "picanew: ssm link writes a PE, every runtime member named")
+    if os.path.exists(exe):
+        rc, itext = run("--build", "picanew", "image", exe)
+        check(rc == 0 and "functions inside their modules: 0 items not at their place" in itext
+              and re.search(r"^_DATA: .* 0 differ in size", itext, re.M)
+              and re.search(r"^as linked: \.text at the modules' original addresses: 0 of \d+ bytes differ", itext, re.M)
+              and re.search(r"^as linked: \.data at the modules' original addresses: 0 of \d+ bytes differ", itext, re.M)
+              and re.search(r"^file: identical \(152576 bytes, sha256 45e3bc3e", itext, re.M),
+              "picanew image: identical, every function at its place, no module's data of another size, 0 bytes of "
+              ".text and .data differ at the modules' addresses (%s)" % "; ".join(
+                  l for l in itext.splitlines() if l.startswith(("_DATA:", "functions inside", "as linked: .", "file:"))))
+    shutil.rmtree(out, ignore_errors=True)
+
+
+def test_c_sources(check):
+    """A build that gives `cflags` compiles the `.c` files its link order names, with those flags (picaNew's zlib
+    and libpng: BORLAND.MAK's CCFLAGS); its C++ keeps `flags`, and a build without `cflags` compiles no C."""
+    from ssm import bcc
+    os.environ["SSM_BUILD"] = "picanew"
+    try:
+        pcfg = Config(os.environ.get("SSM_CONFIG") or os.path.join(ROOT, "ssm.json"))
+    finally:
+        del os.environ["SSM_BUILD"]
+    srcs = [link._rel(pcfg, s) for s in pcfg.sources()]
+    cs = [s for s in srcs if s.endswith(".c")]
+    check("tools/picanew/zlib/code/inflate.c" in cs and "tools/picanew/lpng/code/pngread.c" in cs
+          and "tools/picanew/lpng/code/pngwrite.c" not in cs,
+          "picanew: the .c files its link order names are its sources, no other (%d)" % len(cs))
+    c = os.path.join(pcfg.src, "tools/picanew/zlib/code/inflate.c")
+    cpp = os.path.join(pcfg.src, "tools/picanew/code/main.cpp")
+    _, ca, _ = bcc.command(pcfg, c, "-c", pcfg.obj)
+    _, pa, _ = bcc.command(pcfg, cpp, "-c", pcfg.obj)
+    check(ca[1:1 + len(pcfg.cflags)] == pcfg.cflags and pa[1:1 + len(pcfg.flags)] == pcfg.flags
+          and "-P" not in ca and "-P" in pa and ca[-1] == "code\\inflate.c",
+          "picanew: a C file is compiled with cflags (no -P), a C++ file with flags")
+    check(cfg_plain_has_no_c(), "a build without cflags compiles no .c file")
+    check(bcc.pch(pcfg, c, None, "#include <zlib.h>\n", None) == [],
+          "picanew: no precompiled header for a C file (it changes the frame bcc32 gives a C function)")
+
+
+def cfg_plain_has_no_c():
+    os.environ["SSM_BUILD"] = "mpmerger"
+    try:
+        m = Config(os.environ.get("SSM_CONFIG") or os.path.join(ROOT, "ssm.json"))
+    finally:
+        del os.environ["SSM_BUILD"]
+    return m.cflags is None and not any(s.endswith(".c") for s in m.sources())
 
 
 class _Img:
@@ -246,7 +524,7 @@ def test_data_account(check):
           "data account: the lines say so")
 
 
-def test_placement(cfg, out, exe, r, itext, check):
+def test_placement(cfg, out, exe, r, itext, check, functions=None):
     """The functions inside their modules (ssm/place.py): ours laid out as the map says, each item out of the
     original's order given a cause and a fix; the byte accounts at the modules' original addresses add up and
     the open functions at their size take bytes off, never add; `image --functions` writes the TSV; and the
@@ -284,7 +562,7 @@ def test_placement(cfg, out, exe, r, itext, check):
     check(blank == 0, ".data: the asm modules' unwritten bytes, stamped, differ nowhere (%d bytes)" % blank)
     check("functions inside their modules:" in itext, "ssm image prints the placement lines")
     tsv = os.path.join(out, "functions-test.tsv")
-    rc, text = run("image", exe, "--functions", "--out", tsv)
+    rc, text = finish(functions) if functions else run("image", exe, "--functions", "--out", tsv)
     with open(tsv) as f:
         rows = f.read().split("\n")
     check(rc == 0 and rows[0] == "\t".join(place.TSV_HEAD) and len([x for x in rows[1:] if x]) == len(listed),
@@ -307,6 +585,38 @@ def link_va(cfg, out, name):
             if m and m.group(2) == name:
                 return text + int(m.group(1), 16)
     return None
+
+
+def test_state_rows(cfg, check):
+    """A whole scan gives state/functions.tsv row for row (address, status, size, module, symbol): the gate counts
+    addresses, so a resolver change that turns a library member's MATCH into COPY at an address our source still
+    matches moves no total of it (2026-12-17: `Resolver._twins_fit` made 13 rows COPY, rbts.lib's `ts_matRender.cpp`,
+    `glidesfc.cpp`'s and `g_font.cpp`'s one-`ret` functions, twins of one segment at their own addresses), and
+    `scan --check` says so in its `rows whose verdict changed:` line.  Also `cli.verdict_changes` on its own."""
+    from ssm.cli import by_key, read_state, verdict_changes
+    dest = os.path.join(cfg.work, "test-state-rows")
+    shutil.rmtree(dest, ignore_errors=True)
+    rc, text = run("scan", "--check", "--out", dest)
+    key = lambda r: (r[0] is None, r[0] or 0, r[1:])
+    got = sorted((r[:5] for r in read_state(os.path.join(dest, "functions.tsv"))), key=key)
+    want = sorted((r[:5] for r in read_state(os.path.join(cfg.state, "functions.tsv"))), key=key)
+    diff = sorted(set(got) ^ set(want), key=lambda r: (r[0] is None, r[0] or 0))
+    check(rc == 0 and got == want and "rows whose verdict changed" not in text,
+          "a whole scan gives state/functions.tsv row for row (%d rows differ: %s)" % (len(diff), diff[:4]))
+    twins = {0x0061daac, 0x0061dc1c, 0x0061dc20, 0x0061dd28, 0x006370a8, 0x00637a20, 0x00659ea8}
+    # The fetched libraries are another revision of the studio's than the ones the twins were measured with: a
+    # member whose bytes differ there is COPY beside our source's MATCH at the same address, never anything else.
+    ours = {r[0] for r in got if r[0] in twins and "/" in r[3] and r[1] == "MATCH"}
+    rows_ = [r for r in got if r[0] in twins and "/" not in r[3]]
+    check(rows_ and all(r[1] == "MATCH" or (r[1] == "COPY" and r[0] in ours) for r in rows_),
+          "the library members' one-`ret` twins MATCH at their own addresses, or are COPY where our source MATCHes "
+          "(%s)" % [(hex(r[0]), r[1]) for r in rows_][:4])
+    old = by_key([(0x10, "MATCH", 1, "a.cpp", "f", ""), (0x10, "MATCH", 1, "lib.cpp", "f", ""), (0x20, "DIFF", 4, "a.cpp", "g", "")])
+    now = by_key([(0x10, "MATCH", 1, "a.cpp", "f", ""), (0x10, "COPY", 1, "lib.cpp", "f", ""), (0x20, "DIFF", 4, "a.cpp", "g", "")])
+    ch = verdict_changes(old, now)
+    check([(r[3], f, t) for r, f, t in ch] == [("lib.cpp", "MATCH", "COPY")],
+          "verdict_changes: one row MATCH -> COPY at an address still matched (%s)" % ch)
+    shutil.rmtree(dest, ignore_errors=True)
 
 
 def test_scan_claims(cfg, out, exe, check):
@@ -516,9 +826,12 @@ def main():
     with open(exe, "rb") as f:
         second = f.read()
     check(first == second, "two links in a row are byte-identical after stamping")
+    # the two `ssm image` runs read the link only: they run beside the checks that follow
+    p_image = start("image", exe)
+    p_functions = start("image", exe, "--functions", "--out", os.path.join(out, "functions-test.tsv"))
     test_stamp(cfg, out, exe, second, check)
     test_data_account(check)
-    rc, itext = run("image", exe)
+    rc, itext = finish(p_image)
     check(rc == 0, "ssm image exits 0")
     r = image.compare(cfg, exe)
     o, g = image.PE(exe), image.PE(cfg.exe)
@@ -564,7 +877,7 @@ def main():
     # ilink32 does not write a code segment's iterated data (the runtime's `xchg bx,bx` pad in a LIDATA
     # record): RAND.C's _srand ends with 87 db in the object, 00 00 in the original and in our link
     from ssm import match, omf, pe
-    lib = [l for l in cfg.raw["libs"] if l.lower().endswith("cw32mt.lib")][0]
+    lib = [l for l in cfg.libs if l.lower().endswith("cw32mt.lib")][0]
     rand = [o for o in omf.load(os.path.expanduser(lib)) if o.member == "RAND.C"][0]
     srand = [u for u in match.split_units(rand) if u.name == "_srand"][0]
     text = [s for s in rand.sections if s.name == "_TEXT"][0]
@@ -582,6 +895,8 @@ def main():
     bcc_objs = [o for k, os_ in link._link_objects(cfg, out) if k.endswith(".cpp") for o in os_]
     check(bcc_objs and not any(s.unwritten for o in bcc_objs for s in o.sections if not s.virtual),
           "every byte of bcc32's objects' segments is given by an LEDATA record (%d objects)" % len(bcc_objs))
+    check(not any(s.garbage for o in bcc_objs for s in o.sections),
+          "no compiler-garbage operand in a 5.02 object (the rule is Borland C++ 5.3's)")
     # the data account: every placed _DATA module compared at its own address; a module at its address is
     # not "shifted"; each content run lies inside its module; the account is printed by `ssm image`
     acc = r["modules"]["data_account"]
@@ -594,12 +909,16 @@ def main():
     check(all(n > 0 and len(x) == n == len(y) and x != y for k, off, n, x, y in acc["content"]),
           "data account: each content run differs and has both sides' bytes")
     check("data account: " in itext, "ssm image prints the data account")
-    test_placement(cfg, out, exe, r, itext, check)
+    test_placement(cfg, out, exe, r, itext, check, p_functions)
     # the object cache: a source rewritten while bcc32 runs leaves the object unstamped (not fresh), so an
     # object built from a mutant's text is never taken for the restored file's (scripts/mutate.py beside
     # another command once left 328 such objects)
     from ssm import bcc
+    # The source's times are put back before the undisturbed compile: bcc32 writes each file's modification time
+    # into the object (its dependency records, COMENT class 0xe9), so an object compiled after the touch would
+    # differ from the one the last `ssm link` recorded, and `scan` would say the image is not measured.
     src_ = os.path.join(cfg.src, "engine/Landscape/code/LS_Fill.cpp")
+    times_ = os.stat(src_)
     real_run = bcc.subprocess.run
 
     def run_and_touch(*a, **k):
@@ -607,6 +926,8 @@ def main():
         os.utime(src_)
         return r_
     obj_ = cfg.obj_for(src_)
+    with open(obj_, "rb") as f:
+        before_ = f.read()                 # the cached object, as the scan and the link above took it
     bcc.subprocess.run = run_and_touch
     try:
         o_, log_, _ = bcc.compile_one(cfg, src_, bcc.prefix_up(cfg, 0))
@@ -614,8 +935,12 @@ def main():
         bcc.subprocess.run = real_run
     check(o_ is not None and not os.path.exists(obj_ + ".json") and not bcc.fresh(cfg, src_),
           "a source touched while bcc32 compiles it: the object is written, not stamped, not fresh")
+    os.utime(src_, ns=(times_.st_atime_ns, times_.st_mtime_ns))
     o_, log_, _ = bcc.compile_one(cfg, src_, bcc.prefix_up(cfg, 0))
     check(o_ is not None and bcc.fresh(cfg, src_), "compiled again undisturbed: stamped and fresh")
+    with open(obj_, "rb") as f:
+        check(f.read() == before_ and os.stat(src_).st_mtime_ns == times_.st_mtime_ns,
+              "the source's times restored, the object is byte for byte the one linked before the test")
     # --why: the items add up to the module's difference in the size list, every byte attributed
     sizes = {k: d for d, k, og, between in r["modules"]["_TEXT"]["sizes"]}
     import io
@@ -636,8 +961,19 @@ def main():
     test_relocs_synthetic(check)
     test_relocs(cfg, out, exe, r, check)
     test_scan_claims(cfg, out, exe, check)
+    test_state_rows(cfg, check)
     print(image.summary_line(r))
     test_derive(cfg, out, check)
+    # last: it reads another build's link in this process (module caches are per process, not per build)
+    test_compiler_operands_synthetic(check)
+    test_own_function_synthetic(check)
+    test_instance_start_synthetic(check)
+    test_asm_log(check)
+    test_compiler_operands(check)
+    test_debug_build(check)
+    test_exact_end_synthetic(check)
+    test_debug_dll_build(check)
+    test_c_sources(check)
     shutil.rmtree(out, ignore_errors=True)
     print("%d failed" % len(fails))
     return 1 if fails else 0

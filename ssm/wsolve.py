@@ -1084,7 +1084,7 @@ def run(cfg, src, what, t, target_text, text=None, depth=4, compile_k=12, chain_
             log("   nothing compiled beats the text as it is: %s not written" % chain_out)
         elif chain_out:
             search.write_chain(chain_out, "solve-source", chain(text, vs, c.idx),
-                               ["ssm alloc %s %s --source --target '%s': %s" % (os.path.relpath(src, cfg.root), what,
+                               ["ssm alloc %s %s --source --target '%s': %s" % (os.path.relpath(cfg.real(src), cfg.root), what,
                                                                              target.text, res["best"])])
             log("   the best (%s) written to %s: `ssm try FILE NAME --variants %s --apply solve-source`"
                 % (r[1], chain_out, chain_out))

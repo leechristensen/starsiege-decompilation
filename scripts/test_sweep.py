@@ -14,6 +14,7 @@ Without arguments every test runs.  The compiling ones use the tree as it is (no
              compiler (no bcc32).
   oldtext    an OLD that is not in the file: `\n` read as a line break, the nearest-text hint (no bcc32).
   variantfiles  several --variants files: every block, shared labels prefixed (no bcc32).
+  codepage   a source in the studio's code page read and laid out as a variant's copy byte for byte (no bcc32).
 """
 import os
 import sys
@@ -490,9 +491,46 @@ def test_trynotes():
     print("trynotes: ok")
 
 
+def test_codepage():
+    """A source that is not UTF-8 (g_font.cpp's `\xb1` in a comment) read as `ssm try` reads it and written as a
+    variant's copy: the same bytes (2026-12-16: `try` stopped with a UnicodeDecodeError on such a file)."""
+    import tempfile
+    from types import SimpleNamespace
+    d = tempfile.mkdtemp()
+    os.makedirs(os.path.join(d, "src", "lib", "code"))
+    src = os.path.join(d, "src", "lib", "code", "f.cpp")
+    raw = b"//\xb1 SetMonoBits\nchar *s = \"caf\xe9\";\nint f() { return 1; }\n"
+    with open(src, "wb") as f:
+        f.write(raw)
+    text = trial.read_source(src)
+    assert "SetMonoBits" in text and "return 1" in text
+    cfg = SimpleNamespace(src=os.path.join(d, "src"), libdir=lambda p: os.path.join(d, "src", "lib"))
+    copy, _, _ = trial.layout(cfg, src, text.replace("return 1", "return 2"), os.path.join(d, "v"), lambda c, s: "f")
+    with open(copy, "rb") as f:
+        assert f.read() == raw.replace(b"return 1", b"return 2")
+    # `try --with`'s whole files are read the same way (a copy of such a file stopped `try` until 2026-12-16)
+    (name, body, why), (_, none, err) = trial.with_bodies([src, os.path.join(d, "missing.cpp")])
+    assert name == "f.cpp" and body == text and not why and none is None and err
+    print("codepage: ok")
+
+
+def test_diffat():
+    """`ssm diff FILE NAME --at 0xVA` where NAME is several overloads compares the one placed at that address
+    (2026-12-16: it compared the first overload there, `GFXBitmap::read`'s StreamIO one for the file one)."""
+    from types import SimpleNamespace
+    from ssm import cli
+    a = SimpleNamespace(name="@C@read$qpxc", va=0x401000)
+    b = SimpleNamespace(name="@C@read$qp8StreamIO", va=0x402000)
+    assert cli._prefer_at([a, b], "0x402000") == [b]
+    assert cli._prefer_at([a, b], "0x403000") == [a, b]
+    assert cli._prefer_at([a, b], None) == [a, b]
+    print("diffat: ok")
+
+
 TESTS = {"pch": test_pch, "normalise": test_normalise, "scores": test_scores, "classify": test_classify,
          "search": test_search, "guard": test_guard, "locator": test_locator, "oldtext": test_oldtext,
-         "variantfiles": test_variantfiles, "trynotes": test_trynotes}
+         "variantfiles": test_variantfiles, "trynotes": test_trynotes,
+         "codepage": test_codepage, "diffat": test_diffat}
 
 if __name__ == "__main__":
     names = sys.argv[1:] or list(TESTS)

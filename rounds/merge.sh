@@ -1,7 +1,7 @@
 #!/bin/bash
 # rounds/merge.sh BRANCH [PATH-PATTERN...] : merge a worker's branch on main, regenerate state/ (and every
 # other build's, builds/NAME/state/), and evaluate it against the commit before.  Nothing is committed:
-# read the result, then `git add -A src state builds && git commit`.  Run it only after the worker has
+# read the result, then `git add -A src state builds reference/versions && git commit`.  Run it only after the worker has
 # reported, and chain what follows with `&&`: it exits 2 on a source conflict and 1 on a regression in
 # ANY build (a round on 1.004 that costs 1.003 one address fails here).
 #
@@ -36,6 +36,8 @@ for b in $builds; do
   SSM_BUILD="$b" PYTHONPATH=. python3 scripts/build_changes.py "builds/$b/changes.tsv" "builds/$b/pairs.tsv" 2>&1 | sed 's/^/  /'
   bin/ssm --build "$b" stop >/dev/null 2>&1
 done
+# the versions' diffs (reference/versions, README.md "Versions"): rewritten from the merged sources
+bin/ssm versions --write reference/versions >/dev/null && git status --short reference/versions | sed 's/^/versions diff rewritten: /'
 work=/dev/shm/ssm-$(id -u); mkdir -p "$work"
 if PYTHONPATH=. python3 scripts/score.py "$work/score.new.json" >/dev/null 2>&1; then
   [ -f "$work/score.json" ] && python3 - "$work/score.json" "$work/score.new.json" <<'PY'

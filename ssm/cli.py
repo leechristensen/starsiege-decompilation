@@ -62,7 +62,7 @@ from collections import Counter, defaultdict
 
 from . import after, alloc, asm, bcc, live, scan as scanmod, xref
 from .config import Config
-from .match import MATCH, REF, DIFF, LOST, EXTRA, UNUSED, claimed as match_claimed
+from .match import MATCH, REF, DIFF, LOST, EXTRA, UNUSED, claimed as match_claimed, garbage_note
 
 _HEX = re.compile(r"\b0x(00[4-6][0-9a-fA-F]{5})\b")
 # COPY: a DIFF or REF row at an address another module MATCHes (a prebuilt library's copy of a file
@@ -187,6 +187,21 @@ def by_key(state):
     return out
 
 
+def verdict_changes(old, now):
+    """The rows present on both sides (one address, module and symbol) whose status differs, as (row, was,
+    is), in address order; `old` and `now` as `by_key` gives them."""
+    def index(d):
+        out = {}
+        for _, rows_ in d.values():
+            for row in rows_:
+                out[(row[0], row[3], row[4])] = row
+        return out
+    a, b = index(old), index(now)
+    keys = sorted((k for k in a.keys() & b.keys() if a[k][1] != b[k][1]),
+                  key=lambda k: (k[0] is None, k[0] or 0, k[1], k[2]))
+    return [(b[k], a[k][1], b[k][1]) for k in keys]
+
+
 def _who(rows, n=2):
     names = sorted({asm.pretty(r[4]) for r in rows})
     return ", ".join(names[:n]) + (" (+%d more)" % (len(names) - n) if len(names) > n else "")
@@ -257,6 +272,8 @@ def print_units(units, show_all=False, out=sys.stdout, copies=None):
         extra = ""
         if u.status == REF:
             extra = "  " + badref(u.badrefs[0])
+        elif garbage_note(u):
+            extra = "  (%s)" % garbage_note(u)
         if u.status in (DIFF, REF) and u.va in copies:
             n[COPY] += 1
             extra = "  (%s)" % copy_note(copies[u.va]) + extra
@@ -281,14 +298,16 @@ def after_notes(cfg, src, what):
 def place_line(cfg, src, obj, units=None, rec_out=None):
     """`tu`'s and `outline`'s line on the linked image: the functions of this file not at their place inside
     its module (`place.file_check`, no link needed), or None when all are."""
-    from . import place
+    from . import msvc, place
+    if msvc.enabled(cfg):
+        return None                              # ilink32's layout rules: not a Microsoft link's (msvc.py)
     try:
         rec = place.file_check(cfg, src, obj, units)
     except Exception as e:                       # a report, never a reason for tu to fail
         return "placement: not checked (%s)" % e
     if rec_out is not None:
         rec_out.append(rec)
-    return place.summary_line(rec, os.path.relpath(src, cfg.root))
+    return place.summary_line(rec, os.path.relpath(cfg.real(src), cfg.root))
 
 
 def cmd_tu(cfg, a):
@@ -312,7 +331,15 @@ def cmd_tu(cfg, a):
             else:
                 res = scanmod.scan(cfg.exe, [obj], seeds=symbols, root=os.path.join(cfg.work, "tu"), image=image,
                                    sources={label_of(cfg, src): src})
-                mine = [u for u in res["units"] if not u.sec.virtual and u.is_code]
+                # a 5.3 unit's functions are virtual segments of their own (link.own_function)
+                from . import link as linkmod
+                mine = [u for u in res["units"] if (not u.sec.virtual or linkmod.own_function(u.obj, u.sec)) and u.is_code]
+                # one the link discards (nothing refers to it: the whole scan's UNUSED, or no row at all) is no
+                # open work; a build with no whole scan yet has no rows to say so
+                unused, known = _unused_names(cfg)
+                if known:
+                    mine = [u for u in mine if not (u.sec.virtual and u.va is None
+                                                    and (u.name in unused or u.name not in known))]
                 n = print_units(mine, a.all, copies=state_copies(cfg, label_of(cfg, src)))
                 xref.report_lost(cfg, label_of(cfg, src), mine)
                 print("%s: %d MATCH, %d REF, %d DIFF, %d LOST, %d EXTRA%s   (compile %.2fs, total %.2fs)"
@@ -330,6 +357,22 @@ def cmd_tu(cfg, a):
             if not a.watch:
                 return rc
         time.sleep(0.15)
+
+
+def _unused_names(cfg):
+    """(the symbols the last whole scan found UNUSED, every symbol it has a row for) (state/functions.tsv)."""
+    out, known = set(), set()
+    try:
+        with open(os.path.join(cfg.state, "functions.tsv")) as f:
+            for line in f:
+                r = line.rstrip("\n").split("\t")
+                if len(r) > 4:
+                    known.add(r[4])
+                    if r[1] == UNUSED:
+                        out.add(r[4])
+    except OSError:
+        pass
+    return out, known
 
 
 _DECL_LINE = re.compile(r"^\s*(?:const\s+|static\s+|unsigned\s+)*[A-Za-z_][\w:]*(?:\s*<[^;=(){}]*>)?[\s*&]+[*&\s]*"
@@ -373,6 +416,16 @@ def _find_unit(res, cfg, src, what):
     return hit
 
 
+def _prefer_at(hit, at):
+    """Of several functions a NAME matches (overloads), the ones placed at --at's address, if any is: the
+    address names the overload; without it every hit is compared there, the first overload first."""
+    if not at or len(hit) < 2:
+        return hit
+    va = int(at, 16)
+    placed = [u for u in hit if u.va == va]
+    return placed or hit
+
+
 def cmd_diff(cfg, a):
     src = os.path.abspath(a.file)
     prefix = [bcc.prefix_up(cfg, 0), bcc.prefix_up(cfg, 1)]
@@ -390,6 +443,7 @@ def cmd_diff(cfg, a):
     if not hit:
         print("no function matching %r in %s" % (a.what, os.path.basename(src)))
         return 2
+    hit = _prefer_at(hit, a.at)
     rev = {}
     for name, va in symbols.items():
         rev.setdefault(va, asm.pretty(name))
@@ -588,15 +642,14 @@ def cmd_try(cfg, a):
     if a.text and not os.path.exists(a.text):
         # a revision: the file as committed there
         import subprocess
-        rel = os.path.relpath(src, cfg.root)
-        r = subprocess.run(["git", "-C", cfg.root, "show", "%s:%s" % (a.text, rel)], capture_output=True, text=True)
+        rel = os.path.relpath(cfg.real(src), cfg.root)          # the version's file, as git knows it
+        r = subprocess.run(["git", "-C", cfg.root, "show", "%s:%s" % (a.text, rel)], capture_output=True, text=True, errors="surrogateescape")
         if r.returncode:
             print("ssm try: --text %s is neither a file nor a revision holding %s: %s" % (a.text, rel, r.stderr.strip()))
             return 2
         text = r.stdout
     else:
-        with open(a.text or src) as f:
-            text = f.read()
+        text = trial.read_source(a.text or src)
     kinds = None
     if a.shapes:
         kinds = []
@@ -648,12 +701,7 @@ def cmd_try(cfg, a):
         if body is None and not span:
             retry.append((len(bodies), subs))      # also when it is not there: the hint then names the function's text
         bodies.append((name, body, why or ""))
-    for alt in a.with_ or []:
-        try:
-            with open(alt) as f:
-                bodies.append((os.path.basename(alt), f.read(), ""))
-        except OSError as e:
-            bodies.append((os.path.basename(alt), None, str(e)))
+    bodies.extend(trial.with_bodies(a.with_ or []))
     if a.permute:
         first, last = (int(x) for x in a.permute.split("-"))
         bodies += [(n, b, "") for n, b in trial.permutations(text, first, last)]
@@ -809,7 +857,7 @@ def cmd_try(cfg, a):
     if distinct > a.n:
         print("... %d more distinct outputs (-n to see them)" % (distinct - a.n))
     if not a.climb:
-        line = _same_decl_note(rows, bodies, group, text, os.path.relpath(src), a.what)
+        line = _same_decl_note(rows, bodies, group, text, os.path.relpath(cfg.real(src)), a.what)
         if line:
             print(line)
     for gain, egain, name, k in sorted(hits, reverse=True):
@@ -831,9 +879,9 @@ def cmd_try(cfg, a):
             if climbed is None:
                 print("ssm try: --apply climb: the climb found nothing better; the file was not changed")
                 return 2
-            with open(src, "w") as f:
+            with open(src, "w", errors="surrogateescape") as f:
                 f.write(climbed)
-            print("applied the climb's result to %s" % os.path.relpath(src))
+            print("applied the climb's result to %s" % os.path.relpath(cfg.real(src)))
             return 0
     if show is not None:
         name = rows[a.show][0]
@@ -881,9 +929,9 @@ def cmd_try(cfg, a):
                   "in input order (1 is the first): %s"
                   % (a.apply, ", ".join("%d %r" % (k, rows[k][0]) for k in range(1, min(len(rows), 9)))))
             return 2
-        with open(src, "w") as f:
+        with open(src, "w", errors="surrogateescape") as f:
             f.write(bodies[pick[0]][1])
-        print("applied %r to %s" % (rows[pick[0]][0], os.path.relpath(src)))
+        print("applied %r to %s" % (rows[pick[0]][0], os.path.relpath(cfg.real(src))))
     return 0
 
 
@@ -1041,7 +1089,7 @@ def cmd_sweep(cfg, a):
     found.sort(key=lambda r: (r[1] != MATCH, -r[0]))
     for gain, st, src, s_, fn, was, now in found[:a.n]:
         print("%-5s %+5d layout  %s:%d  %s  (%d -> %s of %d)\n        %s" % (
-            st if st == MATCH else "", gain, os.path.relpath(src, cfg.root), s_[2], asm.pretty(fn),
+            st if st == MATCH else "", gain, os.path.relpath(cfg.real(src), cfg.root), s_[2], asm.pretty(fn),
             was[2], "MATCH" if st == MATCH else now[2], was[3], s_[0].split(": ", 1)[1]))
     print("%d sites in %d files tried in %.0fs: %d help (%d reach MATCH); each site was tried alone"
           % (tried, nfiles, time.time() - t0, len(found), sum(1 for r in found if r[1] == MATCH)))
@@ -1074,7 +1122,7 @@ def cmd_sweep(cfg, a):
                     text, cur = cand, row
                     done.append((start, end, new))
             if done:
-                with open(src, "w") as f:
+                with open(src, "w", errors="surrogateescape") as f:
                     f.write(text)
                 kept += len(done)
                 nkept += 1
@@ -1219,6 +1267,7 @@ def _after_pairs(cfg, image):
 def state_rows(cfg, best):
     """state/functions.tsv's rows from a whole-tree scan's best unit per function, by address;
     functions without one last, by module and symbol."""
+    from . import link as linkmod
     state = []
     for u in best.values():
         if u.status == UNUSED:
@@ -1231,8 +1280,11 @@ def state_rows(cfg, best):
         if u.status in (LOST, EXTRA) and not owed and (u.sec.virtual or u.obj.path in cfg.libs or not u.obj.path.startswith(cfg.obj)):
             continue                                   # an unreferenced template or library member is not owed
         # a template instance without an address is listed under a file that instantiates it, so `ssm next` shows it
-        state.append((u.va, u.status, u.size, u.obj.label if not u.sec.virtual or (owed and u.va is None) else "-", u.name,
-                      u.how if u.status in (EXTRA, LOST) else ""))
+        # a function compiled to a segment of its own (Borland C++ 5.3: every function) is its module's, as
+        # a 5.02 unit's _TEXT function is; templates, type descriptors and thunk sets stay `-`
+        own = not u.sec.virtual or (owed and u.va is None) or linkmod.own_function(u.obj, u.sec)
+        state.append((u.va, u.status, u.size, u.obj.label if own else "-", u.name,
+                      u.how if u.status in (EXTRA, LOST) else garbage_note(u)))
     state.sort(key=lambda r: (r[0] is None, r[0] or 0, r[3], r[4]))
     return state
 
@@ -1345,6 +1397,16 @@ def cmd_scan(cfg, a):
             was = old[k][1]
             print("  REGRESSED 0x%08x  %s  %s -> %s" % (k, was[0][3], _who(was),
                   "%s %s" % (now[k][0], _who(now[k][1])) if k in now else "nothing at this address"))
+        # The gate asks only that each address stays matched by something; a row whose own verdict changed
+        # (a library member's MATCH turned COPY at an address our source still matches) moves no total of
+        # addresses, so it is counted here: a change of the resolver must leave it at 0 or say why.
+        changes = verdict_changes(old, now)
+        if changes:
+            print("rows whose verdict changed: %d (%s)" % (len(changes), ", ".join(
+                "%s -> %s: %d" % (f, t, n) for (f, t), n in Counter((f, t) for _, f, t in changes).most_common())))
+            for row, f, t in changes[:20]:
+                print("  CHANGED %s  %s  %s  %s -> %s" % ("0x%08x" % row[0] if row[0] is not None else "-", row[3],
+                                                         asm.pretty(row[4]), f, t))
     for s_, log in failed[:a.show_failed]:
         print("  FAILED %s: %s" % (os.path.relpath(s_, cfg.src), (log.strip().splitlines() or ["no object"])[0][:160]))
     _after_pairs(cfg, image)
@@ -1703,6 +1765,12 @@ def _git_state(cfg, rev):
         os.unlink(f.name)
 
 
+def _versions(cfg, a):
+    from . import vdiff
+    sys.stdout.reconfigure(encoding="latin-1")        # the sources' bytes as they are
+    return vdiff.cmd(cfg, a)
+
+
 def cmd_stop(cfg, a):
     from . import link
     bcc.prefixes_down(cfg)
@@ -1988,6 +2056,19 @@ def main(argv=None):
     p.add_argument("--why", nargs="?", const="", metavar="ALTFILE",
                    help="each item of _DATA with the line (and include chain) that emitted it, beside the original's; ALTFILE: of that version of the file")
     sub.add_parser("stop", help="stop the compile workers' wineservers")
+    p = sub.add_parser("versions", help="the versions of the sources as a tree; with two, what changed from A to B")
+    p.add_argument("a", nargs="?", help="a version, whole (1999-06_1.003) or by an unambiguous part (1.003)")
+    p.add_argument("b", nargs="?", help="the version to compare A with (their merged trees)")
+    p.add_argument("paths", nargs="*", help="only these paths under the version (a directory, a file, or a glob)")
+    p.add_argument("--stat", action="store_true", help="the summary alone: files and lines added and removed")
+    p.add_argument("--names", action="store_true", help="the paths that differ, one per line")
+    p.add_argument("--all", action="store_true",
+                   help="show everything: blank lines (the pads that keep an assert's line) and the address markers")
+    p.add_argument("-w", "--ignore-whitespace", action="store_true",
+                   help="leave out differences of whitespace inside a line (shown by default)")
+    p.add_argument("-U", "--unified", type=int, default=3, metavar="N", help="lines of context (3)")
+    p.add_argument("--write", metavar="DIR",
+                   help="write one diff per parent and child, older first, into DIR (reference/versions)")
     p = sub.add_parser("outline", help="a file's top-level items in source order, with address and verdict")
     p.add_argument("file"); p.add_argument("--json", action="store_true")
     p.add_argument("--order", action="store_true", help="print the `ssm move FILE FILE` commands that put it in address order")
@@ -2045,26 +2126,49 @@ def main(argv=None):
     from . import units, link, image
     # a source named from src/ (`game/code/main.cpp`) is the file under src/; a name that is neither a
     # file nor an address is refused here, not by a traceback further on
+    # A real file of a version directory (src/1999-08_1.004/game/code/turret.cpp) is the module the build
+    # compiles from its view (versions.py), and refused, naming the file the build uses, when the build's
+    # version chain takes that module from another version.  `src/game/code/x.cpp`, the path before the
+    # versions, is read as the module's path.
+    from . import versions
     for attr in {"tu": ["file"], "diff": ["file"], "try": ["file"], "outline": ["file"], "data": ["va"], "after": ["file", "pred"],
-                 "move": ["src", "dest"]}.get(a.cmd, []):
+                 "move": ["src", "dest"], "live": ["file"], "alloc": ["file"], "similar": ["file"],
+                 "image": ["exe"] if getattr(a, "why", False) or getattr(a, "relocs", False) or getattr(a, "functions", False)
+                 else []}.get(a.cmd, []):
         v = getattr(a, attr, None)
-        if not v or os.path.exists(v):
+        if not v:
             continue
-        if os.path.exists(os.path.join(cfg.src, v)):
+        if os.path.exists(v) or (a.cmd == "move" and attr == "dest" and cfg.view and os.path.isdir(os.path.dirname(v) or ".")):
+            q, why = versions.locate(cfg, v)
+            if why:
+                print("ssm %s: %s" % (a.cmd, why))
+                return 2
+            setattr(a, attr, q)
+            continue
+        legacy = cfg.view and os.path.relpath(cfg.versions, cfg.root) + os.sep
+        mv = versions.moved(cfg, v)
+        if mv and os.path.lexists(mv[0]):
+            # a mount's file named at its old place (src/engine/Tools/Vt/code/vt.cpp): it is read at its new one
+            print("ssm %s: %s is now %s" % (a.cmd, v, os.path.relpath(mv[1])), file=sys.stderr)
+            setattr(a, attr, mv[0])
+        elif os.path.exists(os.path.join(cfg.src, v)):
             setattr(a, attr, os.path.join(cfg.src, v))
+        elif legacy and os.path.normpath(v).startswith(legacy) and os.path.exists(
+                os.path.join(cfg.view, os.path.normpath(v)[len(legacy):])):
+            setattr(a, attr, os.path.join(cfg.view, os.path.normpath(v)[len(legacy):]))
         elif attr == "data" or a.cmd == "data":
             try:
                 int(v, 16)
             except ValueError:
                 print("ssm data: %s is neither an address (0xVA) nor a file (a path, or one under src/)" % v)
                 return 2
-        elif not (a.cmd == "move" and attr == "dest"):      # move may create its destination
+        elif not (a.cmd == "move" and attr == "dest") and a.cmd != "image":   # move may create its destination; image takes link.order keys
             print("ssm %s: no such file: %s (a path, or one under src/)" % (a.cmd, v))
             return 2
     return {"tu": cmd_tu, "diff": cmd_diff, "try": cmd_try, "lesson": cmd_lesson, "live": live.cmd_live, "alloc": alloc.cmd_alloc, "similar": _similar, "sweep": cmd_sweep, "scan": cmd_scan, "next": cmd_next, "target": cmd_target,
             "data": cmd_data, "stop": cmd_stop, "outline": units.cmd_outline, "map": units.cmd_map,
             "move": units.cmd_move, "link": link.cmd_link, "image": image.cmd_image,
-            "after": lambda c, a_: after.cmd(c, a_, label_of, load_symbols)}[a.cmd](cfg, a)
+            "after": lambda c, a_: after.cmd(c, a_, label_of, load_symbols), "versions": _versions}[a.cmd](cfg, a)
 
 
 if __name__ == "__main__":

@@ -268,6 +268,15 @@ def _sides(image, unit, va, symbols, resolver, target_size, rev):
         if len(vas) > 1:
             for v in vas:
                 allnames[v] = "%s@0x%x" % (name, v)
+    # A Microsoft incremental link calls through its thunk table (`call 0x40104b`, `jmp` to the function):
+    # the thunk prints as the function it jumps to, which is what ours calls.
+    ilt = getattr(image, "ilt", None)
+    if ilt:
+        for _, text in da:
+            for m in re.finditer(r"0x[0-9a-f]{5,8}", text):
+                v = int(m.group(0), 16)
+                if v in ilt and v not in allnames and ilt[v] in allnames:
+                    allnames[v] = allnames[ilt[v]]
     a = _render(da, allnames, va, va + tsize)
     b = _render(db, allnames, va, va + unit.size)
     return (theirs, da, a, tsize), (ours, db, b, unit.size)

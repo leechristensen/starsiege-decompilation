@@ -1235,7 +1235,7 @@ def source_search(cfg, src, what, t, change, text=None, jobs=None, keep=60, out_
         name = re.sub(r"[^A-Za-z0-9_]+", "_", "%s-%s" % (os.path.splitext(os.path.basename(src))[0], what)).strip("_")
         path = os.path.join(out_dir, name + ".txt")
         with open(path, "w") as f:
-            f.write("# ssm alloc %s %s --solve --source: %s\n" % (os.path.relpath(src, cfg.root), what, describe(change, sorted_)))
+            f.write("# ssm alloc %s %s --solve --source: %s\n" % (os.path.relpath(cfg.real(src), cfg.root), what, describe(change, sorted_)))
             f.write("# as it is: %s, %d of %d (layout %d); each block below is one variant, best first\n"
                     % (b0[1], b0[2], b0[4], b0[3]))
             for k in good[:5]:
@@ -1246,7 +1246,7 @@ def source_search(cfg, src, what, t, change, text=None, jobs=None, keep=60, out_
                 f.write("== %s -> %s %d (layout %d)\n<<<<\n%s\n====\n%s\n>>>>\n"
                         % (bodies[k][0].replace("\n", " "), r[1], r[2], r[3], sub[0], sub[1]))
         log("   --source: %d rewrite%s raise%s the score; the best written to %s (`ssm try FILE NAME --variants` takes it)"
-            % (len(good), "" if len(good) == 1 else "s", "s" if len(good) == 1 else "", os.path.relpath(path, cfg.root)))
+            % (len(good), "" if len(good) == 1 else "s", "s" if len(good) == 1 else "", os.path.relpath(cfg.real(path), cfg.root)))
     elif not good:
         log("   --source: no rewrite raises the score")
     return rows, path
@@ -2137,7 +2137,7 @@ def cmd_scratch(cfg, a, src, text):
             return 2
         n, bad = sum(len(r) for _, r, _ in got), sum(len(b) for _, _, b in got)
         print("%s: %d code generator runs, %d requests%s; %d not as the rule says" % (
-            os.path.relpath(src, cfg.root), len(got), n, " (the scheduler on)" if getattr(a, "sched", False) else " (-O-S)", bad))
+            os.path.relpath(cfg.real(src), cfg.root), len(got), n, " (the scheduler on)" if getattr(a, "sched", False) else " (-O-S)", bad))
         for name, reqs, b in got:
             for r in b:
                 print("   %s #%d: %s %s from %s (%s, round %s): %s" % (name, r.n, r.name, r.allowed_text(), r.tag(),

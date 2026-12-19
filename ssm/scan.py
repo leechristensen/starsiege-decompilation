@@ -54,7 +54,9 @@ def _load(path):
     return path, None, out
 
 
-def collect(paths):
+def collect(paths, keep_order=False):
+    """The object and library files of `paths` (a directory: those under it), sorted by path, or in the order
+    given (`keep_order`, each once)."""
     files = []
     for p in paths:
         if os.path.isdir(p):
@@ -62,6 +64,8 @@ def collect(paths):
                 files += [os.path.join(root, n) for n in names if n.lower().endswith((".obj", ".lib"))]
         else:
             files.append(p)
+    if keep_order:
+        return list(dict.fromkeys(files))
     return sorted(files)
 
 
@@ -112,7 +116,7 @@ class LinkOrder:
         if k is None:
             return None
         i = self.index.get(k)
-        if i is None and ":" not in k and k.lower().endswith(".cpp"):
+        if i is None and ":" not in k and k.lower().endswith((".cpp", ".c")):
             i = len(self.index)                        # a source link.order does not list yet: linked, last
         return i
 
@@ -126,34 +130,42 @@ def whole(cfg, objs, jobs=None, image=None, sources=None):
     pathkey = {os.path.normpath(cfg.obj_for(s)): link._rel(cfg, s) for s in cfg.sources()}
     pathkey.update({os.path.normpath(p): k for k, p in extra.items()})
     pathkey[os.path.normpath(link.startup(cfg))] = link.startup_key(cfg)
+    listed = cfg.raw.get("sources") if isinstance(cfg.raw.get("sources"), list) else None
+    if listed:
+        # no link order (a Microsoft build, not linked): the objects are judged in the order of the build's list
+        # of sources, which decides whose copy of an inline or template instance comes first, and then the
+        # libraries by path; not in the order of the objects' paths, which a mount moves (tools/ after engine/)
+        rank = {os.path.normpath(cfg.obj_for(os.path.join(cfg.src, *k.split("/")))): i for i, k in enumerate(listed)}
+        objs = sorted(objs, key=lambda p: rank.get(os.path.normpath(p), len(rank)))
     paths, seen = [], set()
-    for p in list(objs) + sorted(extra.values()) + cfg.libs:
+    for p in list(objs) + (sorted(list(extra.values()) + cfg.libs) if listed else sorted(extra.values()) + cfg.libs):
         if os.path.normpath(p) not in seen:
             seen.add(os.path.normpath(p))
             paths.append(p)
     res = scan(cfg.exe, paths, jobs, sources=sources, root=cfg.obj,
-               image=image, starts=load_starts(cfg.functions), order=LinkOrder(cfg, pathkey))
+               image=image, starts=load_starts(cfg.functions), order=LinkOrder(cfg, pathkey), keep_order=bool(listed))
     res["linked"] = extra
     return res, left
 
 
-def scan(exe, paths, jobs=None, seeds=None, sources=None, root=None, image=None, starts=None, order=None):
+def scan(exe, paths, jobs=None, seeds=None, sources=None, root=None, image=None, starts=None, order=None,
+         keep_order=False):
     t0 = time.time()
-    files = collect(paths)
+    files = collect(paths, keep_order)
     image = image or pe.Image(exe)
     units, objs, errors = [], [], []
-    if len(files) <= 2:
+    if len(files) <= 2:                          # in this process: no pool to start for one or two files
         globals()["_IMG"], globals()["_ROOT"], globals()["_SOURCES"] = image, root, sources or {}
         loaded_all = [_load(f) for f in files]
     else:
-        loaded_all = None
-    with ProcessPoolExecutor(max_workers=jobs or os.cpu_count(), initializer=_init, initargs=(exe, root, sources)) as ex:
-        for path, err, loaded in (loaded_all if loaded_all is not None else ex.map(_load, files, chunksize=4)):
-            if err:
-                errors.append((path, err))
-            for o, us in loaded:
-                objs.append(o)
-                units += us
+        with ProcessPoolExecutor(max_workers=jobs or os.cpu_count(), initializer=_init, initargs=(exe, root, sources)) as ex:
+            loaded_all = list(ex.map(_load, files, chunksize=4))
+    for path, err, loaded in loaded_all:
+        if err:
+            errors.append((path, err))
+        for o, us in loaded:
+            objs.append(o)
+            units += us
     t1 = time.time()
     placed = seeds.placed() if hasattr(seeds, "placed") else {}
     if hasattr(seeds, "trim"):

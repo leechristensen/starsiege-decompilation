@@ -1059,7 +1059,7 @@ def _file(job):
     src, want = job
     cfg = _T["cfg"]
     obj = cfg.obj_for(src)
-    rel = os.path.relpath(src, cfg.root)
+    rel = os.path.relpath(cfg.real(src), cfg.root)
     if not bcc.fresh(cfg, src):
         return [dict(address=va, function=name, file=rel, note="object not fresh: run `ssm scan` first") for va, name in want]
     res = scanmod.scan(cfg.exe, [obj], seeds=_T["symbols"], root=cfg.obj, image=_T["image"],
