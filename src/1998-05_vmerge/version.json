@@ -1,0 +1,4 @@
+{
+ "parent": "1998-07_remapskins",
+ "removed": ["console/code/tagDictionary.cpp", "console/inc/tagDictionary.h"]
+}

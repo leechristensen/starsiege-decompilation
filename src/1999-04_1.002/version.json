@@ -1,0 +1,15 @@
+{
+ "parent": "1999-06_1.003",
+ "removed": [
+  "engine/Landscape/code/lsTexTable.cpp",
+  "engine/SimObjects/Code/move.cpp",
+  "game/code/FearMissionEditor.cpp",
+  "game/code/FearMissionPlugin.cpp",
+  "game/code/editCamera.cpp",
+  "game/code/missionObjectList.cpp",
+  "game/inc/FearMissionEditor.h",
+  "game/inc/FearMissionPlugin.h",
+  "game/inc/editCamera.h",
+  "game/inc/missionObjectList.h"
+ ]
+}
