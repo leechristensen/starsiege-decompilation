@@ -28,7 +28,7 @@ Core/code/filwstrm.cpp                                   # 0x0040c7a4
 Core/code/lzhuff.cpp                                     # 0x0040ca2c
 Core/code/streamio.cpp                                   # 0x0040ca5c
 Core/code/PERSIST.CPP                                    # 0x0040cb6c
-rbgfxio.lib:g_bm.asm                                     # 0x0040d1d0
+Dgfx/code/g_bm.asm                                       # 0x0040d1d0
 Dgfx/code/palMap.cpp
 Dgfx/code/g_bitmap.cpp                                   # 0x0040de8c
 Dgfx/code/g_pal.cpp                                      # 0x0040ef8c

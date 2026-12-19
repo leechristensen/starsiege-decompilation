@@ -27,7 +27,7 @@ engine/Core/code/rlewstrm.cpp                            # 0x00406b94
 engine/Core/code/streamio.cpp                            # 0x00407010
 engine/Core/code/volstrm.cpp                             # 0x0040736c
 engine/Core/code/PERSIST.CPP                             # 0x0040987c
-rbgfxio.lib:g_bm.asm                                     # 0x0040a714
+darkstar/Dgfx/code/g_bm.asm                              # 0x0040a714
 engine/Dgfx/code/g_pal.cpp                               # 0x0040a748
 engine/Dgfx/code/g_barray.cpp                            # 0x0040b838
 engine/Dgfx/code/g_font.cpp                              # 0x0040bf60

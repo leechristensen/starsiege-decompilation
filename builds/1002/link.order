@@ -252,7 +252,7 @@ engine/Core/code/registry.cpp                            # 0x0055de34
 engine/Core/code/RVecAlloc.cpp                           # 0x0055e5e8
 engine/Core/code/stringTable.cpp                         # 0x0055e6cc
 engine/Core/code/threadBase.cpp                          # 0x0055eabc
-engine/Core/obj/rbobj/types.obj                          # 0x00700a7c (_DATA only: the RealF constants, after ThreadBase's table)
+darkstar/Core/code/types.asm                             # 0x00700a7c (_DATA only: the RealF constants, after ThreadBase's table)
 engine/Core/code/timer.cpp                               # 0x0055ebc4
 engine/Core/code/blkstrm.cpp                             # 0x0055ed08
 engine/Core/code/filrstrm.cpp                            # 0x0055f4d8
@@ -375,7 +375,7 @@ engine/console/code/consoleInternal.cpp                  # 0x005d5e34
 engine/console/code/eval.cpp                             # 0x005d74fc
 engine/console/code/scan.cpp                             # 0x005d8f50
 engine/Terrain/Code/grdEdgeTable.cpp                     # 0x005d9970
-engine/Terrain/obj/rbobj/mipBlit.obj                     # 0x005dac14
+darkstar/Terrain/Code/mipBlit.asm                        # 0x005dac14
 engine/Terrain/Code/viewcone.cpp                         # 0x005dac8c
 engine/Terrain/Code/grdBlock.cpp                         # 0x005db950
 engine/Terrain/Code/grdcollision.cpp                     # 0x005df994
@@ -406,7 +406,7 @@ engine/Interior/code/polyBSPClip.cpp                     # 0x005fc9a8
 engine/Interior/code/tplane.cpp                          # 0x005fd9b0
 engine/Interior/code/itrinstance.cpp                     # 0x005fe168
 engine/Interior/code/itrrender.cpp                       # 0x00602878
-rbts3.lib:ts_fast.asm                                    # 0x00603ef0
+darkstar/Ts3/code/ts_fast.asm                            # 0x00603ef0
 engine/Ts3/Code/ts_BoundingBox.cpp                       # 0x006043f4
 engine/Ts3/Code/ts_camera.cpp                            # 0x006055ac
 engine/Ts3/Code/ts_light.cpp                             # 0x00606f78
@@ -426,19 +426,19 @@ engine/Ts3/Code/ts_shadow.cpp                            # 0x00620944
 engine/Ts3/Code/ts_template.cpp                          # by hand: in 1.002 after ts_shadow, which lays out the TPoly and Vector instances first
 engine/Dgfx/code/glidein.cpp                             # 0x006268d8
 engine/Dgfx/code/glLoader.cpp                            # 0x0062781c
-rbgfx.lib:p_scane.asm                                    # 0x00629c58
-rbgfx.lib:p_txrc.asm                                     # 0x0062ac34
-rbgfx.lib:g_cleara.asm                                   # 0x0062aeb0
-rbgfx.lib:b_blit.asm                                     # 0x0062aefc
-rbgfx.lib:g_contxt.asm                                   # by hand: its _DATA (_gfxPDC 0x0070b8a4) follows b_blit's; its one byte of code takes no room
-rbgfx.lib:rn_fill.asm                                    # 0x0062bbe0
+darkstar/Dgfx/code/p_scane.asm                           # 0x00629c58
+darkstar/Dgfx/code/p_txrc.asm                            # 0x0062ac34
+darkstar/Dgfx/code/g_cleara.asm                          # 0x0062aeb0
+darkstar/Dgfx/code/b_blit.asm                            # 0x0062aefc
+darkstar/Dgfx/code/g_contxt.asm                          # by hand: its _DATA (_gfxPDC 0x0070b8a4) follows b_blit's; its one byte of code takes no room
+darkstar/Dgfx/code/rn_fill.asm                           # 0x0062bbe0
 engine/Dgfx/code/writfunc.cpp                            # 0x0062c08c
-rbgfx.lib:rn_nontx.asm                                   # 0x0062c0a8
-rbgfx.lib:rn_nptex.asm                                   # 0x0062c2f0
-rbgfx.lib:rn_persp.asm                                   # 0x0062d328
-rbgfx.lib:p_rastdc.asm                                   # 0x0062f8d4
-rbgfx.lib:l_raster.asm                                   # 0x00631370
-rbgfx.lib:g_timer.asm                                    # by hand: _gfx_push_time 0x006584f4, _gfx_pop_time 0x00658513; its _DATA (0x00725ee8) follows p_txcach's
+darkstar/Dgfx/code/rn_nontx.asm                          # 0x0062c0a8
+darkstar/Dgfx/code/rn_nptex.asm                          # 0x0062c2f0
+darkstar/Dgfx/code/rn_persp.asm                          # 0x0062d328
+darkstar/Dgfx/code/p_rastdc.asm                          # 0x0062f8d4
+darkstar/Dgfx/code/l_raster.asm                          # 0x00631370
+darkstar/Dgfx/code/g_timer.asm                           # by hand: _gfx_push_time 0x006584f4, _gfx_pop_time 0x00658513; its _DATA (0x00725ee8) follows p_txcach's
 engine/Dgfx/code/m_random.cpp                            # 0x00631568
 engine/Dgfx/code/g_surfac.cpp                            # 0x006317a0
 engine/Dgfx/code/gdmanag.cpp                             # 0x00631a2c
@@ -465,26 +465,26 @@ engine/Dgfx/code/gOGLTx.cpp                              # 0x0063fe3c
 engine/Dgfx/code/gsdevice.cpp                            # 0x00644074
 engine/Dgfx/code/gOGLDev.cpp                             # 0x00644884
 engine/Dgfx/code/gOGLFn.cpp                              # 0x0064509c
-rbgfxio.lib:g_bm.asm                                     # 0x00648e7c
+darkstar/Dgfx/code/g_bm.asm                              # 0x00648e7c
 engine/Dgfx/code/g_pal.cpp                               # 0x00648eb0
 engine/Dgfx/code/g_bitmap.cpp                            # 0x00649f40
 engine/Dgfx/code/g_barray.cpp                            # 0x0064adfc
 engine/Dgfx/code/g_font.cpp                              # 0x0064b524
 engine/Dgfx/code/gfxRes.cpp                              # 0x0064c564
-rbml.lib:m_base.asm                                      # 0x0064ca0c
+darkstar/Ml/Code/m_base.asm                              # 0x0064ca0c
 engine/Ml/Code/m_coll.cpp                                # 0x0064cacc
 engine/Ml/Code/m_collision.cpp                           # 0x0064ef88
-rbml.lib:m_dot.asm                                       # 0x0064f020
+darkstar/Ml/Code/m_dot.asm                               # 0x0064f020
 engine/Ml/Code/m_euler.cpp                               # 0x0064f160
-rbml.lib:m_fpuCW.asm                                     # 0x0064f2c0
-rbml.lib:m_matf.asm                                      # 0x0064f2e4
-rbml.lib:m_mdiv.asm                                      # 0x0064f81c
+darkstar/Ml/Code/m_fpuCW.asm                             # 0x0064f2c0
+darkstar/Ml/Code/m_matf.asm                              # 0x0064f2e4
+darkstar/Ml/Code/m_mdiv.asm                              # 0x0064f81c
 engine/Ml/Code/m_mulf.cpp                                # 0x0064f840
 engine/Ml/Code/m_plane.cpp                               # 0x00650314
 engine/Ml/Code/m_quat.cpp                                # 0x0065079c
-rbml.lib:m_quatf.asm                                     # 0x00650f80
-rbml.lib:m_sqrt.asm                                      # 0x00650fec
-engine/Ml/obj/rbobj/m_trig.obj                           # 0x00651040
+darkstar/Ml/Code/m_quatf.asm                             # 0x00650f80
+darkstar/Ml/Code/m_sqrt.asm                              # 0x00650fec
+darkstar/Ml/Code/m_trig.asm                              # 0x00651040
 engine/Ted/Code/simTed.cpp                               # 0x006510e8
 engine/Ted/Code/tedPlugin.cpp                            # 0x00659114
 engine/Ted/Code/tedwindow.cpp                            # 0x0065cd64
@@ -752,5 +752,3 @@ engine/Window/Code/gwEditProxy.cpp                       # no address
 engine/Window/Code/gwLog.cpp                             # no address
 ## not linked: no address, and no object refers to them
 ##   engine/Dgfx/code/c_raster.asm
-## library members not staged: an object of ours stands in for them
-##   rbml.lib:m_trig.asm: engine/Ml/obj/rbobj/m_trig.obj stands in for it

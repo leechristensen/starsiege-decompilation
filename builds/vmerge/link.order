@@ -27,7 +27,7 @@ Core/code/m_qsort.cpp                                    # 0x0040746c
 Core/code/tagDictionary.cpp
 Core/code/volstrm.cpp                                    # 0x00409808
 Core/code/resManager.cpp                                 # 0x0040d4d0
-rbgfxio.lib:g_bm.asm                                     # 0x0040d62c
+Dgfx/code/g_bm.asm                                       # 0x0040d62c
 Dgfx/code/palMap.cpp
 Dgfx/code/g_bitmap.cpp                                   # 0x0040e644
 Dgfx/code/g_barray.cpp                                   # 0x0040f4d0

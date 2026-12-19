@@ -36,12 +36,12 @@ Core/code/PERSIST.CPP                             # 0x00412444
 Dgfx/code/g_bitmap.cpp                            # 0x00412d08
 Dgfx/code/g_barray.cpp                            # 0x00413854
 Dgfx/code/g_font.cpp                              # 0x00413e18
-rbgfxio.lib:g_bm.asm                                     # 0x00414bc4
+Dgfx/code/g_bm.asm                                       # 0x00414bc4
 Dgfx/code/g_pal.cpp                               # 0x00414bf8
 Dgfx/code/gfxRes.cpp                              # 0x00415928
-rbml.lib:m_base.asm                                      # 0x00415dd0
-rbml.lib:m_dot.asm                                       # 0x00415e90
-rbml.lib:m_matf.asm                                      # 0x00415fd0
+Ml/Code/m_base.asm                                       # 0x00415dd0
+Ml/Code/m_dot.asm                                        # 0x00415e90
+Ml/Code/m_matf.asm                                       # 0x00415fd0
 CW32MT.LIB:calloc.c                                      # 0x00416508
 CW32MT.LIB:del.cpp                                     # by hand: 0x00416533, 16 bytes, too short for the search; ilink32 pulls it, the map has it here
 CW32MT.LIB:delarray.cpp                                # by hand: 0x00416543, 16 bytes, too short for the search; ilink32 pulls it, the map has it here

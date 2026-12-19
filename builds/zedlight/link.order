@@ -41,13 +41,12 @@ Core/code/PERSIST.CPP                             # 0x004155dc
 Dgfx/code/g_bitmap.cpp                            # 0x00415ef8
 Dgfx/code/g_barray.cpp                            # 0x00416a14
 Dgfx/code/g_font.cpp                              # 0x00416fd8
-rbgfxio.lib:g_bm.asm                                     # 0x00417d84
+Dgfx/code/g_bm.asm                                       # 0x00417d84
 Dgfx/code/g_pal.cpp                               # 0x00417db8
 Dgfx/code/gfxRes.cpp                              # 0x00418a34
-rbml.lib:m_base.asm
-rbml.lib:m_dot.asm                                       # 0x00418edc
+Ml/Code/m_dot.asm                                        # 0x00418edc
 Ml/Code/m_euler.cpp                               # by hand: between m_dot and m_matf, as the Ml library has it; the search does not place the module
-rbml.lib:m_matf.asm                                      # 0x00419030
+Ml/Code/m_matf.asm                                       # 0x00419030
 Dgfx/code/m_random.cpp                            # 0x00419568
 Ts3/code/ts_material.cpp                          # 0x00419678
 CW32MT.LIB:calloc.c                                      # 0x00419dc8

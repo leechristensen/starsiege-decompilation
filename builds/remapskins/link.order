@@ -15,7 +15,7 @@ Core/code/filrstrm.cpp                                   # 0x004022f8
 Core/code/filwstrm.cpp                                   # 0x004027d0
 Core/code/streamio.cpp                                   # 0x00402abc
 Dgfx/code/g_bitmap.cpp                                   # 0x00402e18
-rbgfxio.lib:g_bm.asm                                     # 0x00403d38
+Dgfx/code/g_bm.asm                                       # 0x00403d38
 Dgfx/code/g_pal.cpp                                      # 0x00403d6c
 cw32mt.lib:memchr.ASM                                    # 0x00404e1c
 cw32mt.lib:memcpy.ASM                                    # 0x00404e3c

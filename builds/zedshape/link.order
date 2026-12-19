@@ -33,7 +33,7 @@ Core/code/PERSIST.CPP                             # 0x00409a58
 Dgfx/code/g_bitmap.cpp                            # 0x0040a31c
 Dgfx/code/g_barray.cpp                            # 0x0040ae68
 Dgfx/code/g_font.cpp                              # 0x0040b42c
-rbgfxio.lib:g_bm.asm                                     # 0x0040c1d8
+Dgfx/code/g_bm.asm                                       # 0x0040c1d8
 Dgfx/code/g_pal.cpp                               # 0x0040c20c
 Dgfx/code/gfxRes.cpp                              # 0x0040cf3c
 CW32MT.LIB:calloc.c                                      # 0x0040d3e4

@@ -31,7 +31,7 @@ engine/Dgfx/code/g_bitmap.cpp                            # 0x004053e0
 engine/Dgfx/code/g_barray.cpp                            # 0x00405f2c
 engine/Dgfx/code/g_font.cpp                              # 0x004064f0
 engine/Dgfx/code/g_fontrend.cpp                          # 0x00406fdc
-rbgfxio.lib:g_bm.asm                                     # 0x004072ec
+darkstar/Dgfx/code/g_bm.asm                              # 0x004072ec
 engine/Dgfx/code/g_pal.cpp                               # 0x00407320
 engine/Dgfx/code/gfxRes.cpp                              # 0x00408050
 CW32MT.LIB:calloc.c                                      # 0x004084f8

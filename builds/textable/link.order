@@ -21,11 +21,11 @@ engine/Core/code/PERSIST.CPP                             # 0x00405388
 engine/Dgfx/code/g_bitmap.cpp                            # 0x00406538
 engine/Dgfx/code/g_barray.cpp                            # 0x00407a84
 engine/Dgfx/code/g_font.cpp                              # 0x0040856c
-rbgfxio.lib:g_bm.asm                                     # 0x00409a34
+darkstar/Dgfx/code/g_bm.asm                              # 0x00409a34
 engine/Dgfx/code/g_pal.cpp                               # 0x00409a68
 engine/Dgfx/code/gfxRes.cpp                              # 0x0040aff4
 engine/Ts3/Code/ts_material.cpp                          # 0x0040b618
-rbml.lib:m_matf.asm                                      # 0x0040ca24
+darkstar/Ml/Code/m_matf.asm                              # 0x0040ca24
 CW32MT.LIB:calloc.c                                      # 0x0040cf5c
 CW32MT.LIB:del.cpp                                       # by hand: 0x0040cf88, 16 bytes, too short for the search; ilink32 pulls it, the map has it here
 CW32MT.LIB:delarray.cpp                                  # by hand: 0x0040cf98, 16 bytes, too short for the search; ilink32 pulls it, the map has it here
