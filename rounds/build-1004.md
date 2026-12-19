@@ -9,18 +9,14 @@ on that. Read `AGENTS.md` first: everything there holds, with what follows on to
 - `bin/ssm --build 1004 CMD ...` is every `ssm` command against 1.004's original: `scan --check`, `tu`, `diff`,
   `try`, `target`, `data`, `next`, `map`, `outline`. Its state is `builds/1004/state/`, its link order
   `builds/1004/link.order`, its scratch its own. Without `--build` every command is the 1.003 build's, as before.
-- The 1.004 build compiles with `-DSTARSIEGE_VERSION=1004`; the 1.003 build does not define it. What 1.004
-  changed is written as
-
-      #if STARSIEGE_VERSION >= 1004
-         float newMember;                   // what it is, and what in 1.004's code says so
-      #endif
-
-  (an undefined macro reads as 0). Keep the conditional as small as the change: a member in a class, a
-  statement or an argument in a function, with `#else` for what 1.003 had instead. Never two copies of a whole
-  function where a few lines differ: `ssm try`, `outline` and `move` read the text, not the preprocessed text.
-  A whole function that 1.004 adds or drops is conditional as a whole.
-- Our code IS 1.003's, so `bin/ssm --build 1004 diff FILE NAME` (ours against 1.004's original) is the diff
+- (Since 2026-12-16 the sources are versions, README.md "Versions"; this note was written before.) The 1.004
+  build compiles `src/1999-08_1.004/`, the complete base in its 1.004 form; the 1.003 build compiles
+  `src/1999-06_1.003/`, whole copies of the files whose 1.003 text differs, and the base for the rest. What 1.004
+  changed is no longer written as `#if STARSIEGE_VERSION >= 1004` (that macro is gone): a file 1.004 changes is
+  copied into `src/1999-06_1.003/` as 1.003 had it, and the base holds 1.004's text. `ssm try`, `outline` and
+  `move` read the file the build compiles. A line an `AssertISV` passes keeps its number in each copy (blank lines
+  where the other version's lines were, never `#line`).
+- (Before the versions:) our code WAS 1.003's, so `bin/ssm --build 1004 diff FILE NAME` (ours against 1.004's original) is the diff
   between the two releases for that function, and `bin/ssm --build 1004 target 0xVA N` beside
   `bin/ssm target 0xVA N` is both originals. A difference there is the studio's change, not a compiler
   puzzle: the register and shape work is done. Write the change a programmer made (a member added, a test

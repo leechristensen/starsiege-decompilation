@@ -8,10 +8,43 @@ work on `src/`.
 
 **Two builds.** The tree builds 1.003 (every command as written here) and 1.004, each byte for byte:
 `bin/ssm --build 1004 CMD` is the same command against 1.004's original, with its own state (`builds/1004/`),
-and what 1.004 changed is written under `#if STARSIEGE_VERSION >= 1004`. `rounds/build-1004.md` has the rules;
-a change must leave both builds exactly as they are (`bin/ssm scan --check` and `bin/ssm --build 1004 scan
---check`: 0 open, +0, -0). A third build, `--build mstrsvr`, is another program: the studio's master server,
-`src/engine/Tools/MasterServer` (README.md, "The master server").
+and its own version of the sources (README.md, "Versions"): `src/1999-08_1.004/` is the complete base, in its
+1.004 form, and `src/1999-06_1.003/` holds whole copies of the files whose 1.003 text differs; the 1.003 build (and
+every tool build) reads its copy where it has one, the base otherwise. There are no version conditionals: what
+1.004 changed is the `diff` of a file against its 1.003 copy: `bin/ssm versions 1.003 1.004 [PATH]` prints it for the
+whole tree or a part (`--stat`: the summary; blank-line pads and `//@` markers left out, `--all` shows them),
+`bin/ssm versions` lists the versions, and `reference/versions/` has each version's diff against its parent. A
+change to a file the versions share is a change to all of them; when one version alone needs it, copy the file
+into that version's directory and change the copy (and keep the line an `AssertISV` passes on its number); the
+diffs under `reference/versions/` are rewritten at the merge (`bin/ssm versions --write reference/versions`), not
+by you. Name files by their real path or by their path under the
+version (`game/code/turret.cpp`); `ssm` refuses a copy the build does not compile and names the one it does.
+`rounds/build-1004.md` has the rules; a change must leave both builds exactly as they are (`bin/ssm scan --check` and `bin/ssm --build 1004 scan
+--check`: 0 open, +0, -0). `--build 1002` is 1.002 (`src/1999-04_1.002`, parent 1.003; `rounds/build-1002.md`),
+byte for byte as well: a change to a file it reads must leave `bin/ssm --build 1002 scan --check` at 0 open, +0, -0.
+`--build 1000` is 1.000 (`src/1999-02_1.000`, parent 1.002; `rounds/build-1000.md`), byte for byte: a change to a
+file it reads (every 1.002 file it has no copy of) must leave `bin/ssm --build 1000 scan --check` at 0 open, +0, -0,
+and RemapArt's version now hangs off it. The studio's tools' own files are in no version: `src/tools/<tool>/`, which every build
+sees as `tools/` (README.md, "Versions"). A third build, `--build mstrsvr`, is another program: the studio's master server,
+`src/tools/MasterServer` (README.md, "The master server"). Three more, `--build extract`, `vtlist` and `vt`,
+are the volume tools, `src/tools/Vt` with the engine's Core, gfxio, Ts3 and Ml code, compiled and linked by
+Borland C++ 5.3 (C++Builder 3; README.md, "The volume tools"): a change to engine source must leave them exact
+too (`bin/ssm --build extract scan --check`, and `vtlist`, `vt`). `--build remapart` (5.02, the engine's older
+revision, the version `src/1999-02_remapart`), `infinitespawn` and `babuild` (5.3) are three more tools (README.md, "RemapArt,
+InfiniteSpawn and BaBuild"); an engine change must leave `remapart` and `babuild` exact as well. `launch` (5.3) is
+runtime and one `WinMain` (README.md, "Launch"). `textable` (5.3, a debug build, the version `src/1999-05_textable`
+over 1.003) must stay exact after an engine change too (README.md, "The studio's debug builds").
+
+The Tribes-branch tools have a tree of their own: `zedshape`, `zedbuild` and `zedlight` (5.3), `matilda2` and
+`zed` (Microsoft Visual C++ 6.0 and MASM 6.11d, `"toolchain": "msvc"`, judged, and linked by the studio's LINK.EXE:
+`ssm link`, `ssm image`: both identical) compile `src/darkstar`, `<tribes>`'s
+engine (matilda2 through its child `src/1999-02_matilda2`, one header; README.md, "Versions", "zedShape, zedBuild
+and zedLight", "matilda2", "Zed"), and no file of the game's versions. A change to
+the game's engine (`src/1999-*/engine`) does not reach them and they need not be checked for it; a change to
+`src/darkstar` must leave the three zed tools, `mpmerger`, `remapskins` (5.02, over `src/1998-07_remapskins` and `1998-11_picanew`), `vmerge` (5.3, over `src/1998-05_vmerge` and those two) and `picanew` (5.3, over `src/1998-11_picanew`; its compiler's directory is named as long as the studio's was, `studio.borland`, README.md "The studio's debug builds") exact (through the stamp's compiler operands, bcc32's heap garbage
+that no source form gives) and matilda2's and zed's totals as they are or better (`bin/ssm --build matilda2 scan
+--check`, `--build zed`, ..: -0), and is recorded in `src/darkstar/README.md`. No source holds a version or branch conditional
+(`ENGINE_TRIBES`, `STARSIEGE_VERSION`, `ENGINE_PRE_1000` are gone).
 
 ## Your loop
 
@@ -292,7 +325,19 @@ variant's score, in parallel, from copies:
                                                  # ) )` against `if( p->f( .. ) == false )`, a bool's
                                                  # `if( flag )` against `if( flag == true )`, one operand
                                                  # of the condition at a time: `cmp bl,1` against `test
-                                                 # bl,bl`, and other scratch registers after a call), ...:
+                                                 # bl,bl`, and other scratch registers after a call),
+                                                 # siblingdecl (a run of declarations reading one
+                                                 # object's members, `Int32 rowGap = m_display[ res
+                                                 # ].rowGap;` .., beside another function's run that
+                                                 # reads more of them: each missing one added, unread,
+                                                 # at its place in that order: no code of its own, but
+                                                 # a value more in the optimizer's 32-slot expression
+                                                 # list, so a later sum gets no slot and a member is
+                                                 # read again, `imul esi,[eax+0x2e8]` for `imul
+                                                 # esi,edx`), byteflag (`bool x; s.read( &x );`, x never
+                                                 # read, against `BYTE x; s.read( (bool *) &x );`: the
+                                                 # inline's store through the cast is kept, `mov
+                                                 # [ebp-0xa],dl`, where a bool's is dropped), ...:
                                                  # INERT, by name only: compoundint, mulfold (integer
                                                  # `+=` forms, `x * 2` / `x << 1`, constant factors:
                                                  # bcc32 folds them alike);
@@ -385,7 +430,7 @@ The same studio's next game is on this machine as source, and it is the best gui
 wrote things (read only; it is a later version, so the bytes decide, not the text):
 
     <tribes>/darkstar/        # the engine: Sim, SimGui, Ts3, Core, Ml, console, ...
-    <tribes>/program/code/    # Tribes' game code: the counterpart of src/game/code
+    <tribes>/program/code/    # Tribes' game code: the counterpart of src/1999-08_1.004/game/code
 
 Before inventing a helper, a loop form or a class, grep there for how they did the same job: set
 iteration is `for( SimSet::iterator itr = set->begin(); itr != set->end(); itr++ )`, an unused
@@ -489,6 +534,8 @@ one; the coordinator runs the sweeps.
   instead of repeating you. Remove the line when the function matches.
 
 ## Style is part of done
+
+A stand-in (a name, a header, a form the bytes do not fix) is listed in README.md, "What stands in for unknown text"; add yours there.
 
 - Objects through their real class, fields by name, virtual calls as virtual calls.
 - Real parameter and member types. Casts only where the original would have one.

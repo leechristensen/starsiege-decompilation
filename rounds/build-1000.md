@@ -1,23 +1,56 @@
 # Task note: the 1.000 build
 
-The same tree is to build retail 1.000 (Dynamix, 1999; `reference/exe/Starsiege_1000_dynamix.exe`, sha256 `42569d34...a8a298`).
-Everything in `rounds/build-1004.md` holds, with these differences:
+The tree builds 1.000 as well (Feb 20 1999, the retail release; Dynamix's own
+`reference/exe/Starsiege_1000_dynamix.exe`, 3,442,688 bytes, sha256 `42569d34...a8a298`), byte for byte: 16117
+MATCH, 0 open, `file: identical`. Read `AGENTS.md` first: everything there holds, with what follows on top.
 
-- `bin/ssm --build 1000 CMD ...`; state `builds/1000/state/`, link order `builds/1000/link.order` (a copy of 1.003's until
-  `ssm --build 1000 link --derive-order`), its own scratch. `functions` is set to `""` on purpose: an omitted key would
-  inherit 1.003's function starts.
-- 1.000 exists only as Dynamix's release (no Starsiege Players edit), so the build carries glLoader.cpp's
-  `-DSTARSIEGE_DYNAMIX` in its own `file_flags`: the `ssp` and the `dynamix` config build it alike, and
-  `scripts/ssm_config.py` leaves its `exe` alone (it rewrites only a build whose exe is the release's ssp file).
-- Guards are `#if STARSIEGE_VERSION == 1000` / `!= 1000`, never ordered: the default build defines no macro (0), so
-  `< 1003` would be true in 1.003 as well. Keep each conditional as small as the change; never two copies of a function.
-- Markers: `//@1000 0xVA` on a line of its own; `//@ 0xVA` and `//@1004` are other builds' and are not touched.
-- Gate before every commit: `bin/ssm scan --check` and `bin/ssm --build 1004 scan --check` stay 0 open, +0 -0;
-  `bin/ssm --build 1000 scan --check` shows the gain. `rounds/merge.sh` already loops over every build in `builds`.
-- Not yet: a CI row and `reference/exe/verify.py` for 1000 (the image is not identical yet; verify.py's
-  "which other target is it" loop would open a Starsiege_1000_ssp.exe that does not exist: skip missing files there).
+## The version
 
-Baseline (this branch's first commit): 14971 MATCH 214 REF 665 DIFF 195 LOST 194 EXTRA (1268 open), .text 82.20%.
-Of 690 DIFF rows (589 addresses), 309 were layout and 280 code (`scripts/build_changes.py`). The most common layout pair
-by far was a SimGui::Control vtable 8 bytes shorter (0x10c -> 0x104, 0x100 -> 0xf8, 0xd4 -> 0xcc, ...): 1.000's Control
-has two scroll virtuals, not four. Writing that one header change took the build from 1263 to 798 open.
+- `bin/ssm --build 1000 CMD ...` is every `ssm` command against 1.000's original. Its state is `builds/1000/state/`,
+  its link order `builds/1000/link.order` (derived with `bin/ssm --build 1000 link --derive-order`; the hand lines
+  are 1.002's), its scratch its own.
+- The build compiles the version `src/1999-02_1.000/`, whose parent is `1999-04_1.002`: whole copies of the files
+  whose 1.000 text differs from 1.002's, nothing else. 1.000 has no file 1.002 lacks and lacks none 1.002 has, so
+  its `removed` is empty: the mission editor, `move.cpp` and `lsTexTable.cpp` are absent from both, removed by
+  1.002 from 1.003's tree. A copy's text is the parent's except for the change itself; a line an assert passes keeps
+  its number. Never change a 1.002, 1.003 or 1.004 file for 1.000, and write no version conditional.
+- RemapArt's engine snapshot (`src/1999-02_remapart`) hangs off 1.000 since 2026-12-18: older than 1.000, and none
+  of the files RemapArt compiles has a 1.000 copy, so its build reads the same text as under 1.002.
+- Markers: `//@1000 0xVA` on a line of its own; `//@ 0xVA`, `//@1002` and `//@1004` are other builds' and are not
+  touched.
+
+## Where the text came from
+
+An outside contribution to the published repository built 1.000 from one tree with `#if STARSIEGE_VERSION ==
+1000` conditionals in 109 files. Its 1.000 text (the conditionals resolved at 1000, against its own 1.003 text) was
+taken as deltas onto this tree's 1.003, then merged with 1.002's copies: where 1.002 already made the same change
+(Control's two scroll virtuals, the older `ScrollCtrl`, the HUD weapon display, Ted and the Landscape mapper
+before their scripting, the key table, `stdlib.asm` without `__ftol`, ...) 1.000 reads 1.002's file, so 56 of the
+109 need no copy. Where the two texts said the same thing in other words, 1.002's was kept and the bytes judged it.
+
+## Gates
+
+    bin/ssm --build 1000 scan --check --base START     # 0 open, +0, -0
+    bin/ssm --build 1000 link; bin/ssm --build 1000 image     # file: identical
+
+and, for any file another build reads, every other build as README.md lists them (0 open, +0, -0, identical).
+A change to a 1.002 file is a change to 1.000 as well, and to RemapArt where it compiles that file.
+
+## What the 1.000 bytes showed
+
+- **The memory manager** (`MDFmem.cpp`, `memory.h`): one reserved chunk of 0xc800000 bytes grown by committing
+  more, with first and last headers; 1.002 reserves a chunk per request (`allocChunk`). The assert that fails to
+  load `mem.dll` reports line 576.
+- **The texture caches**: OpenGL's is one cache of 0x1000 entries with paletted textures (`GL_EXT_paletted_texture`,
+  `glColorTableEXT`) and names made when an entry is chosen; Glide's is the older `TextureCache` whose members do
+  the TMU work, each TMU a hash table keyed by (bitmap, sequence). `gOGLTx.cpp` defines `isCurrent` and
+  `isCurrentLM` after `refreshBitmap`, where 1.003 has them before the constructor. Member names no string gives
+  are guesses, and the comments say so.
+- **Smaller ones**: no `formatVersionString` (the version string is used as it is); no `regEqual` command (the ids
+  after it one lower); the CD track names a 32 by 32 table; no `rendererNameToDisplayText`/`ToIndex` (the lists
+  hold the device names); `stricmp` where 1.002 has `strnicmp` in the 3dfx and GDI tests; the server list pinging every server;
+  `Shadow::usesAlphaBitmap` not yet there; `ssInputBindList.cpp` reading the engine's DIK table's names.
+- **simVolumetric's five frames** again (rounds/build-1002.md): 1.000 wants another gap. Three explicit
+  instantiations at the head of the drawing code (`Vector<Box2F>`, `Vector<SimCanvas*>`, `Vector<Point3F>`) give
+  it, as ten more stand-in members in `bitstream.h` would; the first touches one unit, so it is the one kept. A
+  stand-in, listed in README.md, "What stands in for unknown text".

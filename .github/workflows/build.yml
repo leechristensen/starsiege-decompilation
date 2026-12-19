@@ -4,9 +4,9 @@
 # (the same files TribesRebirth's Windows container uses; their hashes are checked below against
 # README.md's). They run under wine on the hosted Ubuntu runner, as they do locally.
 #
-# One job per release the tree builds, 1.003 and 1.004 (README.md, "The 1.004 build": the same
-# sources with -DSTARSIEGE_VERSION=1004, chosen by SSM_BUILD, with its own state, link order and
-# scratch). Each job makes two builds, each checked byte for byte against its original in
+# One job per release built in two variants, 1.003 and 1.004 (README.md, "The 1.004 build": the
+# sources' version 1999-08_1.004 where 1.003's is 1999-06_1.003, chosen by SSM_BUILD, with its own
+# state, link order and scratch). Each job makes two builds, each checked byte for byte against its original in
 # reference/exe (README.md there; the variants are scripts/ssm_config.py's):
 #   ssp     the sources as they are: Starsiege Players' edit, Starsiege_<release>_ssp.exe
 #   dynamix with -DSTARSIEGE_DYNAMIX for glLoader.cpp: Dynamix's own, Starsiege_<release>_dynamix.exe
@@ -15,10 +15,11 @@
 # executables are published as the artifacts starsiege-<1.003|1.004>-<ssp|dynamix>, each with its
 # map and linker log.
 #
-# A job of its own builds the master server (README.md, "The master server": SSM_BUILD=mstrsvr, the
-# four files of src/engine/Tools/MasterServer, linked against the runtime DLL's import library), once:
-# it has no variants and links none of the engine libraries. It is checked byte for byte against
-# reference/mstrsvr/mstrsvr.exe and published as the artifact mstrsvr, with its map and linker log.
+# One job per build with a single variant whose compiler is Borland C++ 5.02 as well (README.md,
+# "Status"): 1.000 and 1.002 (Dynamix's alone), the master server, RemapArt and RemapSkins. Each is
+# checked byte for byte against its original and published as an artifact with its map and linker log.
+# The builds of Borland C++ 5.3, Visual C++ 6.0 and MASM 6.11d (the other tools) are not built here:
+# those compilers are not redistributable and CI has no source for them (README.md, "Other compilers").
 
 name: build
 
@@ -191,14 +192,38 @@ jobs:
         if: always()
         run: SSM_CONFIG=$PWD/ssm.ssp.json bin/ssm stop || true
 
-  mstrsvr:
-    name: build (mstrsvr)
+  other:
+    name: build (${{ matrix.build }})
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        # build: the key of ssm.json's `builds`; output: the file `ssm link` writes; sha256: the original's
+        include:
+          - build: "1000"
+            output: xrBStarsiege.exe
+            original: reference/exe/Starsiege_1000_dynamix.exe
+            sha256: 42569d3408848481f994cf7684135d18a286a33554845d574e326711b8a8a298
+          - build: "1002"
+            output: xrBStarsiege.exe
+            original: reference/exe/Starsiege_1002_dynamix.exe
+            sha256: 00177f0dc361ceb83b1cd5300bf6cf9bdf8de8b6890ff6d9a905e0a1a7f352bc
+          - build: mstrsvr
+            output: mstrsvr.exe
+            original: reference/mstrsvr/mstrsvr.exe
+            sha256: d356d75cdbc91e4e1c3e75a69d81792602fa57a54ac831d9026689aea00c8a6f
+          - build: remapart
+            output: RemapArt.exe
+            original: reference/tools/RemapArt.exe
+            sha256: 6f84bc418a611f3943143cebe3c2ad8a0bf6ed00ccfefb280dd363487b4d626c
+          - build: remapskins
+            output: RemapSkins.exe
+            original: reference/tools/RemapSkins.exe
+            sha256: faa8230787495db9cc906606959ed8bd59feecb5b82968d06be9a200c253a02b
     env:
       SSM_WORK: /dev/shm/ssm-ci
-      SSM_BUILD: mstrsvr                # every bin/ssm below is the master server's
-      MSTRSVR_SHA256: d356d75cdbc91e4e1c3e75a69d81792602fa57a54ac831d9026689aea00c8a6f
+      SSM_BUILD: ${{ matrix.build }}    # every bin/ssm below is this build's
     steps:
       - uses: actions/checkout@v7
         with:
@@ -217,24 +242,32 @@ jobs:
             TASM/BIN
 
       - name: Check the build tools' hashes
-        # the compiler, the linker and the headers as the game's; the startup object and the runtime
-        # DLL's import library are the master server's own
-        working-directory: .tools/tribes-build-image/BC5
+        # the game's tools, and the master server's startup object and runtime DLL import library
+        working-directory: .tools/tribes-build-image
         run: |
+          cd BC5
           sha256sum -c - <<'EOF'
           69c0ac63d34cdf9c73566d81e92189c68ca17923bd890197c8a80bdd7b6f197f  BIN/bcc32.exe
           9b0556fc500618edb3cf8c5d5358211195556b5d0219d3579df9548631d42216  BIN/BCC32.CFG
           d4e397072feca8db7cd90fd4179452b01925f7c224f97ffdbb889cda1e20511f  BIN/ilink32.exe
+          71647c96fd462206239267a843f714cb3053dae3133ec3c8ca99c9c7565c7680  BIN/rlink32.dll
+          f6fadbb160018e07c2e1d8a42b2f9976dc37e775cbe16ed29d81cb64ec8fc940  BIN/brcc32.exe
+          0314cede0e92ff87461f6212a975f344750846252900788ed729a0aeec71feae  BIN/rw32core.dll
+          bbd45df30531b0ca0d43f6123dbe2f44b6e1f84e8b6295eb9717da9a76a48304  BIN/cw3220mt.dll
+          92db24c843f09bc02dd9b5dce2be7798393088ba2cb16ee4a40fdf648c3681fc  LIB/c0w32.obj
+          52e8e79adb7076d5a740225b2fc1ac947102556705c56ab94104248527404a8b  LIB/cw32mt.lib
+          4450063685ac8df621cb913cecc9ebed1f12fc33d68a490ba3c92cfdadaa61ff  LIB/import32.lib
           ecec6c8579417911f3c54f2250ebbb7c4882ca6dca2934192fc809f44c382800  LIB/c0x32.obj
           f288358264b62ef9c7903cb154fc29e1219ac18c68fe94d913c77790b4611911  LIB/cw32mti.lib
-          4450063685ac8df621cb913cecc9ebed1f12fc33d68a490ba3c92cfdadaa61ff  LIB/import32.lib
           EOF
           inc=$(find INCLUDE -type f | LC_ALL=C sort | xargs -d '\n' sha256sum | sha256sum | cut -d' ' -f1)
           [ "$inc" = 548a67d6a574da59ace8af9a12f5c9096cc03b0cd75f5e2de7c26f10b628ff06 ] \
             || { echo "::error::INCLUDE/ digest is $inc"; exit 1; }
+          cd ../TASM
+          echo "efcd055cddf59043de396f6be7880713bd68077c9782ca8acd732f9731959f99  BIN/TASM32.EXE" | sha256sum -c -
 
       - name: Check the reference executable
-        run: echo "$MSTRSVR_SHA256  reference/mstrsvr/mstrsvr.exe" | sha256sum -c -
+        run: echo "${{ matrix.sha256 }}  ${{ matrix.original }}" | sha256sum -c -
 
       - name: Install wine
         run: |
@@ -250,8 +283,8 @@ jobs:
           wineserver -w
 
       - name: Write the runner's ssm config
-        # either variant's config builds the same master server (its `builds` entry keeps its own exe
-        # and an empty file_flags); its scratch is beside `work`: /dev/shm/ssm-ci-mstrsvr
+        # either variant's config builds the same file here (the build's entry keeps its own exe and
+        # flags); its scratch is beside `work`: /dev/shm/ssm-ci-<build>
         run: |
           python3 scripts/ssm_config.py ssp --bc .tools/tribes-build-image/BC5 \
             --tasm .tools/tribes-build-image/TASM --wine-template "$RUNNER_TEMP/wine-template" \
@@ -260,32 +293,32 @@ jobs:
       - name: Restore the object cache
         uses: actions/cache@v6
         with:
-          path: ${{ env.SSM_WORK }}-mstrsvr/obj
-          key: ssm-obj-mstrsvr-${{ hashFiles('src/engine/Tools/**', 'ssm.json', 'scripts/ssm_config.py') }}
-          restore-keys: ssm-obj-mstrsvr-
+          path: ${{ env.SSM_WORK }}-${{ matrix.build }}/obj
+          key: ssm-obj-${{ matrix.build }}-${{ hashFiles('src/**', 'ssm.json', 'scripts/ssm_config.py') }}
+          restore-keys: ssm-obj-${{ matrix.build }}-
 
-      - name: Build and verify (scan, against builds/mstrsvr/state)
+      - name: Build and verify (scan, against builds/<build>/state)
         run: SSM_CONFIG=$PWD/ssm.ssp.json bin/ssm scan --check --base HEAD
 
       - name: Link and check the image
         run: |
           export SSM_CONFIG=$PWD/ssm.ssp.json
-          out="$RUNNER_TEMP/link-mstrsvr"
+          out="$RUNNER_TEMP/link-${{ matrix.build }}"
           bin/ssm link --out "$out"
-          bin/ssm image "$out/mstrsvr.exe"
-          echo "$MSTRSVR_SHA256  $out/mstrsvr.exe" | sha256sum -c - \
-            || { echo "::error::the linked image is not reference/mstrsvr/mstrsvr.exe"; exit 1; }
-          cmp "$out/mstrsvr.exe" reference/mstrsvr/mstrsvr.exe
+          bin/ssm image "$out/${{ matrix.output }}"
+          echo "${{ matrix.sha256 }}  $out/${{ matrix.output }}" | sha256sum -c - \
+            || { echo "::error::the linked image is not ${{ matrix.original }}"; exit 1; }
+          cmp "$out/${{ matrix.output }}" "${{ matrix.original }}"
 
       - name: Upload the executable, map and linker log
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: mstrsvr
+          name: ${{ matrix.build }}
           path: |
-            ${{ runner.temp }}/link-mstrsvr/mstrsvr.exe
-            ${{ runner.temp }}/link-mstrsvr/mstrsvr.map
-            ${{ runner.temp }}/link-mstrsvr/ilink32.log
+            ${{ runner.temp }}/link-${{ matrix.build }}/*.exe
+            ${{ runner.temp }}/link-${{ matrix.build }}/*.map
+            ${{ runner.temp }}/link-${{ matrix.build }}/ilink32.log
           if-no-files-found: ignore
 
       - name: Stop the wineservers

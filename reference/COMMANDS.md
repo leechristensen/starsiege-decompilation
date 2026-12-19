@@ -5,11 +5,11 @@ The full listing, every option, moved here from `README.md` (which keeps the eve
 
     bin/ssm scan                                  # build everything, verify, write state/  (~60 s cold, ~25 s warm)
     bin/ssm next -n 20                            # what is open
-    bin/ssm tu src/game/code/turret.cpp           # one file: verdict per function  (~1 s)
-    bin/ssm diff src/game/code/turret.cpp addOwner   # original vs ours, by instruction
+    bin/ssm tu src/1999-08_1.004/game/code/turret.cpp           # one file: verdict per function  (~1 s)
+    bin/ssm diff src/1999-08_1.004/game/code/turret.cpp addOwner   # original vs ours, by instruction
     bin/ssm target 0x00448270 120                 # the original's code at an address
     bin/ssm data 0x00719fc8 24                    # the original's data at an address
-    bin/ssm data src/game/code/tank.cpp --why     # each literal and static of a file's _DATA: origin, include chain, the original's
+    bin/ssm data src/1999-08_1.004/game/code/tank.cpp --why     # each literal and static of a file's _DATA: origin, include chain, the original's
     bin/ssm diff FILE NAME --layout | --arms | --summary   # layout-blind diff, per switch arm, score only
     bin/ssm try FILE NAME --alt OLD NEW1 NEW2     # compile variants of a function (pairs, grids, orders) and rank them
     bin/ssm try FILE NAME --shapes [--climb]      # its equivalent source forms (if chains, early returns, ternaries,
@@ -104,7 +104,14 @@ The full listing, every option, moved here from `README.md` (which keeps the eve
                                                   # `Int32 count = last - first + 1;`, no code, the
                                                   # parameter keeps its stack home); `!e` against
                                                   # `e == false` and a bool's `e` against `e == true`,
-                                                  # per operand of a condition (boolcmp);
+                                                  # per operand of a condition (boolcmp); the
+                                                  # declarations another function of the file has for
+                                                  # the same object's members and this one lacks, added
+                                                  # unread (siblingdecl: `Int32 headerGap = m_display[
+                                                  # res ].headerGap;`, a value more in the optimizer's
+                                                  # 32-slot expression list); a bool local only a
+                                                  # callee writes as a BYTE passed `(bool *)&x`, and
+                                                  # back (byteflag: the dead store is kept);
                                                   # `shapes.UNSAFE` (guardpullunsafe: statements after a
                                                   # clamp pulled into its arm; getterlocalunsafe;
                                                   # decrcmpunsafe: `x < 1` against `x - 1 < 0`;
@@ -227,6 +234,16 @@ The full listing, every option, moved here from `README.md` (which keeps the eve
     bin/ssm after FILE PRED [--write]             # FILE compiled alone and after PRED in one bcc32 run: what changes;
                                                   # "accept" when something gets better and nothing worse (--write: ssm.json)
     bin/ssm stop                                  # stop the background wineservers when done
+    bin/ssm versions [A B [PATH..]]               # the versions as a tree; with two, what changed from A to B (their
+                                                  # merged trees): summary, then a unified diff; blank lines (the pads)
+                                                  # and address markers left out (--all: shown); --stat, --names, -w,
+                                                  # -U N; --write DIR: every dated parent and child (reference/versions)
     bin/ssm --build 1004 CMD ...                  # any command against another build's original (ssm.json `builds`):
                                                   # its own state (builds/1004/), link order, scratch, `//@1004 0xVA` markers;
-                                                  # `--build mstrsvr`: the master server, another program
+                                                  # `--build 1002`: 1.002 (src/1999-04_1.002), byte for byte;
+                                                  # `--build 1000`: 1.000 (src/1999-02_1.000), byte for byte;
+                                                  # `--build mstrsvr`: the master server, another program;
+                                                  # `--build extract`, `vtlist`, `vt`: the volume tools (Borland C++ 5.3);
+                                                  # `remapart`, `remapskins`, `infinitespawn`, `babuild`: four more of the studio's tools;
+                                                  # `zedshape`, `zedbuild`, `zedlight`, `launch`: four more (5.3)
+                                                  # `matilda2`, `zed`: Visual C++ 6.0 and MASM 6.11d, linked by LINK.EXE

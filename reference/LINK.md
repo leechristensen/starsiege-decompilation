@@ -44,10 +44,29 @@ the pad byte that takes a hint/name entry to an even length, and the two bytes t
 of import thunks to a multiple of 4 (ilink32 pads code between modules with 0x90; there it does not),
 and the bytes of an assembled module's `_DATA` that no record writes (`dd ?`, `db N dup(?)`: ours zeros,
 the original's raw copies of other library members' data, `reference/image/README.md`, "The unwritten
-bytes"). Today: 294 fields, 40731 bytes (41 time stamps, 253 uninitialised; 18 unwritten runs, one,
-g_contxt.asm's, with no counterpart). Two `--no-stamp` links of the same
+bytes"), and likewise the bytes of a module's one code segment that no record writes (the runtime's LIDATA
+pads, `87 db`: RAND.C, SETARGV.C; ours hold what the buffer held there, another member's code). The pad
+byte goes by the entry's length (2 + the name + its zero), not its address: RemapArt's names start at
+odd addresses. Today: 299 fields, 40075 bytes (41 time stamps, 258 uninitialised; 24 unwritten runs, 6
+of them in code; one more, g_contxt.asm's, has no counterpart). Two `--no-stamp` links of the same
 input differ in the time stamps and nowhere else; a stamped link and a `--no-stamp` one differ only
 inside these fields (`scripts/test_link.py` checks both).
+
+**Compiler operands**, a kind of their own, counted apart on the `stamp:` line (`; and N compiler operands ..,
+B bytes set to the original's, C changed`): bytes the COMPILER leaves, not the linker. Borland C++ 5.3, making an
+array of objects whose class has a constructor and no destructor, calls the runtime's `_vector_new_ldtc_( p,
+size, count, mode, ctor, dtorMode, dtor )` with `push 0` for the destructor and, for its mode, a `push imm32` it
+never sets: an address in bcc32's own process, whatever its memory held, which the command line's length moves
+(`omf.garbage_operands`). The runtime (C++Builder 3's `CW32MT.LIB`, `vnewldtc.cpp`, read disassembled) reads
+`dtorMode` in one place, the handler that destroys the elements already built when a constructor throws, to
+choose how to call `dtor` (`& 7`); with no destructor there is nothing to call. With a destructor the call pushes
+`offset dtor`, relocated, and a real mode, `6a 01` (the runtime's own Rogue Wave members; no object of ours has
+one): that shape is never taken. Only Borland C++ 5.3 objects are read (their translator record), and only this
+shape: `6a 00`, `68` and four bytes with no fixup, `68` and a relocated constructor, then pushes, `lea`, `mov`,
+`add` with exactly four more pushes, then the `call` whose fixup is `_vector_new_ldtc_`. The judge compares those
+four bytes as wild, as a relocated operand's, and the row says `compiler garbage set aside: +0x..` (`ssm tu
+--all`, `state/functions.tsv`). Today: zedBuild 2 (5 bytes differ), zedLight 6 (8 bytes differ), no other build
+(zedShape's and extract's objects have one in `HuffmanProcessor::buildTables`, a segment their links discard).
 
 Why it cannot hide a difference: each field is found by parsing our own file's headers and tables
 (never at an offset read from the original's layout), checked to lie where its structure says (inside
@@ -57,7 +76,14 @@ with the original's field of the same identity (section index and name, DLL, res
 imported name). An unwritten run is found from our own link (the objects' records and the map's place
 of the module), checked to lie in its module's `_DATA` with no relocated operand in it, and paired with
 the same run of the same module in the original, whose place the original's own code gives: every
-relocated operand of the module's code that points into its `_DATA` must imply one base. The value
+relocated operand of the module's code that points into its `_DATA` must imply one base. A code run is
+checked to lie inside its module's row of the map's `_TEXT`, with no relocated operand in it, and is
+paired at the module's place in the original (`ssm image`'s layout). A compiler operand is found
+from our objects (the shape above), its segment placed by the map (`relocs.places`), checked to lie inside its
+module's row of the map's `_TEXT`, with no relocated byte in it or the three before and the constructor's
+operand after it relocated, the bytes around it `6a 00 68 .... 68`; and paired at its function's original
+address (`state/functions.tsv`, the row of the same module and symbol) plus the same offset, where the original
+must have the same bytes around it and the same relocations. The value
 written is that field's value in the original. A field without a
 counterpart is left as linked and listed; a field not where its structure says stops the step before
 anything is written. No other byte is touched, and `ssm image` compares every other byte as ilink32
@@ -69,7 +95,7 @@ by brcc32 in the link's prefix into the object cache, keyed by its content and t
 under `src/` it includes and the icons and bitmaps it names, and the `.res` files go to ilink32 in
 that order. The order does not matter for the result: ilink32 sorts the directory (by type; names,
 alphabetically, before ids) and lays the data out in directory order; it renumbers icon images whose
-ids collide between files. The game's own (`src/game/res/starsiege.rc`: two icons from the studio's
+ids collide between files. The game's own (`src/1999-08_1.004/game/res/starsiege.rc`: two icons from the studio's
 `starsiege.ico`) and the engine's (`LSDlg.rc`, `BayWatch.rc`, `ted.rc`, `toolPlugin.RC`, from
 `darkstar`) give the original's `.rsrc` byte for byte.
 

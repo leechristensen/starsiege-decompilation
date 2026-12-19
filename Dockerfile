@@ -7,11 +7,15 @@
 #     docker build --output out --build-arg VARIANT=dynamix .    # Dynamix's own 1.003 (-DSTARSIEGE_DYNAMIX)
 #     docker build --output out --build-arg VERSION=1004 .       # Starsiege Players' 1.004
 #     docker build --output out --build-arg VERSION=1004 --build-arg VARIANT=dynamix .   # Dynamix's own 1.004
+#     docker build --output out --build-arg VERSION=1002 .       # Dynamix's 1.002 (its only variant)
+#     docker build --output out --build-arg VERSION=1000 .       # Dynamix's 1.000, the retail release
 #     docker build --output out --build-arg VERSION=mstrsvr .    # the master server (no variants)
+#     docker build --output out --build-arg VERSION=remapart .   # RemapArt (and remapskins: RemapSkins)
 #
-# The build fails unless the linked executable is its original in reference/exe byte for byte; then
-# out/ holds xrBStarsiege.exe, Starsiege.map, ilink32.log and the link's records (the master server:
-# mstrsvr.exe and mstrsvr.map, checked against reference/mstrsvr/mstrsvr.exe).
+# The build fails unless the linked executable is its original byte for byte; then out/ holds it
+# (xrBStarsiege.exe for the game, mstrsvr.exe, RemapArt.exe, RemapSkins.exe), its map, ilink32.log
+# and the link's records. The other tools' builds need Borland C++ 5.3, Visual C++ 6.0 or MASM 6.11d,
+# which are not redistributable and are not in this image (README.md, "Other compilers").
 #
 # The environment alone, for the other `ssm` commands on a checkout mounted at /src:
 #
@@ -97,7 +101,8 @@ CMD ["bash"]
 
 FROM tools AS build
 ARG VARIANT=ssp
-# the release: 1003 (ssm.json's own build) or a key of its `builds` (1004; mstrsvr, the master server)
+# the release: 1003 (ssm.json's own build) or a key of its `builds` built by Borland C++ 5.02 (1004, 1002,
+# 1000; mstrsvr, the master server; remapart, remapskins)
 ARG VERSION=1003
 COPY . .
 # The scratch (wine prefixes, objects) stays in RAM and out of the layer. The scan is checked
@@ -109,13 +114,25 @@ ssm-config "$VARIANT"
 [ "$VERSION" = 1003 ] || export SSM_BUILD="$VERSION"
 bin/ssm scan --check
 bin/ssm link --out /out
-if [ "$VERSION" = mstrsvr ]; then
-  bin/ssm image /out/mstrsvr.exe
-  cmp /out/mstrsvr.exe reference/mstrsvr/mstrsvr.exe
-else
-  bin/ssm image /out/xrBStarsiege.exe
-  python3 reference/exe/verify.py --version "$VERSION" --target "$VARIANT" /out/xrBStarsiege.exe
-fi
+case "$VERSION" in
+  1003|1004)
+    bin/ssm image /out/xrBStarsiege.exe
+    python3 reference/exe/verify.py --version "$VERSION" --target "$VARIANT" /out/xrBStarsiege.exe ;;
+  1000|1002)          # Dynamix's alone, whichever VARIANT
+    bin/ssm image /out/xrBStarsiege.exe
+    cmp /out/xrBStarsiege.exe "reference/exe/Starsiege_${VERSION}_dynamix.exe" ;;
+  mstrsvr)
+    bin/ssm image /out/mstrsvr.exe
+    cmp /out/mstrsvr.exe reference/mstrsvr/mstrsvr.exe ;;
+  remapart)
+    bin/ssm image /out/RemapArt.exe
+    cmp /out/RemapArt.exe reference/tools/RemapArt.exe ;;
+  remapskins)
+    bin/ssm image /out/RemapSkins.exe
+    cmp /out/RemapSkins.exe reference/tools/RemapSkins.exe ;;
+  *)
+    echo "VERSION=$VERSION: not a build this image has the compiler for" >&2; exit 1 ;;
+esac
 bin/ssm stop
 EOF
 

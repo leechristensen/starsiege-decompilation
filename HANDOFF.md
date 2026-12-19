@@ -7,7 +7,8 @@ The dated log below cites files that are not in this repository: the per-round t
 (`rounds/*-2026-*.md`), the sweeps' outputs (`reference/shapes/sweep-*.tsv`, `.chains/`,
 `exhausted.tsv`) and the batch runs' tables (`reference/alloc/*-2026-12-0*.tsv` and `.chains/` but
 `solve-source-tables-2026-12-03.json`, a test's fixture; `reference/flow/`; `reference/rounds/`;
-`reference/v1004/`; `reference/image/functions-2026-12-09.tsv`). They recorded work on functions that
+`reference/v1004/`; `reference/image/functions-2026-12-09.tsv`) and the notes on where the originals were
+searched for (`reference/WEB-SOURCES.md`). They recorded work on functions that
 all match now; what they found is in this
 file, `lessons/` and `reference/shapes/kinds.tsv`.
 
@@ -35,14 +36,18 @@ with `state/` committed so each commit shows what it gained or lost.
     image (the last link, current): .text 0 and .data 0 bytes differ; as linked .text 0, .data 0; the file is identical
     ssm image: file: identical (3545600 bytes, sha256 7dde1c9cfbdd71839d2b2fdd689b93c01fd8b1ce988c11a837f71ed33a6c185b)
 
+Where the tree gives the original's bytes by text or a setting that is not known to be the studio's: README.md, "What stands in for unknown text".
+
 **2026-12-15: the 1.004 build is its original, byte for byte, from the same tree** (`bin/ssm --build 1004 scan`:
 16694 MATCH, 0 open; `link`, `image`: `file: identical (3615232 bytes, sha256 59f6d94e...2e37)`). "2026-12-15:
 1.004 closed" below has what the last steps were. Both releases also come out as Dynamix's own with the
 `dynamix` config (`scripts/ssm_config.py`; README.md, "Status").
 
 The counts in the dated sections below are those the work was measured with, against other copies of the six
-engine libraries: 16522 for 1.003 and 16844 for 1.004 there are 16531 and 16694 with the libraries this
-repository links (`scripts/fetch_libs.py`).
+engine libraries: 16522 for 1.003, 16844 for 1.004, 16198 for 1.002, 16117 for 1.000 and 922 for RemapArt there
+are 16531, 16694, 16205, 16078 and 921 with the libraries this repository links (`scripts/fetch_libs.py`); a
+library member whose bytes differ between the two copies is COPY beside our source's MATCH, or the reverse, and
+no build has an open function either way. The other tools' counts are the same with either copy.
 
 **2026-12-15: the master server, `mstrsvr.exe`, is its original too** (`bin/ssm --build mstrsvr scan`: 53 MATCH, 0
 open; `link`, `image`: `file: identical (17920 bytes, sha256 d356d75c...8a6f)`; README.md, "The master server"). Its
@@ -54,6 +59,83 @@ slot, not its thunk; `scripts/test_imports.py`), and an import thunk never taken
 (cw32mti.lib's `__strchr.ASM` beside the import of the same name). SETARGV2.C is placed by a hand line in its
 `link.order`. It links none of the engine libraries, and it is the same build from either variant's config (its
 entry in `builds` keeps its own `exe` and an empty `file_flags`).
+
+**2026-12-16: the volume tools, `extract.exe`, `vtList.exe` and `vt.exe`, are their originals** (`--build extract`,
+`vtlist`, `vt`: 656, 671 and 840 MATCH, 0 open; `image`: `file: identical`; README.md, "The volume tools"). They
+were built by Borland C++ 5.3 (C++Builder 3), not the game's 5.02: a build now names its own compiler tree
+(`"compiler": "bcb3"`, the path in the config `scripts/ssm_config.py --bcb3` writes). "2026-12-16: the volume tools" below.
+
+**2026-12-16: `RemapArt.exe`, `InfiniteSpawn.exe` and `BaBuild.exe` are their originals** (`--build remapart`,
+`infinitespawn`, `babuild`: 922, 299 and 558 MATCH, 0 open; `image`: `file: identical`; README.md, "RemapArt,
+InfiniteSpawn and BaBuild"). "2026-12-16 (later): RemapArt, InfiniteSpawn and BaBuild" below.
+
+**2026-12-16: `zedShape.exe`, `zedBuild.exe`, `zedLight.exe` and `launch.exe` are their originals**
+(`--build zedshape`, `zedbuild`, `zedlight`, `launch`: 0 open, `file: identical`; README.md, "zedShape, zedBuild
+and zedLight", "Launch"). zedBuild's and zedLight's last 3 and 7 bytes were bcc32's own heap garbage in
+`_vector_new_ldtc_`'s destructor mode; the judge sets them aside and the stamp sets them as a kind of their own,
+compiler operands ("2026-12-16 (later): compiler operands" below). `RemapSkins.exe` was set aside then and is its
+original since ("2026-12-16 (later): the 1998 engine").
+"2026-12-16: zedShape, zedBuild, zedLight and Launch" below.
+
+**2026-12-16: `matilda2.exe`, the first Microsoft-built target, is judged** (`--build matilda2`, Visual C++ 6.0;
+README.md, "matilda2"): `ssm` reads COFF objects and drives `CL.EXE`, and follows the incremental-link thunks.
+Matilda's own sixteen files are all MATCH (450); of the engine it links, 103 functions differ only in an assert's
+line number. Not linked. "2026-12-16: matilda2, the first Microsoft target" below.
+
+**2026-12-16: `Zed.exe` is judged** (`--build zed`, Visual C++ 6.0, MFC, debug; README.md, "Zed"): 4718 MATCH, 56
+REF, 0 DIFF, 0 LOST, 0 EXTRA. Zed's own files are `<tribes>`'s taken to the binary's revision in seven files
+(`reference/tools/README.md`, "Zed"); the REF are calls into the assembler modules the build does not make and
+five of `itrbasiclighting.cpp`'s `.bss` order. The tool learned the precompiled header and a file's own flags
+(`msvc.pch`, `msvc.file_flags`), and two placements for Microsoft objects. Not linked. "2026-12-16 (later): Zed"
+below.
+
+**2026-12-16: `RemapSkins.exe` is its original, and the 1998 engine three versions** (`--build remapskins`: 491
+MATCH, 0 open; `image`: `file: identical (82432 bytes, sha256 faa82307...a02b)`; README.md, "RemapSkins"). Its code
+is written from the binary; its engine is `src/1998-07_remapskins`, between picaNew's `1998-11_picanew` and
+VMerge's `1998-05_vmerge`. picaNew was at 2 open then (libpng frames laid out by heap garbage in bcc32), VMerge at 2
+(`GFXFont::getCharInfo` and its library copy; its 1998 `resManager`, `tagDictionary` and `gfxRes` written from the
+binary), neither linked identical. "2026-12-16 (later): the 1998 engine" and "VMerge's 1998 resManager" below.
+Linked since: picaNew's every differing byte is those two functions' (`png_do_bgr` 4 bytes longer moves what
+follows); VMerge's `.data` is the original's but for `resManager.cpp`'s 564 bytes of discarded functions' template
+strings, its `.text` 16 bytes (`getCharInfo`) and 48 (two `StreamIO` inlines another module lays out) off.
+"2026-12-16 (later): VMerge and picaNew linked" below.
+
+**2026-12-17: `VMerge.exe` is its original** (`--build vmerge`: 534 MATCH, 0 open; `image`: `file: identical
+(105472 bytes, sha256 0c52c49e...c039d)`). `getCharInfo` matched from a declaration with its initialiser; the other
+two causes are closed by text that gives the bytes and is not the studio's: a stand-in file for an unknown member of
+the 1998 Core library (`streamByte.cpp`, a hand line after `base.cpp`), and a reading of `resManager.cpp`'s
+discarded functions that calls the `Vector` members its data names, in the data's order. "2026-12-17: VMerge
+identical" below says what is evidence and what is not. Both have since been replaced by the code of the game's
+first alpha (the first Alpha Tech Release's executable, Feb 1998): `bitstream.cpp` for the stand-in, 16 functions
+byte for byte there, and the alpha's resource manager for the reading, 45 functions byte for byte there and
+VMerge's `_DATA` to the byte; the file is the same. "2026-12-17 (later): VMerge's stand-in and reading replaced
+from the alphas" below.
+
+**2026-12-17: `picaNew.exe` is its original** (`--build picanew`: 563 MATCH, 0 open; `image`: `file: identical
+(152576 bytes, sha256 45e3bc3e...152a)`). Its two libpng frames were bcc32 5.3 reading an alignment mask from a
+heap byte it never sets; that heap's history follows from the paths of the files bcc32 opens, and with the
+compiler's `INCLUDE` named by 33 characters (`studio.borland`, 25) every one of the six such bytes in the program
+is the original's, at no other length from 4 to 200. The length is evidence, the directory's name a stand-in.
+`reference/BCC32-53-FRAMES.md`; "2026-12-17: picaNew identical" below.
+
+**2026-12-16: the sources are versions** (README.md, "Versions"): `src/1999-08_1.004/` is the complete base,
+`src/1999-06_1.003/` the 79 files 1.003 has its own text of; no `#if STARSIEGE_VERSION` is left. Every build is as
+it was. "2026-12-16 (later): the sources as versions" below.
+
+**2026-12-16: the tools out of the engine** (README.md, "Versions"): the tools' own files are `src/tools/<tool>/`,
+in every build's view as `tools/` (`mounts`); RemapArt's older engine is the version `src/1999-02_remapart`, and
+`ENGINE_PRE_1000` is gone; 1.003's empty `gridToTerr.cpp` is a `removed` entry. Every build is as it was.
+"2026-12-16 (later): tools out of the engine" below.
+
+**2026-12-16: the Tribes-branch tools compile `src/darkstar`** (README.md, "Versions"): `<tribes>`'s engine, changed
+in nine files where the bytes say so (`src/darkstar/README.md`), for zedShape, zedBuild, zedLight (identical as
+before) and matilda2 (1644 MATCH, 48 REF, 0 DIFF: every engine function's bytes are the original's; 1648 since
+`MFCS42D.LIB`, "2026-12-16 (later): Zed");
+`ENGINE_TRIBES` is gone. "2026-12-16 (later): the Tribes branch as src/darkstar" below.
+
+**2026-12-16: 1.002 is a version and builds its original byte for byte** (`--build 1002`: 16198 MATCH, 0 open;
+`file: identical (3453952 bytes, sha256 00177f0d...52bc)`; README.md, "The 1.002 build"; `rounds/build-1002.md`).
+RemapArt's engine hangs off it. "2026-12-16 (later): 1.002" and "2026-12-16 (later): 1.002's last two" below.
 
 **2026-12-09: the built and linked file is the original, byte for byte.** The last steps that day: two more unit
 merges and a generated constructor read from the relocation table's order, the seventeen server settings as one
@@ -69,7 +151,7 @@ the last five functions, each a statement proved necessary and written plainly w
 
 These five are the only exceptions to the 2026-11-25 rule against statements that exist for the bytes alone.
 
-**Open, by the maintainer's ruling of 2026-12-09:** the stamp (`ssm/stamp.py`: 294 fields, 40,731 bytes set from the
+**Open, by the maintainer's ruling of 2026-12-09:** the stamp (`ssm/stamp.py`: 299 fields, 40,075 bytes set from the
 original after the link: 41 time stamps and the bytes ilink32 leaves holding its buffers' contents) "stands for now",
 to be REVISITED once it is known whether the final image runs.
 
@@ -2289,6 +2371,1368 @@ derived from the 1.004 state (`bin/ssm --build 1004 link --derive-order`). The l
   (`Resolver.kept`, `cli.rows`; `scripts/test_link.py`). With the wrong form back the scan reads 1 DIFF.
 - `Vehicle::unpackUpdate`: 1.003's never-used `bool unusedFlag;` is not in 1.004 (one record fewer in a table full
   at 127 entries lets one more temporary in).
+
+### 2026-12-16: the volume tools, and a second compiler
+
+`extract.exe`, `vtList.exe` and `vt.exe` (`src/engine/Tools/Vt/code`, with the engine's Core, gfxio, Ts3 and Ml
+sources) are each their original byte for byte. No engine function needed another revision, form or flag: what
+differed from Tribes' text was the tools' own files (a usage string, `printf` for `cout`, a `FindMatch` size, the
+volume opened with the default size). What the tool learned:
+
+- **A build's compiler** (`config.py`): `"compiler": NAME` reads the tree from the key NAME (`SSM_<NAME>` first)
+  and puts it in `bc` for that build; `cfg.tree(..)` finds a file under it case-blind (BCB3's names are upper
+  case); the prefixes' `C:\BC5` is re-pointed to the build's tree (`bcc._map_tree`), and a tree without
+  `BIN/bcc32.cfg` gets `-I`/`-L` on the command line after the build's own `-I` (its `bitset.h` must not hide the
+  engine's). The object cache's recipe holds the command, so the trees' objects never mix.
+- **`"sources": "order"`**: a build compiles and assembles only the files its `link.order` names.
+- **5.3 compiles each function into a virtual segment of its own** (translator COMENT "Borland C++ 5.3":
+  `omf.Obj.translator`); `_TEXT` holds only `_STCON0_`/`_STDES0_`. Such a segment is the module's own
+  (`link.own_function`: `state_rows`, `tu`, `--derive-order`), and a module with no placed `_TEXT` is placed
+  before its first placed segment (`Resolver._text_before_segments`). ilink32 3.0's map starts such a module's
+  row unaligned (`image._layout` rounds it up).
+- **A prebuilt member's code inside another object's MATCH is unplaced** (`_settle`): rbml.lib's `m_base.asm`
+  `m_sqrtf` was found inside `m_matf.asm`'s `m_Point3F_lenf`.
+- `registry.cpp` is linked though none of its code is: it is the first to define `Vector<void*>`'s members,
+  which the original has after `m_qsort`. The runtime members too short to search for are hand lines.
+- The link is the studio's make file's, `-c -w-dup -V4.0 -m -s -v -Tpe -ap` (`-v`, else the COFF header says
+  debug stripped; `-m` before `-s`, else the map has publics only). The stamp sets only the fields it always
+  did.
+
+`VMerge.exe` was tried next and set aside (nothing of it is in the tree). It is another build: the studio's
+debug one with the runtime DLL (`cw3240mt.dll`, so `CW32MTI.LIB`, startup `c0x32.obj`; May 1998), compiled
+with `BUILTINS.MAK`'s DYNAMIC and DEBUGNOOPT flags, `-5 -O2 -a4 -f- -ff -k- -x- -pr -Jg -v -V -P -tWE -DBORLAND
+-DSTRICT -DEXPORT= -DWIN32 -D_RTLDLL -v -vi- -pc -DDEBUG -x -Od -k` (with `-O2 -vi` after them `main` is
+scheduled; without, 208 of its 216 instructions are the original's once stack offsets are set aside, the frame
+one 4-byte slot apart). Tribes' `vmerge.cpp` with these
+gave a first scan of 231 MATCH, 57 open: the engine of that date under `DEBUG` (its asserts compiled in) is
+another revision of Core than the tree's. Two things in the tool stop it before that: `stamp` refuses the
+original itself ("hint/name pad KERNEL32.dll CloseHandle: .. belongs to another import structure": the DLL
+runtime's import tables are packed otherwise), and its `.rsrc` (one resource) has no source. Next: texTable.exe
+(also a debug build, 1999), InfiniteSpawn.exe (a release build, static runtime, January 1999), BaBuild.exe
+(release, June 1999), one at a time (`reference/tools/README.md`). (The stamp's refusal is fixed since: the
+hint/name pad goes by the entry's length, below.) Since judged, `--build vmerge`, 52 rows open: "2026-12-16
+(later): the studio's debug builds".
+
+### 2026-12-16 (later): RemapArt, InfiniteSpawn and BaBuild
+
+`RemapArt.exe` (5.02): the studio's `remapart.cpp` builds it with one change (the pixel loop as one loop, as the
+binary has it). The engine it links is older than every game build found: byte searches of 1.000 and 1.002 show
+both lack `Base::getClassName` and `GFXFont::isValidChar` and write ` VOL` volumes; RemapArt lacks both functions
+too but writes `PVOL` and has the Core destructors' heap check in a local of its own, so it predates 1.000. That is
+`-DENGINE_PRE_1000` in the build's flags, `#ifdef`/`#ifndef ENGINE_PRE_1000` in `volstrm.cpp` (`openFile`'s
+`AssertISV` line by `#line 115`; `createVolume`, both `openVolume`, `closeVolume`), `stringTable.cpp` (the two
+destructors), `PERSIST.CPP` and `g_font.cpp` (the functions left out). Two tool fixes came from it:
+- the stamp's hint/name pad: the pad that takes an entry to an even length goes by the entry's length, not its
+  address (RemapArt's names start at odd addresses, and the stamp refused the original);
+- the stamp's unwritten code runs: the runtime's SETARGV.C (and RAND.C in the game) has LIDATA pads (`87 db`)
+  no record writes; ilink32 leaves there what its buffer held, here QSORT.C's code at the same offsets, and the
+  studio's link something else. Two links of the same input, also with `-x` or `-v`, give the same bytes there
+  (ilink32's buffer is deterministic for one input), so the evidence is the object's records leaving the bytes
+  unwritten and our link differing from the original only there. `stamp._code_pairs`: a module of one code
+  segment with such runs, each inside the module's row of the map, no relocated operand in it.
+
+`InfiniteSpawn.exe` (5.3): `<tribes>`'s `spawnIt.cpp` is version 1.0; the binary is 1.1, with a port argument and
+a GameSpy query over UDP to the server it watches. Written from the binary: `buildQuery`, `readResponses`,
+`sendPing`, the socket branch of `checkResponse` and `WinMain`'s set-up; its packet is its own (a 2048-byte body,
+8 more than the master server's `mstrsvr.h`). One tool fix: `ssm try` on a build whose flags give the object its
+own debug records but whose functions are all virtual segments (5.3) compiled the file, not the variant, for every
+row (`bcc.compile_pair`'s fallback and the debug twin dropped `at`); a variant now compiles as itself, the try cache
+is version 4, and `try`'s file count counts a 5.3 unit's own segments. The volume tools' builds had the same fault.
+
+`BaBuild.exe` (5.3): `<tribes>`'s `babuild.cpp` as it is, and the engine as it is, at the first scan; the link
+order alone took work. Its Core is a subset of vt's (no `m_qsort`, `filstrm`, the LZH and RLE streams, `memstrm`,
+`volstrm`), `stringTable.cpp` comes after `filrstrm.cpp`, and `registry.cpp` (a hand line) follows `filrstrm.cpp`:
+the original has `Vector<void*>::resize` there.
+
+`texTable.exe` was tried next and set aside (nothing of it is in the tree). It is the studio's plain debug build,
+`BORLAND.MAK`'s `dbCPPFLAGS` then `optCPPFLAGS`: `-5 -O2 -a4 -f- -ff -k- -x- -pr -Jg -v -V -P -tWE -DBORLAND
+-DSTRICT -DEXPORT= -DWIN32 -v -vi- -pc -DDEBUG -x -Od -k -O2 -vi` (without the trailing `-O2 -vi` nearly nothing
+matches). With `<tribes>`'s `TexTable.cpp` and the Core, gfxio and Ts3 modules its asserts name, the first scan
+gave 488 MATCH, 16 REF, 22 DIFF; what is left is nearly all `__LINE__`: every `AssertFatal` passes its line, and
+the engine files here are not laid out line for line as the studio's. Against `<tribes>`'s text the linked files
+carry 65 `//@WRITTEN` marker lines (blkstrm 5, filrstrm 2, filwstrm 5, streamio 10, `PERSIST.CPP` 14, g_font 9,
+..) and other line shifts (stringTable, resManager, `PERSIST.CPP`, g_font's 30 added lines), and the tool's own
+`TexTable.cpp` is a later revision (13 lines longer before `TexGrid::load`'s assert). Bringing those lines to the
+studio's without moving the release builds' `AssertISV` lines is the work it needs; `mpMerger.exe` is a debug build
+of the same engine files (and a `vector.cpp` `<tribes>` lacks), so it waits on the same. Both are built byte for
+byte since, texTable from a version of its own and `TexTable.cpp` unchanged (most of the shifts above were the
+studio's include path, not the text): "2026-12-16 (later): the studio's debug builds".
+
+### 2026-12-16: zedShape, zedBuild, zedLight and Launch
+
+`RemapSkins.exe` (5.02, July 1998, no source) was tried first and set aside (built since: "2026-12-16 (later): the
+1998 engine"). Its
+own code (0x401108 to about 0x401c54, 2.7 KB: "Starsiege Skin Remaper", `skins.ipl`, a `findfirst` loop over
+`*.bmp`, "Remapping: %s", COMCTL32's `InitCommonControls`) is a relative of RemapArt's, but the engine it links
+is another revision than any here: `GFXBitmap` has no 16-byte `m_cacheInfo` (the width at +0, not +0x10),
+`readMSBitmap` is 1512 bytes against our 444, `Vector`'s constructor and destructor are inlined,
+`Phoenix_Assert::process` has a 256-byte buffer (ours 1024), FileWStream's constructors and `open`, g_pal's
+constructor, both `load`, `read` and `write` differ, and one of g_bitmap's twelve functions matches. The first
+scan with a stub `WinMain` and the `ENGINE_PRE_1000` engine: 444 MATCH, 16 DIFF, 17 LOST. A module between `base`
+and `filrstrm` (0x40200b to 0x4022f8, 749 bytes; the strings `.dat`, `.sdt`) is likely an older `stringTable`.
+Doing it means writing that older gfxio and Core as a third engine branch.
+
+The three zed tools (5.3, console, static runtime) are `<tribes>`'s sources unchanged, with the engine's Tribes
+branch, `-DENGINE_TRIBES` (README.md has the list). It came from zedShape's first scans: `-DENGINE_PRE_1000` gave
+`stringTable` and `volstrm` but not `PERSIST.CPP`'s lookups or `writeString`'s `maxLen`, so the new define takes
+the pre-1000 forms of those two files (`#if defined( ENGINE_PRE_1000 ) || defined( ENGINE_TRIBES )`, in place,
+no line moved) and Tribes' forms elsewhere. The original had a module between `base` and `m_qsort` that no
+function of ours claimed: an `_STCON0_` building a static with a bool and two `Vector(5)`, and `@$xt$8StreamIO`.
+That is `bitstream.cpp`'s static `HuffmanProcessor`, whose Tribes destructor checks the heap in a local; with
+that, a hand line puts the module there. zedLight's `ITRCollision` differed through `TS::Material`'s size (76
+against Tribes' 72: no `fnRenderSame`); the 1.004 form of `hitSolidNode` made it worse and was not kept.
+
+What is left in zedBuild (3 bytes) and zedLight (7) is one thing, measured: where a function builds an array of
+objects with a destructor, 5.3 pushes `_vector_new_ldtc_` a mode word whose low bits are the mode and whose upper
+bits are whatever bcc32's heap held (0x018d0918 in the original's `ITRPortal::buildPVS`, ours 0x01f30918;
+`_STCON0_` of itrportal 0x00fa3cf8 against 0x018f3cf8). The runtime reads `& 7` alone. A `-D` of 93 characters
+added to the command line moves ours by 0x78, so it follows the compiler's environment (its command line and
+memory), not the source; no source form gives the studio's. The stamp sets only bytes the linker leaves
+unwritten; these the compiler writes into the object, so it is not extended, and the files are reported as not
+identical. Each such function has an `// OPEN:` line. Closing them would need bcc32 run with the studio's heap
+state, which is not known. The LOST rows are short `_STCON0_`/`_STDES0_` (12 bytes) and `polyBSPClip.cpp`'s
+template instances, which the link places where the original has them (the image shows no other difference).
+(Closed the same day: "2026-12-16 (later): compiler operands".)
+
+Hand lines: `bitstream.cpp` and `registry.cpp` in all three (each verified: without it the image moves);
+zedLight's `tplane.cpp` (`TPlaneF::intersect` at 0x0040f42c) and `m_euler.cpp` (between `m_dot.asm` and
+`m_matf.asm`); zedLight takes `m_euler.cpp` and `m_random.cpp` as sources (the `rbml.lib` members are of other
+sizes), adds `RVecAlloc.cpp` (`_rvAlloc`) and `lzhwstrm.cpp` (unresolved without). Set by trial: the link
+orders (derived, then the modules with no address removed: `ts_material`, `m_matf.cpp` in zedShape; `filstrm`,
+`lzhwstrm`, `rlewstrm` in zedBuild; the console and other Ts3 units in zedLight) and the output names, which are the
+export directories' module names (`zedLight.exe` for the file `zedlight.exe`, `launch.exe` for `Launch.exe`).
+
+`launch.exe` (5.3, GUI): its one function, `WinMain`, written from the binary (`<tribes>/darkstar/Tools/autorun`
+has no `CreateProcess` and is not it): `STARTUPINFO si = { 0 }` and `PROCESS_INFORMATION pi = { 0 }` (5.3 copies
+both from zeroed data), six field stores, `CreateProcess( NULL, lpCmdLine, .., NORMAL_PRIORITY_CLASS, .. )`; it
+matched as first written. The runtime's small members are hand lines, as InfiniteSpawn's.
+
+Open then: RemapSkins (above; identical since, "2026-12-16 (later): the 1998 engine"). An engine change must leave
+all four identical.
+
+### 2026-12-16 (later): compiler operands
+
+The runtime first: C++Builder 3's `CW32MT.LIB` member `vnewldtc.cpp`, disassembled (nothing run), is
+`_vector_new_ldtc_( void *p, unsigned size, unsigned count, unsigned mode, void *ctor, unsigned dtorMode, void
+*dtor )`, cdecl. The normal path reads `mode` (`& 0x10`: store the count; `& 7`: how to call `ctor`) and never
+`dtorMode`. Its catch-all handler, run only when a constructor throws part-way, loads `dtorMode` (`mov
+edi,[ebp+0x1c]; and edi,7`) to choose, by a jump table over 0..5, how to call `dtor` on the elements already
+built (0: no call, 4: `__ErrorExit`, else `call [ebp+0x20]`). Where the class has no destructor bcc32 5.3 pushes
+`dtor` = 0 and a `dtorMode` it never set: there is nothing for it to choose, and its low bits are garbage as well
+(PolyBSPClip: ours 0x0822cf70, the original 0x0822cdd4). With a destructor (the runtime's own Rogue Wave members,
+allstl.cpp and rwlocale.cpp, 13 calls) it pushes `offset dtor`, relocated, and `6a 01`, a real mode.
+
+So `omf.garbage_operands` takes, in a Borland C++ 5.3 object only, the `push imm32` after `push 0` and before a
+relocated `push offset ctor`, with no fixup on it, followed by pushes, `lea`, `mov` and `add` that make exactly
+seven arguments, ending at the call whose fixup is `_vector_new_ldtc_`. `match._gaps` compares it as wild (the
+row: `compiler garbage set aside: +0x..`); `stamp._garbage_pairs` finds it from our link (the segment placed by
+the map, inside the module's row, `6a 00 68 .... 68` around it, no relocation on it, the constructor's operand
+relocated), pairs it at its function's original address from state/ (a virtual segment's name also under `-`:
+`emitSurfaceLight`'s parameter holds `%`, so state/ calls it a template instance), and sets the original's four
+bytes, counted apart on the `stamp:` line. Sites, in every 5.3 build's linked objects: zedBuild
+`ITRPortal::buildPVS` +0x187 (ours 0x01f30918, original 0x018d0918) and itrportal's `_STCON0_` +0x11 (0x01633cf8,
+0x00fa3cf8); zedLight `ITRBasicLighting::MapData::set` +0x17e (0x016345b8, 0x00e145b8) and +0x316 (0x01ff0328,
+0x01840328), `ITRCollision::ITRCollision` +0xf (0x08294a60, 0x08294968), `PolyBSPClip::PolyBSPClip` +0xf
+(0x0822cf70, 0x0822cdd4), `ITRBasicLighting::emitSurfaceLight` +0xf3 and `HuffmanProcessor::buildTables` +0xc4
+(0x08004f88 in both). zedShape's and extract's objects have buildTables's too, but their links discard the segment.
+No 5.02 object is read.
+
+With them placed, itrportal's `_STCON0_`/`_STDES0_` and polyBSPClip's template instances came out of LOST by
+themselves. One more LOST row was a tool bug: `Resolver._text_before_segments` placed a 5.3 unit's `_TEXT` before
+the first segment only ONE module defines, and itr3dmimport.cpp's first is `TPolyVertex`'s constructor, which
+other units define too; it now also takes the segments the link keeps in that module (`kept`). zedBuild: 976
+MATCH, 0 open; zedLight: 1137 MATCH, 0 open; both `file: identical`.
+
+Noticed, not changed: `link.own_function` takes any 5.3 segment whose name holds `%` for a template instance, so a
+function with a template parameter (`ITRBSPBuild::buildTree( .., Vector<unsigned long> *, .. )`) gets module `-` in
+state/; `ssm image` then starts itrbsp.cpp after it and reports 9564 `.text` bytes "elsewhere" at the modules'
+original addresses in zedBuild, though the file is identical. (Fixed: "`ssm versions`, three scan faults" below.)
+
+### 2026-12-16: matilda2, the first Microsoft target
+
+`reference/tools/matilda2.exe` (the material-list editor, MFC, Visual C++ 6.0 debug build: cl 12.00.8168, link
+6.00.8168, Feb 23 1999) is `--build matilda2`, `"toolchain": "msvc"`, `"compiler": "vc6"` (`<vc6>`, `scripts/ssm_config.py --vc6`).
+It is judged function by function; it is not linked (`ssm link` drives ilink32 only).
+
+    bin/ssm --build matilda2 scan     # functions: 1487 MATCH  41 REF  131 DIFF  13 LOST  1 EXTRA  (186 open)
+
+**Matilda's own sixteen files are all MATCH: 450 functions** (248 functions and 202 exception funclets, each
+`__unwindfunclet$..` and `__ehhandler$..` a unit), plus 413 MATCH template instances, inlines, vtables and type
+descriptors (module `-`) and 15 of MSVCRTD's static objects (`crtexew.obj`, `chkstk.obj`, ..). The sources are
+`<tribes>/darkstar/Tools/Matilda/{Code,inc,Res}` unchanged, in `src/engine/Tools/Matilda/{code,inc,res}`.
+
+**What ssm gained** (`ssm/coff.py`, `ssm/msvc.py`; `scripts/test_coff.py`):
+- `coff.py` reads a COFF object or archive into the `omf.Obj` the rest of the tool reads. With /Gy (which /ZI
+  implies) each function is a COMDAT section of its own, named by its COMDAT symbol; selection "no duplicates" is
+  an ordinary section, any other (inlines, templates, `??_C@` strings, vtables) a virtual one. Associative
+  sections take their parent's selection; a function's `.text$x` is one section named by its `__ehhandler$`
+  label and split into units at its labels. A weak external (`??_E` to its default `??_G`) is its tag. The C
+  runtime's absolute symbols (`__except_list` = 0, from MSVCRTD's `dllsupp.obj`) are written into the bytes, not
+  kept as fixups: the linker records no relocation for them. Line numbers come from the COFF line records plus
+  each function's `.bf` line. Import libraries are in the short format (MFC42D's entries are ordinals), and
+  OLDNAMES.LIB's weak externals make `__imp__stricmp` (the header's `stricmp`) the slot of the entry `_stricmp`.
+- `msvc.py` drives `CL.EXE` under wine in the private prefixes: `C:\VC6` is the tree, the studio's drive `D:` a
+  scratch directory whose `darkstar` holds a link to each entry of `src/engine` and an `inc` merged from the
+  libraries' headers (the studio copied every library's headers into `D:\darkstar\inc`, so the assert strings
+  read `d:\darkstar\inc\ts_material.h`). Each file is compiled from the directory and under the name the
+  studio's build used (`msvc.names`, `msvc.groups`: `__FILE__` is `d:\darkstar\tools\matilda\code\x.cpp`
+  in lower case for seven of Matilda's files and `D:\darkstar\Tools\Matilda\Code\X.cpp` for six, `code\x.cpp`
+  for the engine's, whose make files ran in the library's directory), one run directory per compile, into the
+  object cache with its own recipe.
+- `pe.py`: a Microsoft image (linker 6+) has `.rdata` before `.data`, and its incremental-link table (`ilt`: 288
+  `jmp` thunks from 0x401005); `follow(va)` takes a thunk to its function. `match.py` follows it wherever an
+  operand's target is read (implied addresses, callers, tables), places a COMDAT by its placed neighbours in
+  section order (int3 padding, 16-byte alignment; funclets in a row of their own), and takes 0xCC as padding.
+  `asm.py` prints a thunk as the function it jumps to. Nothing of this is reached for a Borland build.
+
+**The flags, measured.** Matilda: `/GB /Zp4 /MDd /W3 /GR /GX /ZI /Od` with the studio's defines and
+`/D_AFXDLL /DENGINE_TRIBES`. `matilda2.mak` (an older revision of the project: `/MTd`) has `/Gz`; the binary is
+`/Gd`: its free functions return with `ret`, and their callers pop the arguments (`/Gz` gave 437 MATCH, `/Gd` all
+of Matilda's). The engine libraries: `makes/MSVC.MAK`'s `CPPFLAGS` with its debug set `/Od /Gd /Zi /DDEBUG
+/D_DEBUG /MDd` (`DEBUGNOOPT`; the default `dbopt` set's `/Gr` passes the arguments of static members in registers
+where the original pushes them), Dgfx with `/DNODLLAPI /DM_NOFILEIO` and its `glide` include directory, every
+engine file with `ENGINE_TRIBES` (`TS::Material` of 72 bytes: Matilda went from 283 to 437 MATCH with it). The
+engine is not compiled with /Gy: its functions follow each other unaligned, in source order, and are called
+directly, not through the thunk table.
+
+**The engine in the image** (its `code\x.cpp` assert strings, and what matched): Core's `base`, `resManager`,
+`volstrm`, `filrstrm`, `PERSIST`, `streamio`, `filwstrm`, `resDictionary`, `stringTable`, `lzhrstrm`, `rlerstrm`,
+`blkstrm`, `memstrm`, `lzhwstrm`, `rlewstrm`, `filstrm`, `m_qsort`, `lzhuff` (in that order: the library's pull
+order); Ts3's `ts_material`, `ts_PointArray`, `ts_vertex`, `ts_camera`, `ts_light`; Dgfx's `g_cds`, `g_surfac`,
+`p_funcs`, `p_edge`, `g_fontrend`, `b_draw`, `r_draw`, `l_draw`, `g_point`, `g_clear`, the assembler modules
+(about 0x431b60 to 0x436d90: `gfx_draw_bm`, `gfx_scan_edges`, `GFXasmLine2D`, `RasterizeRect`, ..), `p_txcach`,
+`g_clip`, `writfunc`, `m_random`, `g_pal`, `gfxRes`, `g_bitmap`, `g_barray`, `g_font`. No Ml module, no device
+(`gOGL*`, `glide*`, `gsdevice`, `g_ddraw`, `gdmanag`), no `g_mem`, `ts_shape` or `ts_shapeInst`: their few
+"matches" were other modules' functions of the same bytes. `sources` names the 16 Matilda files and these.
+`stringTable.cpp` gained Tribes' `_MSC_VER` form of its two destructors (`_heapchk`, `_HEAPOK || _HEAPEMPTY`,
+"Heap error." once each, as the image's strings have it) under `#if defined( ENGINE_TRIBES ) && defined(
+_MSC_VER )`; the Borland builds do not see it.
+
+Per module (MATCH/REF/DIFF/LOST/EXTRA): Core: PERSIST 36/0/4, base 12, blkstrm 14/0/7, filrstrm 16/0/1, filstrm
+15, filwstrm 14/0/1, lzhrstrm 12/0/1, lzhuff 13, lzhwstrm 13/0/2, m_qsort 1, memstrm 11/0/1, resDictionary 8,
+resManager 34/0/5, rlerstrm 11/0/1, rlewstrm 11/0/2, streamio 17/0/2, stringTable 13/0/3, volstrm 66/0/7. Ts3:
+ts_material 45/0/8/2, ts_PointArray 8/4/6, ts_vertex 4, ts_camera 1/0/14/9, ts_light 5/0/23/2. Dgfx: b_draw 2/2,
+g_barray 9/0/3, g_bitmap 10/2, g_cds 22/0/9, g_clear 1/1, g_clip 10, g_font 32/3/4/0/1, g_fontrend 2, g_pal
+20/0/1, g_point 1, g_surfac 13/0/4, gfxRes 26, l_draw 0/1, m_random 5, p_edge 4/10, p_funcs 42/6/5, p_txcach
+28/3/6, r_draw 1/1, writfunc 1. Header inlines and templates (module `-`): 413/8/11.
+
+**What differs.** Of the 128 DIFF addresses, **103 differ only in the line numbers an assert passes** (`push
+0xbf` against our `0xc0`; the same instructions otherwise): the original's revisions of the engine files are not
+ours line for line. By file, the original's line against ours: blkstrm 7 functions (106/107, 49/50, 59/60,
+246/248, 170/172, 70/71 74/75, 129/131 145/147), PERSIST 4 (253/318, 435/504, 317/384, 246/311), volstrm 7
+(1785/1872, 1232/1288, 1794/1882, 1241/1298, 1343/1404, 668/686, 1809/1899), resManager 3 (453/461, 466/474,
+517/525), stringTable 3 (34/35, 111/118, 44/50), streamio 2 (178/197, 149/160), filrstrm 221/223, filwstrm
+229/234, lzhrstrm 235/239, lzhwstrm 2 (430/434, 418/421), memstrm 191/192, rlerstrm 148/153, rlewstrm 2 (294/299,
+114/118); g_cds 9 (318/319 .. 573/578), g_font 4 (201/202, 598/601, 978/1014, 783/787), g_surfac 4 (94/99,
+75/80, 266/267, 162/167), p_funcs 5 (590/605, 672/688, 643/658, 145/147, 139/140), p_txcach 6 (131/134 ..
+769/775), g_barray 3 (540/541, 505/506, 439/440), g_pal 699/700, b_draw's `getAddress`/`getStride` (g_surface.h
+272/273, 283/284); ts_light 16 (93/94 .. 614/620), ts_PointArray 6 (94/103 .. 587/601), ts_material 5 (224/344,
+418/548, 201/226, 329/456, 137/161); in headers: persist.h's `TaggedClass` constructor (218/227, 221/230; three
+instances), ts_material.h's `getMaterial` 405/437, `setDetailLevel` 376/408, `getTextureMap` 335/367,
+g_surface.h's `unlock` 241/242 (the full list: file, function, both lines, is the measurement's TSV, not kept;
+`ssm diff` shows each). The 25 others: `TS::Camera` is 0x2c bytes larger in ours (`[ecx+0x138]` against
+`[ecx+0x164]`: 5 functions, plus 9 of ts_camera's placed at a neighbour of another size, and 9 LOST); ts_light's
+`SceneLighting` (5, placed off by a neighbour's size); `Material::getElasticity`, `getFriction`, `load` (another
+member type: `and edx,0xff`); `ResourceManager::purge` (a local of another type, and its overload placed off);
+`GFXSurface::disposeRasterList` (placed off). These are revision differences, left as they are (no line moved, no `#line`).
+The REF rows are the Dgfx assembler modules' symbols (not built: `p_edge`, `b_draw`, `l_draw`, `r_draw`,
+`g_clear`, `g_bitmap`'s `gfxBitmapInvert`, `p_txcach`), g_font's two statics in another `.bss` order, and Ml's
+inlines calling them. The EXTRA is `GFXFont::isValidChar`, which the original lacks (as `ENGINE_PRE_1000` has it).
+
+**The link, read from the image** (nothing stamped; not linked by ssm):
+- One incremental link's layout: .text starts with 5 `int3` and the 288-entry thunk table (in no address order:
+  149 descents in 287 steps), then Matilda's objects in the project's order (ChangeLighting .. TEXEditDlg; StdAfx
+  has no code), each function 16-aligned and followed by `int3` padding that grows with its size (about a quarter
+  of it, rounded to 16: 922 bytes leave 224, 515 leave 128, 30 leave 16; the incremental linker's room to grow);
+  then the engine libraries' members in pull order (Core as above, then Ts3, then Dgfx), MSVCRTD's static objects,
+  and the funclets (`.text$x`) from about 0x450000. No module is out of place and no hole is left, so no relink
+  moved a function; but the PDB's age is 4 and its signature Feb 18 1999, and the debug directory's time stamp
+  (22:52:59) is 13 minutes older than the header's (23:05:36): the last link was an incremental relink.
+- Sections: `.text` 0x74af0, `.rdata` 0x53fa (the debug directory first, then strings, vtables, RTTI, the
+  `.xdata$x` tables), `.data` 0x1ec04 (raw 0x13000: `.bss` folded in), `.idata` 0x1783 (5 DLLs: MFC42D 233 by
+  ordinal, MSVCRTD 62, KERNEL32 29, GDI32 15, USER32 9; IAT at 0x49b7d0), `.rsrc` 0x3b43 (icons, menus, 10
+  dialogs, strings, accelerators, a version, four MFC `DLGINIT`s: `res/matilda2.rc`), `.reloc` 0x5d17 (80 blocks,
+  9810 entries, in page order). File alignment 0x1000. The CodeView NB10 record (59 bytes) follows the last
+  section, outside every section: `D:\darkstar\Tools\Matilda\Exe\matilda2.pdb`.
+- Rich header (key 0xdf6c3c95; ids as the usual tables name them): C++ (id 11) build 8168 66 objects, C (10) 11,
+  import entries (1) 348, `cvtres` 5.00.1720 (6) one, linker 6.00 (4) 5, linker 5.12 (19) 6, aliasobj (12) 3,
+  MASM 6.13 (14) 2 (the runtime's), and 17 objects with no id (0): `makes/MSVC.MAK` assembles with MASM 6.11
+  (`MASM ?= C:\MASM611`, `ml /coff`), older than the Rich ids, so these are likely the Dgfx assembler modules.
+- LINK.EXE runs under wine (a trial in scratch: the cached objects, the engine objects as three libraries,
+  `matilda2.rc` through RC.EXE): it pulls Core's members in the original's order exactly, but writes no
+  incremental link (`LNK4073: cannot create map for .ILK file; linking nonincrementally`) and without the Dgfx
+  assembler modules stops at 79 unresolved externals. Building the image would need those modules (MASM 6.11,
+  not on this machine) and an incremental link, whose thunk order and padding are the linker's own state.
+
+Open: the line constants (a revision question: each engine file as the studio had it in February 1999, which
+the tree does not have), `TS::Camera`'s layout, the Dgfx assembler modules, `ssm link` for a Microsoft build.
+The `.text` line counts no `int3` padding as ours (`match.claimed` knows `nop` runs only), hence 33.80%
+(fixed below: 56.34%).
+`Zed.exe` (the other Visual C++ 6.0 build in `reference/tools/`) is not looked at.
+
+### 2026-12-16 (later): the sources as versions
+
+The first round of the repository's reorganisation (README.md, "Versions"). The maintainer's decision: one text
+per version, whole files, no version conditionals, so that what changed between two versions is a `diff`.
+
+- **`ssm` reads versions** (`ssm/versions.py`). `src/` holds version directories `yyyy-mm_version`; each has a
+  `version.json` with `parent` (null for the base) and `removed` (paths the parent has and it has not). The parent
+  is recorded there and not in `ssm.json` so that a version is self-contained and a new one needs no tool change;
+  a build names only its `version` (`ssm.json`'s top level: `1999-06_1.003`, which the default build and every tool
+  build inherit; `--build 1004`: `1999-08_1.004`). Each build compiles from a merged view in its scratch,
+  `<work>/view`: real directories, one link per file to the nearest version's copy (names compared whatever their
+  case, the parent's spelling kept), synced by every `Config()` (about a tenth of a second, under a lock); a regular file found
+  there is moved to `<work>/view-stray/` with a warning. `cfg.src`, `include`, `after`, `libs` (and so `resources`,
+  `exclude`, msvc's `D:\darkstar`, the link prefix's `c:\src`) are read in the view, so the compilers see one tree
+  under the same relative names as before and a quoted include finds the version's header beside the base's file
+  (`scripts/test_versions.py` compiles one both ways). Module names are the path under the version directory:
+  `state/`, every `link.order`, `ghidra_functions.txt` unchanged.
+- **Cache keys**: an object's stamp is the content of the source and the headers it read (now through the links;
+  `bcc._content` keys its memo by device and inode too, so a link turned to another version's copy is another
+  file); the recipe names include directories as `src/<path>` relative to the versions directory, so it is the
+  one it was and one in every checkout; a worktree seeded from the main checkout maps the donor's view to its own.
+  The move recompiled everything once (the recorded dependency paths changed); the second scan compiled 0 of 537.
+- **Paths a user gives**: a real file (`src/1999-06_1.003/game/code/PlayerManager.cpp`), a path under the version
+  (`game/code/PlayerManager.cpp`), or the old `src/game/code/..` (read as the module); `versions.locate` refuses a
+  real file the build does not compile and names the one it does. What `ssm` prints and the commands it writes
+  (`outline --order`'s `ssm move` lines, `--text REV`'s `git show`) name the real file (`cfg.real`).
+- **The split**: the 79 files with `#if STARSIEGE_VERSION` became a base copy in 1.004's form
+  (`src/1999-08_1.004/`) and a 1.003 copy (`src/1999-06_1.003/`, the same paths: engine/common 3, Core 1, Dgfx 6,
+  inc 2, Interior 8, Landscape 4, Sim 6, SimGui 3, SimObjects 2, Ted 2, Terrain 6, Terrain2 4, Ts3 1, game/code 25,
+  game/inc 6). Done by a throwaway resolver (lines outside version frames kept as they are; `grdRender.cpp`'s
+  `#elif STARSIEGE_VERSION >= 1004` after `#ifdef DEBUG` became `#else` in 1.004's copy and went with its branch in
+  1.003's) and checked per file with bcc32's own `cpp32`: the old text with and without `-DSTARSIEGE_VERSION=1004`
+  against the new copies, includes blanked, `AssertISV` defined to give `__LINE__` (and AssertFatal/Warn/Message too
+  for the three files matilda2 compiles with `-DDEBUG`: `bitstream.h`, `d_defs.h`, `ts_PointArray.cpp`, 1.003 form):
+  0 of 79 differ. `-DSTARSIEGE_VERSION=1004` is gone from the 1004 build and the macro from `match._branch` (its
+  `#line` pins follow any -D macro compared with a number; `test_units`' case uses another macro).
+- **Line numbers**: where a removal moved a line that `__LINE__` or an `AssertISV` numbers (and, in those three
+  files' 1.003 copies, an AssertFatal/Warn), blank lines stand at the removal's place. The sites (version, line of
+  the first blank, count): bitstream.h 1.003 33 +2; gOGLFn.cpp 1.003 129 +58, 517 +5, 626 +8, 648 +4, 796 +106,
+  1514 +81; 1.004 161 +26, 518 +4, 626 +8, 648 +4, 871 +31, 1585 +10; gOGLSfc.cpp 1.003 338 +27, 744 +4; 1.004
+  359 +6, 744 +4; gOGLTx.cpp 1.003 557 +117, 694 +37; 1.004 617 +57, 694 +1, 730 +1; LSMapper.cpp 1.003 83 +1, 1.004
+  80 +5; ts_PointArray.cpp 1.003 14 +6; esBasePlugin.cpp 1.003 533 +14, 1.004 541 +6. (gOGL*'s are
+  `OGL_ERROR_CHECK(__LINE__)`: kept whether or not the release macro reads its argument.) LSMapper.cpp's 1.003 copy
+  keeps its own `#line 83`, which was inside the 1.003 branch; no `#line` was added.
+- **Left as they were**: the `//@ 0xVA` and `//@1004 0xVA` markers, in both copies; `STARSIEGE_DYNAMIX`,
+  `ENGINE_PRE_1000`, `ENGINE_TRIBES`. `gridToTerr.cpp`, which 1.003 did not have, is in 1.003's copy as its comment
+  header alone (an empty unit, as the macro made it; 1.003's `link.order` lists it with no address): a `removed`
+  entry would say it better, once the link is checked to take a module the sources lack.
+- **Next rounds** (the maintainer's plan): the older versions at the end of the chain (1.002, 1.000, the demo, betas,
+  alpha releases, language builds: each a directory whose parent is the next newer one, holding what differs); the
+  tools' own directories out of `engine/Tools` into `src/tools/`; a separate engine tree for the Tribes-branch tools
+  (ENGINE_TRIBES; today they compile the engine's 1.003 copies with that macro); an `ssm versions` command that
+  lists and diffs a version against its parent. `state/` and `link.order` stay at the root until a round says
+  otherwise. A later round must know: a file a version changes is copied whole, never conditioned; the view is
+  scratch (delete it at will; every `ssm` run remakes it); tools that write sources write through the links, and
+  a tool that would rename onto a source must write `cfg.real(path)`.
+
+### 2026-12-16 (later): tools out of the engine
+
+The second round of the reorganisation (README.md, "Versions"; the first is "the sources as versions" above).
+
+- **The tools' own files are in no version.** The ten directories of `engine/Tools` (`BATool`, `InfiniteSpawn`,
+  `Launch`, `MasterServer`, `Matilda`, `RemapArt`, `Vt`, `ZedBuild`, `ZedLight`, `ZedShape`) moved with `git mv` to
+  `src/tools/<the same name>/`, their `code`/`inc`/`res` kept. `ssm.json`'s top-level `mounts`, `{"tools": {"dir":
+  "src/tools", "was": "engine/Tools"}}`, puts that directory in every build's view as `tools/` (`versions.sync`
+  links its files beside the version's; `versions.names` lists only directories with a `version.json`, so the
+  mount is no version; a mount named like a version's top directory is refused). A tool's file still compiles from
+  its library directory (`tools/Vt`) as `code\x.cpp`, so `__FILE__` and the asserts are what they were; its module
+  is its view path, `tools/Vt/code/vt`. `cfg.sources()` and `link`'s walk leave a mount out unless the build names
+  its sources (`"sources": "order"` or a list), so the game builds compile nothing of it and the eight `Tools/..`
+  entries of `exclude` are gone. `--build mstrsvr` lost its `"src": "src/engine/Tools"` and its own `exclude`: it is
+  `"sources": "order"` over the view like the other tools, `include` `tools/MasterServer/inc`. matilda2's
+  `sources`, `include` and `msvc.names` keys say `tools/Matilda/..`; `msvc.drive.mount`, `{"Tools": "tools"}`, makes
+  `D:\darkstar\Tools` the view's `tools/` (msvc.win, `_host_dir`, the drive directory), so cl is given the same
+  `D:\darkstar\Tools\Matilda\..` names and include path as before. InfiniteSpawn's resource is
+  `tools/InfiniteSpawn/code/spawnit.rc`.
+- **Paths a user gives**: `src/tools/Vt/code/vt.cpp` (`versions.locate` maps a mount's real file to the view) or
+  `tools/Vt/code/vt.cpp`; the old `src/engine/Tools/..` and `src/<version>/engine/Tools/..` are read as the new
+  place with a note (`versions.moved`, from the mount's `was`). `cfg.real` takes a view path under a mount to the
+  mount's file.
+- **State**: every `builds/*/link.order` and `builds/*/state/*.tsv` renamed mechanically (`engine/Tools/X` ->
+  `tools/X`; mstrsvr's `MasterServer/X` -> `tools/MasterServer/X`; the link order's comment column kept), then a
+  real `scan` of every build wrote the same files (git saw no change after it).
+- **RemapArt's engine as a version** (`src/1999-02_remapart`, parent `1999-06_1.003`): `ENGINE_PRE_1000` is gone.
+  `RemapArt.exe` has no compile date (no `__DATE__` string; Borland's PE time stamps are not used); it is on the
+  1.000 retail disc (the game compiled Feb 20 1999) and its engine predates 1.000's, so 1999-02 is the latest it
+  can be. It belongs BEFORE 1.000 in the chain: when 1.002 and 1.000 become versions, re-parent it to 1.000 (and
+  then copy into it whatever 1.000 differs in from 1.003 that RemapArt links, or rather drop what becomes equal).
+  Its four files are whole copies resolved as the build compiled them (`ENGINE_PRE_1000` defined, `ENGINE_TRIBES`
+  not; other conditionals kept): `engine/Core/code/PERSIST.CPP` (no `Base::getClassName`),
+  `engine/Core/code/stringTable.cpp` (the destructors' heap check in a local), `engine/Core/code/volstrm.cpp`
+  (`PVOL` only) and `engine/Dgfx/code/g_font.cpp` (no `GFXFont::isValidChar`). They carry no `//@` address
+  markers: those name addresses in the game's originals, and no build that compiles these copies has any.
+  `volstrm.cpp` has no `#line`: its text above `VolumeStream::openFile` is the studio's own, as `<tribes>` has it
+  line for line (one `#define VOL_FILE_ID FOURCC('P','V','O','L')`, no `VOL_FILE_PVOLID`, the comment block's
+  `NOTES` lines, no marker), and that puts the `AssertISV` on lines 119-122 as the binary has it. In the base
+  (no 1.003 copy has any of the four), `defined( ENGINE_PRE_1000 ) || defined( ENGINE_TRIBES )` became `#ifdef
+  ENGINE_TRIBES` (and its negation `#ifndef`), stringTable's `#elif` `defined( ENGINE_TRIBES )`, and the two
+  `#ifndef ENGINE_PRE_1000` frames a comment line and a blank line in place of `#ifndef`/`#endif`: no line moved in
+  any build (volstrm's `#line 115` stays for `ENGINE_TRIBES`).
+- **gridToTerr**: 1.003's empty `gridToTerr.cpp` (kept in round 1 because 1.003's `link.order` named the module) is
+  gone: 1.003's `version.json` has `"removed": ["engine/Terrain2/code/gridToTerr.cpp"]`, the line is out of the root
+  `link.order`, and the 1.003 link without the empty object is identical (state/ had no row of it). `removed` is
+  honoured by `versions.merged` (a file or a whole directory) and `test_versions` checks both.
+- **One tool fault found and fixed**: matilda2 has no link order, so its objects were judged in the order of their
+  paths, which decides whose copy of an inline or template instance comes first; `tools/` sorts after `engine/Ts3`
+  where `engine/Tools` sorted before it, and the first scan after the move lost a MATCH (`Resource<GFXBitmap>`'s
+  const `operator`, and `setDetailLevel`'s copy). A build's list of `sources` is now its judging order
+  (`cfg.sources()` in the list's order, `scan.whole` and `collect(.., keep_order)`), and matilda2's list is written
+  in the old path order (engine Core, Dgfx, Matilda, Ts3): the state is as before. The anonymous-namespace names in
+  its state (`?%code\g_cds.cpp<number>`) change at every cold compile (cl numbers them per compile); the move's
+  recompile changed three, nothing else. `test_imports` named the master server by its old path (fixed).
+- **For round 3** (`src/darkstar`, `ENGINE_TRIBES` out): the zed tools and matilda2 read the engine's Tribes branch
+  as `#ifdef ENGINE_TRIBES` frames in the base (PERSIST.CPP, stringTable.cpp, volstrm.cpp with its `#line 115`,
+  bitstream, streamio, ts_material, ..); the remapart snapshot already has the pre-1.000 text those frames share
+  with Tribes (`PVOL`, the heap check in a local) and may serve as a starting point for those files. The Interior
+  units only the zed tools compile (`itrShapeEdit.cpp`, `itr3dmimport.cpp`, `itrbsp.cpp`, `itrportal.cpp`,
+  `itrbasiclighting.cpp`, `itrmatrix.cpp`, `zedPersLight.cpp` and two headers) are still in the base's
+  `engine/Interior`, kept out of the game builds by `exclude`. A Tribes tree can be a second mount or a version of
+  its own; `msvc.drive.root` (`engine`) and `mount` say where `D:\darkstar` and its `Tools` come from.
+
+### 2026-12-16 (later): the Tribes branch as src/darkstar
+
+The third round of the reorganisation. The zed tools (March 2 1999) and matilda2 (Feb 23 1999) link the engine's
+Tribes branch: matilda2's assert lines are `<tribes>`'s text's at 31 of 31 sampled places, and 103 of its 128
+engine DIFFs differed only in such a line. So they compile a tree of their own and `ENGINE_TRIBES` is gone.
+
+- **The design.** `src/darkstar/` is a version with `"parent": null`, a second base: `<tribes>/darkstar`'s `Core/
+  {code,inc}`, `Dgfx/{code,inc,glide}`, `Interior/{code,inc}`, `Ml/{Code,Inc}`, `Ts3/{code,Inc}`,
+  `console/{code,inc}` (text only, 341 sources), each library's make file and `makes/BORLAND.MAK`, `makes/MSVC.MAK`,
+  under `<tribes>`'s names and spellings, so `diff -r <tribes>/darkstar src/darkstar` is what the bytes changed.
+  The three zed tool files of `<tribes>`'s `Interior/code` stay in `src/tools/Zed*` (byte for byte the same) and
+  are not copied. The view of a darkstar build has the libraries at its top (`Core/`, `Ts3/`, ..; no `engine/`)
+  and `tools/` mounted beside them: modules are `Core/code/base`, `Ts3/code/ts_material` (Starsiege's
+  `Ts3/Code` was `<tribes>`'s `code`; the zed tools have no Ts3 assert string and matilda2 names it `code\..` by
+  its group's `srcdir`, so nothing moved). `zedshape`, `zedbuild`, `zedlight` and `matilda2` say `"version":
+  "darkstar"` and lost `-DENGINE_TRIBES`; their includes are `Core/inc`, .. (the game's `engine/inc` dropped,
+  matilda2's merged `D:\darkstar\inc` without `Terrain/Inc`, which nothing read). Their `state/` and `link.order`
+  were renamed mechanically (`engine/X/` -> `X/`, `engine/Ts3/Code/` -> `Ts3/code/`) and a real scan agrees.
+- **ssm.** `libs` (any path the config gives under `src/`) naming a version directory itself is that file, not a
+  path in the view: the zed tools link the game's `src/1999-08_1.004/engine/{Dgfx,Ml}/lib/rb*.lib` members
+  (`g_bm.asm`, `m_base.asm`, `m_dot.asm`, `m_matf.asm`) where they are (`config.vx`). `msvc.drive.root` `""` is
+  the view itself (`msvc._root`). `scripts/test_versions.py` checks both.
+- **What differs from `<tribes>`** (src/darkstar/README.md has each): `__cdecl` off `convertClassName` and
+  `m_qsort` (the zed tools are `-pr`; zedShape lost 31 addresses with them); no `hitSolidNode` in
+  `ITRCollision` (zedLight, as the 1.003 text had found); `TS::Material::write` the whole `fParams` and
+  `MaterialList::version` 4 (zedLight; `<tribes>` has a later "old show tool" change); no `gPointArrayHack` in
+  `ts_PointArray.cpp` (matilda2: its lines 3 lower, `drawPoly` without the hack); one blank line fewer in
+  `g_surfac.h` (matilda2: 241, 266, 272, 283 for `<tribes>`'s 242, ..; WHERE the original's text had one line
+  fewer above 241 is not known, a blank line of the two after `getClientRect` stands for it). Nothing forced two
+  texts of one file: no dated child of `darkstar` exists. Everything else is `<tribes>`'s, including what the
+  base wrote under `ENGINE_TRIBES` (PVOL volumes, the heap checks in a local, the by-name lookups, `writeString`'s
+  `maxLen`, the 72-byte `TS::Material`) and the Interior units the zed tools alone compile.
+- **The zed tools** are identical as before (README.md's sha256). Their compile line is 15 characters shorter, so
+  bcc32's heap garbage in the `_vector_new_ldtc_` operands moved: the stamp now changes 5 bytes of zedBuild's two
+  operands (was 3) and 8 of zedLight's six (was 7); `scripts/test_link.py` counts 5.
+- **matilda2**: 1487 MATCH 41 REF 131 DIFF 13 LOST 1 EXTRA (186 open) before; 1644 MATCH 48 REF 0 DIFF 0 LOST
+  0 EXTRA (48 open) after, +157, -0. `TS::Camera`, `SceneLighting`, `Material::getElasticity`/`getFriction`/
+  `load`, `ResourceManager::purge`, `disposeRasterList` and every line-only DIFF match from `<tribes>`'s text;
+  `GFXFont::isValidChar` is not in it (no EXTRA). What is open, all REF with every byte equal: 45 functions that
+  call or point at what the build does not make, the Dgfx assembler modules (`p_edge`, `b_draw`, `l_draw`,
+  `r_draw`, `g_clear`, `p_funcs`' and `p_txcach`'s rasterisers, `g_bitmap`'s `gfxBitmapInvert`), Ts3's
+  `ts_fast.asm` (`clip_intersect`: the three `PointArray` constructors, `drawProjectedPoly`), Ml's assembler
+  (`m_sqrt`, `m_mul`, `m_dot`, `len`, `lenf` inlines, `ts_light`'s `directionalIntensityVertexWorld`),
+  `ts_material`'s `resolveRender` (the `matrender*` functions of `ts_matRender.cpp`, which the build's `sources`
+  do not name), and g_font's 3 (`_$E16`, `_$E25`, `getCharInfo`: two statics in another
+  `.bss` order). Matilda's sixteen files are all MATCH.
+- **BaBuild** stays on `1999-06_1.003`: on darkstar it lost 4 addresses (`DataChunker`'s and `StringTable`'s
+  destructors, `StreamIO::writeString`, `AbstractTaggedClass::create`): it links Starsiege's branch.
+- **`ENGINE_TRIBES` out of the base**: every frame resolved as undefined (bitstream.cpp/h, PERSIST.CPP/H,
+  streamio.cpp/h, stringTable.cpp with its matilda2-only `_MSC_VER` form, volstrm.cpp with its `#line 115`,
+  ts_material.cpp/h; 1.003's bitstream.h); a removed line is a blank line where an assert or `__LINE__` follows it
+  in the file, so no build that compiles them moved a line. The seven zed-only Interior units and `itr3dmimport.h`,
+  `itrportal.h` left the base (they are `src/darkstar`'s), and with them the seven `exclude` entries.
+- **Open**: which line `g_surfac.h` lacked in February; the Dgfx, Ts3 and Ml assembler modules for matilda2
+  (MASM 6.11), and g_font's `.bss` order; `ssm link` for a Microsoft build. `src/darkstar` holds `<tribes>`'s
+  whole libraries, most of whose files no build compiles (they are the branch's text, not checked).
+
+### 2026-12-16 (later): `ssm versions`, three scan faults, the checks' time
+
+The fourth and last round of the reorganisation: tool work only, no file under `src/` changed.
+
+- **`ssm versions`** (`ssm/vdiff.py`; README.md, "Versions"). With no argument, the versions as a tree: parent,
+  files of its own, removals, and the builds that compile it (naming it; through a child). With two, what changed
+  from A to B, each side its MERGED tree as a build compiles it (any pair, not only a parent and its child; the
+  mounts are in no version): a summary (per file `M`/`A`/`D` and lines added and removed, then totals), then a
+  unified diff. Left out unless `--all`: blank lines and the address-marker lines (`//@ 0xVA`, `//@1004 0xVA`,
+  `//@WRITTEN 0xVA ..`), both taken out of each side BEFORE the comparison, so a pad (the blank lines that keep an
+  assert's line) is no change and the lines it stands for show as added or removed; a file whose differences are
+  only such lines is not listed and is counted apart. A hunk's line numbers are the files' own and its counts
+  those of the lines compared (a record to read, not a patch). `-w` leaves out whitespace inside a line (shown
+  by default), `--stat`, `--names`, `-U N`, paths or globs. `difflib` with `autojunk=False`: deterministic; the
+  whole 1.003-to-1.004 diff takes 0.6 s. Names: whole or an unambiguous part (`1.003`, `remapart`).
+  1.003 -> 1.004: 79 files differ (78 changed, 1 added: `gridToTerr.cpp`, which 1.003 removes), lines +5562
+  -506; with `--all` +6399 -815 (the difference is pads, other blank lines and markers); with `-w` +5520 -464.
+- **`reference/versions/`**: `bin/ssm versions --write reference/versions` writes one file per dated version and
+  its parent, older first (`1999-02_remapart..1999-06_1.003.diff`, `1999-06_1.003..1999-08_1.004.diff`; darkstar
+  has no parent) and removes a `.diff` no pair gives. `scripts/test_versions.py` writes them to scratch and fails
+  when the committed ones differ; it also checks the pads, markers, `-w`, `--all`, `--names`, the name rule and
+  the tree on a scratch pair of versions. `rounds/merge.sh` rewrites them after a merge (git status shows a
+  change), and AGENTS.md tells workers they are rewritten at the merge, not by them.
+- **`link.own_function` and `%`**: it read any `%` in a 5.3 segment's name as a template instance, so a function
+  whose PARAMETER is a template (`ITRBSPBuild::buildTree( .., Vector<unsigned long> *, .. )`) got module `-`,
+  and `ssm image` started itrbsp.cpp after it: 9564 `.text` bytes "elsewhere" in zedBuild with the file
+  identical. Borland puts a template's arguments between `%` signs in the QUALIFIER, before `$q`; `link.qualifier`
+  gives that part and `own_function` reads `%`, `$x`, `$vsn` there alone. zedBuild's image: 0 items not at their
+  place, 0 bytes differ. `scripts/test_link.py`: `test_own_function_synthetic`, and the zedBuild image of the
+  test's own link.
+- **The zed scans' `.text` lines** (99.18%, 98.86%, 98.95% with 0 open): the runtime's small members ilink32 pulls
+  (`del.cpp`, `delarray.cpp`, `new.cpp`, `newarray.cpp`, `xxa.cpp`, `xxv.cpp`, `cvtfak.c`, `cvtfakw.c`,
+  `pureerr.cpp`; in zedBuild and zedLight also `vdelldtc.cpp`, `vnewldtc.cpp`) had no line in the three link
+  orders, so no scan judged them and their bytes were unclaimed gaps. They are hand lines now, at the map's
+  places, as in the volume tools. zedShape 848 MATCH (+18), zedBuild 997 (+21), zedLight 1158 (+21), 0 open,
+  each `.text: N of N bytes are ours (100.00%)`; library members pulled that `link.order` does not name went from
+  24 to 15. `scripts/test_link.py` checks zedBuild's `.text` line.
+- **matilda2's `.text` line**: `match.claimed` counted `nop` runs only, and each DLL's thunks as one span with
+  the fill after it, which in an incremental link covers code between thunk groups (5440 bytes for 341 thunks
+  in 9 groups). For a Microsoft image (`pe.Image.microsoft`) a run of `int3` of any length between two claimed
+  bytes is padding, and each thunk's 6 bytes are claimed alone: `.text: 269277 of 477936 bytes are ours
+  (56.34%): functions 194103, padding 73128, import thunks 2046, section fill 0` (was 41.49%; 33.80% before the
+  darkstar rounds). `scripts/test_coff.py`'s `test_claimed`: every claimed byte is a MATCH function's, an `int3`
+  or a thunk's; and synthetic cases.
+- **The tests' time.** `scripts/test_link.py` 713 s -> 177 s, `scripts/test_units.py` 466 s -> 233 s. Where the
+  time went: test_link parsed objects 70,971 times (`omf.load`, 1094 s of 1409 s under cProfile: `image`'s
+  `_layout` for every object's translator, `lib_members` 912 times, `function_segments`, `member_index`,
+  `stamp.all_pairs`, `relocs`); test_units spent 190 s in two `ssm map` calls, which judged each pending file
+  alone with a process pool started per file. Now: `omf.load` keeps a pickled copy per file keyed by its stat
+  (path, device, inode, size, mtime, ctime; LRU, `SSM_OMF_MEMO_MB`, 1024 by default) and hands out a fresh copy
+  each time; `omf.translator` reads the header record alone; `link.lib_members` and `link.function_segments`
+  are memoised by the files' stat; `units.current_rows` judges the pending files in a forked pool (the same rows,
+  checked on 509 files); a scan of one or two files loads them in-process; the test runs `image` and `image
+  --functions` (and the zedBuild scan beside the zed image) at once. Nothing a test checks was dropped; a
+  deliberate break of `image --functions`' TSV and of the data account, of `map`'s judging, and of a committed
+  diff each still fails. Left: test_units' 45 `move` and 33 `outline` calls (about 2.6 s and 1.6 s each).
+- **"image: not measured (1 object changed since the last link (engine/Landscape/code/LS_Fill.cpp))"** after a
+  full run: test_link's object-cache check touches `LS_Fill.cpp` and recompiles it, and bcc32 writes each source's
+  and header's time into the object (the dependency records, COMENT 0xE9), so the object's SHA-1 no longer was
+  the one `link.json` holds. The test now puts the source's times back and checks the object is byte for byte
+  the one linked before it.
+
+### 2026-12-16 (later): Zed
+
+`Zed.exe` (`reference/tools/Zed.exe`, 1,933,364 bytes, sha256 `21f3f277...476e`) is the studio's interior editor,
+MFC, Visual C++ 6.0 as matilda2, a debug build, incrementally linked (1,966 `jmp` thunks from 0x00401005). It is
+`--build zed`, judged and not linked, from `src/tools/Zed` (`<tribes>`'s `darkstar/Tools/zed`) and the engine of
+`src/darkstar`:
+
+    functions: 4718 MATCH  56 REF  0 DIFF  0 LOST  0 EXTRA  (56 open)
+    .text: 931566 of 1520768 bytes are ours (61.26%): functions 712032, padding 214770, import thunks 4764, section fill 0
+
+What the binary says, and where it was read:
+- **What it links.** The image's order: Zed's objects case-insensitively by name (`3DMWorld` .. `VDescDlg`,
+  0x00405d20 to 0x004917e9), then the libraries' members, Core, Dgfx, `m_euler`, Ts3, Interior's lighting (the
+  `zeditr` set: `itrbasiclighting`, `itrShapeEdit`, `zedPersLight`), the C runtime's static members, then
+  `bitstream`, `RVecAlloc`, `itrcollision`, `tplane`, `itrlighting`, `itrbit`, `itrshape`, `polyBSPClip`, `crc16`;
+  the funclets from about 0x004f4000. The build's `sources` are those files in that order. Imports: MFC42D 658,
+  MSVCRTD 79, KERNEL32 35, USER32 22, GDI32 18, COMCTL32 5, ADVAPI32 3. The engine's names are the studio's
+  (`code\persist.cpp`, `code\rvecAlloc.cpp`, `code\itrshapeedit.cpp`: `msvc.names`).
+- **The flags.** `Thred.mak`'s debug set (`/Zp4 /MDd /W3 /GX /Od`, `_DEBUG WIN32 _WINDOWS GRIDTOOL DEBUG WIN MSVC
+  _AFXDLL COREAPI=__cdecl _MBCS`), with matilda2's `/GB /GR /ZI` (the frame's 0x40 and the saved ebx, esi, edi
+  are `/ZI`'s), for the engine's files as well; `/Zi /Gy` in place of `/ZI` matched far fewer.
+- **The precompiled header.** Zed's `THIS_FILE` strings are `D:\darkstar\Tools\zed\ChildFrm.cpp`, in the
+  case cl was given, where ours were `d:\darkstar\tools\zed\childfrm.cpp`. Under `/ZI`, cl writes `__FILE__`
+  in lower case unless the file is compiled with a precompiled header (tried both ways: the bytes otherwise
+  equal). So `msvc.pch`: `StdAfx.cpp` compiled `/Yc`, each file of `tools/Zed` that includes `stdafx.h` `/Yu`, the
+  header built once per recipe under a lock in the build's scratch (`msvc.pch_dir`), its `vc60.pdb`/`.idb`
+  copied beside each use; +185 MATCH.
+- **A file's own flags.** `Matcanvs.cpp` and `MaterialProperties.cpp` were compiled without `DEBUG`: their copies
+  of `RenderContext::setSurface` and other engine inlines have no `AssertFatal` (`setSurface`: 29 bytes at
+  0x004462f0). A header made with `/DDEBUG` defines `DEBUG` in every file that uses it, whatever that file's own
+  command line (`/UDEBUG` does not undo it), so the header is made per set of flags (`msvc.file_flags`; +28).
+- **Zed's files** differ from `<tribes>`'s in seven, listed with their evidence in `reference/tools/README.md`,
+  "Zed" (a `ResetSelectedBrushes` the binary has at 0x004686b0, `m_geometryScale` 0.03125, `VERSION_LOW` 97, the
+  property sheet destroyed before a tree is rebuilt, ..). One engine file changed: `itrcollision.cpp` three
+  blank lines fewer (`src/darkstar/README.md`); zedLight is identical after it (scan, link, image).
+
+Two placements the resolver lacked for Microsoft objects (`ssm/match.py`; `scripts/test_coff.py`, `test_fill`):
+- `Resolver._comdat_fill`: an incremental link keeps every COMDAT (`/OPT:NOREF`), called or not, in the first
+  defining object's section order. A run of unplaced sections is laid out from a placed neighbour's end (or
+  back from its start), each after the `int3` padding to its alignment, while its bytes are there; the whole
+  run when it meets the placed section at its other end, else only the object's own functions (an instance an
+  earlier object defined is laid out there, so what follows shifts, and a same-bytes instance may sit where
+  this one was expected). Zed's `Map<String,DWORD>` members nothing calls and `GlobalEnvironment.cpp`'s four
+  static initialisers (+17).
+- `Resolver._split_sections`: a function's `.text$x` funclets are one block. `CBrushGroupDialog`'s constructor's
+  first three funclets had been put on its destructor's, the same bytes, by the funclet row's neighbour guess
+  before the handler (placed by the constructor's `push offset __ehhandler$..`) was; now the base the
+  handler's reference says wins (+14 addresses, four such constructors, and the one COPY gone). COFF only:
+  a Borland `_TEXT` is many functions.
+- `MFCS42D.LIB` before `MFC42D.LIB` in both Microsoft builds (WinMain and the static MFC members, as link.exe
+  searches them for `_AFXDLL`): zed +4, matilda2 +4, 1648 MATCH.
+
+Still open, by cause:
+- 51 REF: calls or pointers into the Dgfx, Ts3 and Ml assembler modules the build does not assemble (the Dgfx
+  rasteriser's `gfxPDC`, `p_edge`'s and `p_funcs`' tables, `gfx_cache_texture`, `gfxBitmapInvert`,
+  `_gfxClearScreen`, `GFXasmLine2D`; Ts3's `clip_intersect`; Ml's `m_RMat3F_set`, `m_Point3F_len`,
+  `m_asm_dot3`, `m_RealF_to_Int32`, through the inlines that call them), as in matilda2. The unclaimed `.text`
+  outside the thunks and the zero fill is those modules' code (0x004a7fa0, 0x004a8510, 0x004ad860, 0x004afab0,
+  0x004b09a0, 0x004b72d0, 0x004c0010: TASM's `add esp,-N`, self-modifying code through `markFunctionWritable`).
+- 5 REF in `itrbasiclighting.cpp` (`buildPointList`, `emitLightFromSurface`, `lightSurface`, both `light`s): its
+  `.bss` is in another order. `lightSurface`'s function-static `StateLightMap map` has its guard byte 8 bytes
+  after `line` in the binary, before `sg_random`; ours puts it at the end. Not a source form found; perhaps
+  another revision of the file.
+
+### 2026-12-16 (later): the studio's debug builds (texTable, mpMerger, VMerge, picaNew)
+
+Four Borland C++ 5.3 debug builds from `reference/tools/` (`reference/tools/README.md` has each one's evidence):
+
+    bin/ssm --build textable scan --check   # functions: 562 MATCH  0 REF  0 DIFF  0 LOST  0 EXTRA  (0 open)
+    bin/ssm --build textable image          # file: identical (125952 bytes, sha256 daf7fa97...52bb7)
+    bin/ssm --build mpmerger scan --check   # functions: 1091 MATCH  0 REF  0 DIFF  0 LOST  0 EXTRA  (0 open)
+    bin/ssm --build mpmerger image          # file: identical (281600 bytes, sha256 64fe842e...c065)
+    bin/ssm --build vmerge scan --check     # functions: 251 MATCH  3 REF  39 DIFF  10 LOST  0 EXTRA  (52 open)
+    bin/ssm --build picanew scan --check    # functions: 503 MATCH  4 REF  21 DIFF  7 LOST  0 EXTRA  (32 open)
+
+**The studio's include path (`studio`).** A debug build compiles every assert in, and each names its file by
+`__FILE__`: a header as the make file's `-I` found it. BUILTINS.MAK's `INCdir = inc;$(PhoenixInc)` gives
+`inc\tVector.h` from a library's own `inc` and `D:\Phoenix\Inc\tvector.h` (texTable), `e:\fear\darkstar\inc\..`
+(mpMerger) or `e:\darkstar\inc\..` (VMerge, picaNew) from the directory every library copied its headers to.
+A build's `studio` key (`bcc.studio`) says so: `drive` as `msvc.drive` (a scratch directory of links, its `inc`
+the listed directories' headers merged, the first of a name winning; `as` may have several components,
+`fear\darkstar`), mapped as that letter in the private prefixes; `include`, the `-I` path as given, a relative
+directory taken where bcc32 runs (in a variant's copy, linked to the library's own); `srcdir`, the spelling of the
+source directory in `__FILE__` (`code\ts_material.cpp` from Starsiege's `Ts3/Code`). The object cache's records
+of such a build's headers stay in the view or the drive's directory, so a version that takes a header over later
+is a change (they were resolved to the version file at first: picaNew's own `g_bitmap.h` did not recompile its
+includers). `scripts/test_versions.py`'s `test_studio`.
+
+**texTable** (May 1999): `BORLAND.MAK`'s debug set then `optCPPFLAGS` (`.. -v -vi- -pc -DDEBUG -x -Od -k -O2
+-vi`), static runtime, `c0x32.obj`; `<tribes>`'s `TexTable.cpp` unchanged. Its engine is Starsiege's branch
+(the headers are `D:\Phoenix\Inc`'s, `grd.h` is Starsiege Terrain's, the Starsiege forms of `stringTable`'s
+destructors, `writeString` and `PERSIST.CPP`'s lookups match) at a revision before 1.003: the version
+`1999-05_textable` (parent `1999-06_1.003`), twelve whole files, each change an assert's line or a literal its
+`_DATA` holds (no `GFXFont::isValidChar`; `Base::getClassName` and resManager's four heap checks present).
+
+**mpMerger** (February 1999): the debug set WITHOUT `optCPPFLAGS` (`-Od`, `-vi-`: inlines out of line), plus the
+make file's `-Jg -x`; the engine is `src/darkstar` as it is. `main.cpp` has one blank line fewer above `main`
+(its asserts' lines). `vector.asm` is assembled by BC5's TASM with `/iinc`. `Core/code/lzhuff.cpp` is a hand line
+after `filwstrm.cpp`: none of its own code is linked, but its definitions of `StreamIO::write(UInt8)` and
+`read(UInt8*)` are the first in link order, and the original has them there (ilink32 pulls the member from
+dbCore.lib; the 48 bytes moved `.text` by 2080 bytes until then).
+
+**VMerge** (May 1998; the runtime DLL, `CW32MTI.LIB`): judged against `src/darkstar` (246 MATCH, against 232 for
+`1999-02_remapart`); `vmerge.cpp` unchanged. Open by cause: the engine is an older revision than any in the tree:
+`GFXBitmap` 20 bytes smaller at its head (`free` reads `pBitsBase` at +0x18, ours +0x2c), `VolumeRWStream` 4 bytes
+smaller (`main`'s frame), `Phoenix_Assert::process`'s buffer 0x100 (ours 0x400), `tVector.h`'s and the Core
+files' assert lines (`VolumeStream::createMap` +7, `Persistent::Base::load` +35, g_font's +11, ..); `usage`'s
+REF is `vmerge.cpp`'s `_DATA`, which holds `.dat` and `.sdt` before `"1.0"` (a header of that date). A version
+of its own (`1998-05_vmerge`) with those files is the work, each assert's pushed line read from its open row's
+diff.
+
+**picaNew** (November 1998; the runtime DLL): its zlib and libpng are C, which `ssm` did not compile. A build's
+`cflags` (config.cflags, `bcc.flags_for`, the recipe) now compiles the `.c` files its link order names, as C;
+nothing else changes for a build without them (`scripts/test_link.py`'s `test_c_sources`). The flags the bytes
+ask for: `CCFLAGS` with the debug set, but no `-5` (with it bcc32 loads a byte to a register before a compare,
+`mov dl,[eax+0xff]; cmp dl,0x10`, where the original compares memory; `-3`, `-4`, `-6` and none give the same)
+and no `-DDEBUG` (zlib's `Tracev` prints). Only the members the original pulls are linked (no `pngwrite`,
+`deflate`, `gzio`, ..). The engine is `src/darkstar` but for `GFXBitmap`, which has no `CacheInfo` yet (`new`
+asks 0x50 bytes, the getters read `bitDepth` at +0xc): the version `1998-11_picanew` (parent `darkstar`),
+`g_bitmap.h` and `g_bitmap.cpp`. Open by cause: g_bitmap's and g_pal's `read`/`write` and `Phoenix_Assert::process`
+(the same older engine as VMerge's, assert lines and code), and in libpng `png_handle_sRGB` (an 8-byte frame
+where ours has 4, so every later function of `pngrutil.c` is placed off and calls `png_crc_read` 7 bytes away),
+`png_set_dither`, `png_init_read_transformations` and `png_do_bgr`: another libpng revision. The link writes
+174,080 bytes against 152,576.
+
+Tool faults found and fixed on the way:
+- `link.qualifier` read a `const` member's `$xq` (`@Persistent@Base@store$xqr8StreamIOi`) as a type
+  descriptor, so state/ gave `Base::store` no module (REF in the debug builds); the release 5.3 builds' state
+  rows gained their module (`scripts/test_link.py`, `test_own_function_synthetic`).
+- `ssm image` reported 776 bytes of texTable's `.text` "elsewhere" with the file identical: filwstrm.cpp's code
+  opens with the type descriptor `@$xt$p11FileWStream`, which no row of state/ places
+  (`image._lead_segments`); mpMerger's debug `_STCON0_` and `_STDES0_` share one `_TEXT` back to back, and
+  `place.classify` rounded each to 4 (14 items "size"; an item's room is now what follows it in our layout);
+  vector.asm's `_DATA` lay between colorMatcher's and base.cpp's and took no part in placing them
+  (`imgdata.collect` takes the assembled sources). `test_debug_build`.
+- A build of another compiler (`bcb3`) looked for TASM beside its own tree; it keeps BC5's (the config's `tasm`,
+  else `TASM` beside `bc`); `link._asm_include` gives TASM a studio build's relative include directories first (`/iinc`, as
+  `BORLAND.MAK`'s `tasmINC`).
+
+### 2026-12-16 (later): the 1998 engine (picaNew, RemapSkins, VMerge)
+
+Three programs of 1998, taken in the order where each finding helps the next, each a version of the tree holding
+only the whole files that differ from its parent's (`reference/tools/README.md`, "The debug builds" and
+"RemapSkins and the 1998 engine", has each file's evidence; `reference/versions/` the diffs):
+
+    bin/ssm --build picanew scan --check       # functions: 556 MATCH  0 REF  2 DIFF  0 LOST  0 EXTRA  (2 open)
+    bin/ssm --build remapskins scan --check    # functions: 491 MATCH  0 REF  0 DIFF  0 LOST  0 EXTRA  (0 open)
+    bin/ssm --build remapskins link
+    bin/ssm --build remapskins image           # file: identical (82432 bytes, sha256 faa8230787495db9cc906606959ed8bd59feecb5b82968d06be9a200c253a02b)
+    bin/ssm --build vmerge scan --check        # functions: 420 MATCH  4 REF  4 DIFF  7 LOST  0 EXTRA  (15 open)
+
+The chain is `darkstar` <- `1998-11_picanew` <- `1998-07_remapskins` <- `1998-05_vmerge`, by the bytes: VMerge and
+RemapSkins share `avar`'s 256-byte buffer (picaNew's is 1024, `.bss` 0x300 bytes apart) and `GFXBitmap` without
+`pBitsBase`; with the remapart branch as RemapSkins' parent more of its files differed. Not every file follows
+the line: RemapSkins' `StreamIO` has the string functions that neither debug build has (a 5.3 unit keeps every
+literal in its `_DATA`, and theirs carry none of their asserts' strings), so VMerge holds picaNew's `streamio` as
+its own: RemapSkins is the game team's tree of that summer, the debug builds the tools' tree.
+
+**picaNew**: the engine closed (nine files, `GFXBitmap` without its cache info, `PERSIST.CPP` without
+`getClassName`, `FileWStream` without `assertIfInvalid`, `streamio` without the string functions, `g_pal`'s
+`write` through `CreateFile`), libpng compiled as the make file did (`CCFLAGS` with `-Hu`, no `-v`), and
+`luvConv.cpp` out of the link order (nothing of it is in the image; a 45th object put cw3240mt's import
+descriptor first). Open: `png_handle_hIST` and `png_do_bgr`, the same instructions at other frame offsets: bcc32
+5.3 lays a C function's frame out by the state the studio's `-Hu` precompiled header leaves.
+
+**RemapSkins** (5.02, release): nine functions written from the binary, all MATCH; the engine (`stringTable`'s old `DataChunker`, non-virtual string functions in
+`streamio`, inline `Vector` members, `avar`'s buffer, `g_bitmap` and `g_pal`) as the bytes say. The last 204 bytes
+of `.text` were the runtime's references to `.bss`, 0x300 bytes off: `avar`'s buffer. The build mounts the game's
+`res` (`starsiege.rc`) as `res/`, a build's own `mounts`.
+
+**VMerge** (5.3 debug, May 1998): 251 MATCH to 420. Its 1998 Core streams, `volstrm` (`FindMatch` with no case
+flag: `_main`'s call and `isMatch` matched with it), `g_bitmap`, `g_barray`, `g_pal`, `g_font`, `PERSIST` and
+`tVector.h` (`reference/tools/README.md` lists each). Open, by cause: its 1998 `resManager.cpp` and
+`tagDictionary.cpp` (7 LOST and about 9.5 KB of unclaimed `.text`; `gfxRes.cpp`'s functions use their
+`ResourceType`), whose data shows whole files of which the link keeps a few functions; 3 REF from `coreRes.h`'s
+`.dat`/`.sdt` literals, which that `resManager.h` brought into every including unit (`vmerge.cpp`'s `usage`
+MATCHes with `#include <coreRes.h>`); `palMap`'s `_STCON0_` (the data's string order); and `g_font`'s
+`getCharInfo` (exception-state resets) and `GFXObsoleteFont::read` (its assert ten lines lower in the 1998 text),
+each with its `rbgfxio.lib` copy. Reaching identical needs the two 1998 files written from their strings and
+their linked functions.
+
+Tool faults found and fixed on the way:
+- `ssm try` stopped with a UnicodeDecodeError on a source that is not UTF-8 (g_font.cpp's `\xb1`): sources are read
+  and variants written byte for byte (`trial.read_source`; `scripts/test_sweep.py codepage`).
+- `ssm diff FILE NAME --at 0xVA` compared the first overload of NAME at that address; it takes the one placed there
+  (`cli._prefer_at`; `test_sweep.py diffat`).
+- `--shapes constlocal` declared an integer local `Int32` in C files (zlib, libpng), which do not compile it; it is
+  `int` where the file never names `Int32` (`scripts/test_shapes.py`).
+- `ssm outline` called every function of a 5.3 build "no code of its own": `own_units` left out a 5.3 unit's own
+  virtual segments, and a debug build's objects have no line records; both placed now, the latter by name
+  (`units._attach_by_name`; `scripts/test_units.py`, `test_attach_by_name`).
+- `bcc.pch` gives a C file no precompiled header of its own for a variant (`scripts/test_link.py`).
+Noted, not looked into: whether the object cache should be keyed by the `-Hu` precompiled header picaNew's C
+files are compiled with (its frames depend on that header's state).
+
+### 2026-12-16 (later): 1.002
+
+Dynamix's own 1.002 (Apr 10 1999, `reference/exe/Starsiege_1002_dynamix.exe`) as the version `src/1999-04_1.002`
+over 1.003: 65 whole files and ten `removed` paths (`rounds/build-1002.md` has the rules and what the bytes showed;
+`reference/versions/1999-04_1.002..1999-06_1.003.diff` the text):
+
+    bin/ssm --build 1002 scan --check      # functions: 16196 MATCH  0 REF  2 DIFF  0 LOST  0 EXTRA  (2 open)
+    bin/ssm --build 1002 link              # ilink32 exit 0, 0 unresolved, 0 duplicates, the staged order held
+    bin/ssm --build 1002 image             # 354 of 714 modules at their address: .text 4 bytes short from 0x005cc298
+
+What 1.002 is, by the bytes: the game without the mission editor (its four game files, `move.cpp`, the editor's
+console commands); `Control` with two virtual scroll steps that the older pixel `ScrollCtrl` calls and the lists
+override; Ted, the Landscape mapper, terrain, sky and input before their console scripting; protocol 2 with ten
+blacklisted vehicles; spawning without the stat and permission vetting; `allowVehicle` skipping what a player
+cannot pilot; older friendly fire, mounts, HUD weapon display and labels; `simInput.cpp`'s key table spelled out;
+`stdlib.asm` with no `__ftol` of its own.
+
+Findings that hold beyond 1.002:
+
+- `home()` (0x422fc4) aligns a class home under 4 bytes by the type record's byte +1 (`alloc.py`'s `Z ... al=`),
+  which under `-v` is compiler state: a `BitSet16` temporary sits below a gap of 0x30 (1.002) or 0x70 (1.003)
+  bytes that nothing reads, moved by any declaration or function earlier in the unit, and other again in a `-S`
+  compile. That is why 1.003's `bitstream.h` carries two stand-in members; 1.002's carries one. (Lesson in the
+  inbox.)
+- TASM32 5.2 crashes under wine on a module whose first segment is a `segment virtual` with no `.code`/`.data`
+  before it; `ssm link` said only "did not assemble" and linked the stale object. `link.asm_log` now names the crash
+  or the assembler's `Error`/`Fatal` lines (`scripts/test_link.py`, `test_asm_log`).
+- A vtable slot whose relocation is chained with the unit's own segment is an override defined in that unit:
+  `GuiTextList::scroll_Line_V` (1.003's `getRowHeight`).
+
+Open then, by cause: `ScrollCtrl::read`, a dead store the original keeps (the flag in a stack home);
+`HudMtrWeapDisplay::onPreRender`, a `lea`'s operand order tied to a reload of `m_extraCount`. Both match since
+the next section.
+
+### 2026-12-16 (later): 1.002's last two
+
+    bin/ssm --build 1002 scan --check      # functions: 16198 MATCH  0 REF  0 DIFF  0 LOST  0 EXTRA  (0 open)
+    bin/ssm --build 1002 link              # 556 objects; ilink32 exit 0; stamp: 296 fields, 40070 bytes; 0 unresolved; staged order: held
+    bin/ssm --build 1002 image             # file: identical (3453952 bytes, sha256 00177f0dc361ceb83b1cd5300bf6cf9bdf8de8b6890ff6d9a905e0a1a7f352bc)
+
+- **`ScrollCtrl::read`** (0x005cc298). 1.002's class has no member for the format's fifth flag (1.003's
+  `useConstantHeightThumb`; nothing reads it, 1.000's code is the same), so `read` takes it into a local. A `bool`
+  local is folded into the inlined `StreamIO::read(bool *)`: its assignment is a dead definition of a register
+  candidate (a phantom entry, reference/BCC32-ALLOCATOR.md) and the store goes. The original has the store, to a
+  one-byte home declared right before the read (the frame's order), and no status compare after it (so the
+  result is not used). What gives that: a scratch byte of another type passed through the cast, `BYTE temp;
+  sio.read((bool *)&temp);`: the inline then stores through memory. `BYTE` is this programmer's flag type
+  (`Control::read`'s `BYTE temp2;`, the shell's `mbOpaque`, `mbBoarder`). `UInt8` matches as well; `char` and
+  `signed char` fold as `bool` does. The choice among the forms that match is by style, not by bytes: an array of
+  one, a one-member struct, `volatile` and `(void) &x;` match too and were not kept.
+- **`HudMtrWeapDisplay::onPreRender`** (0x00520804). Every tree the same, and still `imul esi,[eax+0x2e8]`
+  against our `imul esi,edx`: the optimizer's list of 32 expressions (0x49f6d0, 0x49f6d4; "The expression list" in
+  reference/BCC32-ALLOCATOR.md) decides. With 1.003's `( rowGap + rowHeight ) * ( size + 1 ) + rowGap` the sum
+  takes the list's last slot, is found again inside the `if`, and `m_extraCount` becomes a common subexpression of
+  the test and the product. One value more before it and the sum gets no slot: a binary node whose left operand
+  has none does not look up its right, and the member is read again. The values are `onRender`'s: its block of
+  eight layout declarations, of which `onPreRender` reads six; `baseline` and `headerGap`, unread, emit nothing
+  and take the slots. Either alone matches 1.002; both leave 1.003 and 1.004 MATCH (their `slack` fills the
+  list anyway), so the 1.002 copy differs from 1.003's in what 1.003 added, not in this. Found with
+  `reference/alloc/probes-2026-12-09/cse.py` (the list's slots per expression, allocator run 15).
+- **`ssm image`** said `2 items not at their place: size` and 8 `.text` bytes as linked of a file that compared
+  identical: `place.analyse` took a module with no address back from its first instance by its aligned size, and
+  a row that starts at the unaligned end of the module before it (no `_TEXT` of its own: `ts_template.cpp` at
+  0x0062683a, `stdlib.asm` at 0x00673787) holds that module's padding first. `place.instance_start`;
+  `scripts/test_link.py`, `test_instance_start_synthetic`. The "6 bytes of `.text`" measured with a stand-in
+  before were this, not `onPreRender`.
+- **Two kinds for `ssm try --shapes`**: `byteflag` (`bool x; s.read( &x );`, x never read, against `BYTE x;
+  s.read( (bool *) &x );`, and back) and `siblingdecl` (a run of declarations reading one object's members beside
+  another function's longer run for the same object: each missing one added unread, in that order);
+  `scripts/test_shapes.py`. `byteflag` alone takes `read` from its old text to MATCH. `siblingdecl` does so for
+  `onPreRender` only from the text with 1.003's sum: from the old one the `commute` step it needs lowers the
+  score alone and the declaration alone changes no byte, so `--climb` takes neither as a step (a pair no single
+  rise leads to; `--depth 2` pairs only the best singles). No open function of another build has a site of
+  either kind (picaNew's two and VMerge's two: 0 variants), and the three game builds have nothing open, so
+  there is no batch search to rerun.
+
+### 2026-12-16 (later): VMerge's 1998 resManager and tagDictionary; picaNew's two frames
+
+    bin/ssm --build vmerge scan --check        # functions: 528 MATCH  0 REF  2 DIFF  0 LOST  0 EXTRA  (2 open)
+    bin/ssm --build picanew scan --check       # functions: 556 MATCH  0 REF  2 DIFF  0 LOST  0 EXTRA  (2 open)
+
+**VMerge**: 420 MATCH to 528. `src/1998-05_vmerge` gains `Core/inc/resManager.h`, `Core/code/resManager.cpp`,
+`Core/inc/tagDictionary.h`, `Core/code/tagDictionary.cpp` (Core in 1998: `code\tagDictionary.cpp`; `version.json`
+removes `console`'s two files) and `Dgfx/code/gfxRes.cpp`, written from the binary. The link keeps a few functions of
+each; those MATCH, the rest are written in the form the unit's `_DATA` gives (each assert's text in order, two empty
+strings, the header defaults) and are not checked (`reference/tools/README.md`, "The debug builds", lists both kinds
+and the blank-line pads). What found the rest:
+- `resManager.h` includes `streamio.h` and `coreRes.h` (no include guard, so `resManager.cpp` does not include it
+  again): every unit including it has `.dat` and `.sdt` in its `_DATA`, which put `usage`, `m_qsort` and `g_font`'s
+  `_STCON0_` right with `vmerge.cpp` untouched;
+- the resource types live in a static `ResourceTypeVector *` (a class over `VectorPtr<ResourceType*>`, named by the
+  type descriptors; two `inc` in `add`'s `new` are its two generated constructors), kept sorted by a lower bound;
+- 5.3 makes a unit's inline template instances before `_STCON0_` and the others after it; the original has
+  `resize`'s and `reserve`'s strings before `persist.h`'s, so the 1998 `tVector.h` has both `inline` (`palMap`'s
+  `_STCON0_` REF went with it), and instances are made breadth first in order of reference (the three
+  `Vector::reserve` strings after `findIDs`' `push_back` are a discarded function's, `TagDictionary::reserve`);
+- `gfxRes.cpp`: `GFXBitmap::load( stream, 0 )`; `g_font.cpp`: 13 blank lines above `GFXObsoleteFont` (its assert on
+  988).
+Open: `GFXFont::getCharInfo` (and its `rbgfxio.lib` copy): three exception-context resets more than the original,
+which go with `delete bitmap.pPalette` (its `// OPEN:` line). Linked (`ssm --build vmerge link`: 0 unresolved, 9
+runtime members link.order does not name), it is 105,984 bytes against 105,472: `.text` +16 (vmerge.cpp -180,
+base/registry +684, PERSIST -732, resManager +316 at their modules), `_DATA` sizes (registry +4889, base -4073,
+resManager -564, ..), `_BSS` PERSIST +3072, 77 functions out of place (vorder, elsewhere, missing). The next step is
+`ssm --build vmerge image --functions` and `image FILE --why` per module, largest first.
+
+**picaNew**'s two (`png_handle_hIST`, `png_do_bgr`) are frames, not text. Read in bcc32 5.3 under the debugger
+(`home()` at 0x423697): a home's alignment mask is its type record's byte + 1 for a type under 4 bytes, and for a
+`png_byte[N]` array type that byte is never written (the record is allocated at 0x409872, which writes byte 0 only):
+it is what the heap held, byte 1 of a free-list link the runtime's free wrote (0x47e116). Ours get 0x10 and
+0x12/0x13; the original's frames ask for at most 3 (do_bgr) and 0x26/0x27 (hIST). Tried, none giving both: the
+make's one bcc32 run over lpng in BORLAND.MAK's order with a response file (as an `after` chain: no function
+changed), `-H= -Hu` against `-Hu` (no file read; a generated `.csm` fixes do_bgr and breaks four others), the
+include path's length (k = 0..60: hIST at some, do_bgr never), the environment's size, a `BCC32.CFG` for each
+likely install path, BC5's headers, `-DDEBUG`. So no make-plausible input found reproduces them; nothing is cached
+by it (`-Hu` reads no file), and the image is not identical (its `.text` +4 at pngtrans and palMap's
+exception tables, 56 bytes, follow).
+
+### 2026-12-16 (later): VMerge and picaNew linked
+
+    bin/ssm --build vmerge scan --check        # functions: 533 MATCH  0 REF  2 DIFF  0 LOST  0 EXTRA  (2 open)
+    bin/ssm --build vmerge image               # file: ours 104960 bytes, original 105472
+    bin/ssm --build picanew scan --check       # functions: 561 MATCH  0 REF  2 DIFF  0 LOST  0 EXTRA  (2 open)
+    bin/ssm --build picanew image              # file: ours 152576 bytes, original 152576; .text 2978, .data 21, .reloc 124 differ
+
+**picaNew**: the runtime members the search cannot place are hand lines (`vdelldtc.cpp`, `vnewldtc.cpp`, `xxa.cpp`,
+`pureerr.cpp`, `setargv2.c`; `fmode.c`, `xinitcvt.c`, `xsetenvp.c` with no code); the link pulls nothing
+`link.order` does not name. Every differing byte is the two open functions': 3 in `png_handle_hIST`, `png_do_bgr`
+4 bytes longer, and the 4-byte shift after it (786 calls, 21 `.data` pointers, the same 2,233 relocation sites each
+4 later, 3 bytes pushed past `.text`'s end). Checked with a byte compare that takes the shift back.
+
+**VMerge**, each change what the image showed (`reference/tools/README.md`, "The debug builds"):
+- `tVector.h`: `Vector`'s constructor and destructor `inline`, as RemapSkins has them (`vmerge.cpp`'s type
+  descriptors name `~Vector<char*>`, `<int>`, `<VolumeItem>`, which the original lays out there): 25 instances out
+  of place to 3;
+- `PERSIST.CPP`, `PERSIST.H`: no `DataFieldManager` (`_BSS` +3072);
+- `registry.cpp` out of `link.order` (nothing of it is linked; the same image without it);
+- `filstrm.cpp`, `filwstrm.cpp`, `g_pal.cpp` without `resManager.h` (`.dat`/`.sdt` in their data);
+- `ResourceTypeVector::lowerBound` a member defined before `typeof` (the original's first code of the module);
+  `tagDictionary.cpp`'s ascii test and `readLine` not `static` (virtual segments in the original);
+- `FindMatch::isMatch` on `char *`: the binary calls `strchr(char *, int)`; ours called the const overload and was
+  MATCH by a resolver fault (below);
+- hand lines for the runtime members (`vdelldtc.cpp`, `vnewldtc.cpp`, `__strchr.ASM`, `xxa.cpp`, `pureerr.cpp`,
+  `setargv2.c`; three with no code).
+Left: `getCharInfo` (+16, its `// OPEN:` line); `StreamIO::write(UInt8)`/`read(UInt8*)` (48 bytes), which the
+original has right after `base.cpp`'s code, so first defined there by a module with nothing else linked, none of the
+tree's 1998 Core files; `resManager.cpp`'s `_DATA` 564 bytes short: the original has the strings of a second
+`Vector` class's instances and `Vector<void*>`'s `push_front` and `last` from functions the link discards (the order
+in `reference/tools/README.md`); the uses that give it are not known. The 6 bytes after `.data`'s `_INIT_`/`_EXIT_`
+records are ilink32's buffer, code from `.text` at the same place: they should follow once `.text` does.
+
+ssm:
+- `link.function_segments` maps the runtime members' virtual code segments (named by `link.order`'s
+  `LIB:MEMBER` lines) to their member when the build's units are 5.3's: the runtime's objects have no translator
+  record, so `vdelldtc.cpp`'s `_vector_delete_ldtc_` was nobody's; `image._layout` rounds the runtime's map rows to
+  4 in such a build, as a 5.3 unit's (`scripts/test_link.py`, `test_debug_dll_build`);
+- `imgdata.exact_end` counts our bytes after a module's last virtual table (5.3's exception tables follow them):
+  modules after one ended short were placed 8 to 20 bytes early (`test_exact_end_synthetic`);
+- `Resolver._twin_at`, `_place_twin`: two units of one segment with the same bytes and fixups (twins) never share an
+  address. When a unit's guess is an address its twin already holds, the segment's offsets decide which of the two
+  is there (the other moved by their distance, where its bytes are), and a caller's vote does not move a public name
+  onto its twin's address. cw32mti.lib's `__strchr.ASM` is `jmp ___org_strchr` twice; a call of the const overload
+  had put it on the non-const one's address, both MATCHed there and so did the caller (`scripts/test_imports.py`,
+  `test_twins`, the objects in both orders: the const call REF now, MATCH before). The rule's first form (a twin
+  placed is refused where the segment's base puts another twin off its bytes) turned 13 rows of the game builds
+  MATCH -> COPY with no address lost (rbts.lib's `ts_matRender.cpp`, `glidesfc.cpp`'s and `g_font.cpp`'s one-`ret`
+  functions: a prebuilt member of another revision than our source, its twins each at its own address, its
+  segment's layout not the image's); 1004 and 1002 likewise. The gate counts addresses, so it said +0 -0. Now
+  `scan --check` prints `rows whose verdict changed: N (MATCH -> COPY: N)` and the rows (`cli.verdict_changes`), and
+  `scripts/test_link.py`'s `test_state_rows` asserts that a whole scan gives `state/functions.tsv` row for row.
+
+### 2026-12-17: VMerge identical
+
+    bin/ssm --build vmerge scan --check        # functions: 534 MATCH  0 REF  0 DIFF  0 LOST  0 EXTRA  (0 open)
+    bin/ssm --build vmerge link                # stamp: 80 fields, 178 bytes set to the original's (5 time stamp, 75 uninitialised)
+    bin/ssm --build vmerge image               # file: identical (105472 bytes, sha256 0c52c49e013ba46a8dbedc14876430fca561375b13c74d2f2c1bf67c097c039d)
+
+The three causes "VMerge and picaNew linked" left, each with its evidence in `reference/tools/README.md`, "The
+debug builds" (VMerge, "The image"):
+
+1. **`GFXFont::getCharInfo`** (byte-verified). `int lookupTableIndex = index - charTableLookupOffset;` as one
+   declaration. Under 5.3's `-x` a function-static object with a destructor leaves its exception context current,
+   and the blocks around a later `delete` of a class with destructible members restore it at their ends (`mov word
+   [ebp-N],8`), unless a declaration with an initialiser (or a loop) follows the static at function level. In
+   `lessons` (the inbox) and in `--shapes decl` (below).
+2. **`StreamIO::write(UInt8)`/`read(UInt8*)` after `base.cpp`** (layout-verified; the file is a stand-in). A
+   library experiment (TLIB over the build's objects, ilink32 against the libraries, in a private prefix) showed
+   that the layout is the library's member order and that a member after `base` defining the two inlines and
+   nothing the link needs is pulled for them alone and gives the binary's addresses. No Core file of `<tribes>` or
+   the tree defines them there, so which member the May 1998 library had is NOT known;
+   `src/1998-05_vmerge/Core/code/streamByte.cpp` (two functions calling the two inlines; the name is ours) and a hand
+   line in `builds/vmerge/link.order` stand in for it. To drop it: remove the file and the line; the image is then
+   `.text` 48 bytes off in `base`/`lzhuff` and nothing else.
+3. **`resManager.cpp`'s `_DATA`** (data-verified; the code is a reading). The order of a 5.3 unit's template
+   strings is the order it makes the instances: the `Vector<T>` functions its own functions call directly, by
+   first call, then level by level what those call (a `VectorPtr` wrapper is a level and has no string). The
+   binary's 21 strings so name the members called and the order of their first calls: a `Vector` of a non-pointer
+   type (`reserve`, `begin`, `end`, `increment`, `last`, and `operator[]` last of all), `VectorPtr`'s `push_front`
+   and `last` after `remove`'s `erase`, then `Vector<void*>::pop_back`. Written as the volume list
+   (`Vector<VolumeListEntry>`, reserved to `MaxVolumeListEntries`), a queue of unlocked resources
+   (`VectorPtr<ResourceObject*>`: `pending`, `purge`) and `createResource` last in the file. The members and their
+   order are the data's; which object each call was on, and everything else in those functions, is not.
+
+Items 2 and 3 were replaced later the same day by the first alpha's code ("2026-12-17 (later): VMerge's stand-in
+and reading replaced from the alphas" below): `streamByte.cpp` is gone, and the reading's queue was wrong.
+
+The 6 bytes after `.data`'s `_INIT_`/`_EXIT_` records followed, as expected: a `--no-stamp` link differs from the
+original in the stamped fields alone (headers 97, `.idata` 41, `.rsrc` 12 bytes).
+
+Not evidence any more: that VMerge's `streamio.cpp` has no string functions "because none of their strings is in the
+data". ilink32 lays out a 5.3 unit's own `_DATA` only when something kept refers to it, and nothing kept of
+`streamio.cpp` does; the image is the same with them (`reference/tools/README.md`).
+
+ssm:
+- `shapes.declarations`: the reverse rewrite of `decl` (`T x; .. x = e;` -> `T x = e;`) refused the join when the
+  assignment was the very next statement (the declaration's end token is exclusive, and the first mention after it
+  was compared with `>`). `try --shapes decl` now finds `getCharInfo`'s form from the old text
+  (`scripts/test_shapes.py`, "decl: a bare declaration assigned by the next statement").
+
+Open in the debug builds: picaNew's two libpng frames, as before (closed the same day, next section).
+
+### 2026-12-17: picaNew identical: the compiler's directory
+
+    bin/ssm --build picanew scan --check       # functions: 563 MATCH  0 REF  0 DIFF  0 LOST  0 EXTRA  (0 open)
+    bin/ssm --build picanew link               # stamp: 84 fields, 212 bytes set to the original's (5 time stamp, 79 uninitialised)
+    bin/ssm --build picanew image              # file: identical (152576 bytes, sha256 45e3bc3e68ae2a7d9c5cf94210cafcee4cf8ffd0f4938fcb0296949997de152a)
+
+The full account is `reference/BCC32-53-FRAMES.md`; the probes are `reference/alloc/probes-2026-12-17/frames53.py`
+(`types`, `watch`, `force`, `trace`, `sim`, `model`). In short, with how each part is known:
+
+1. **The mechanism** (read from `BCC32.EXE` 5.3, then watched). `home()` (0x423697) places a local of 1 to 3
+   bytes with the alignment mask in byte 1 of its back-end type record (0x42371f, 0x42373a). For an array or
+   struct that record is 16 bytes from bcc32's small heap, made by 0x409820, which writes byte 0, the size and
+   the chain link and nothing else; the heap (0x484ea9, 0x484f9b) never clears a block. One record per (type
+   code, size) per file. A hardware watchpoint on the byte over a whole compile shows `home()` as its only reader
+   after the record is made (C and C++, `-v` or not, `-Od` and `-O2`): frame offsets are all it touches.
+2. **Where the value comes from** (watched, simulated). Most often the block was the first argument of the
+   `png_debug( 1, "in png_xxx\n" )` that opens each libpng function, and its first dword is still the
+   preprocessor's link to the second argument's block (0x47e114), so the mask is bits 8 to 15 of a heap address;
+   else zero pages, another pointer, or a block header's size. A simulator of the heap written from the code
+   returns bcc32's own pointer for every request of a compile. Segments are 64K-aligned `VirtualAlloc`s, so the
+   bits do not depend on the system. The note under "picaNew's two frames" above called 0x47e116 "a free-list
+   link the runtime's free wrote": it is the macro-argument list, not `free`.
+3. **By intervention** (the byte set in the compiler's memory, all 256 values per record). picaNew has six such
+   records, in `pngrtran.c`, `pngrutil.c` and `pngtrans.c`, and no other file of it has one. The original's bytes
+   need `0x09/0x0b`, `0x00`, `0x00/02/04/06`, `0x05`, `0x26/0x27` (`png_handle_hIST`) and `0x00/0x01` (`png_do_bgr`);
+   with those, every function of the files is the original's. The original's values are themselves garbage,
+   not zeros.
+4. **What reaches the heap** (compiled, traced). Not `-y`, `-n`, `-Ti`, `-L`, `-D`, `-H=`, a `BCC32.CFG`, a
+   response file, the order or number of files in a run, the directory bcc32 runs from, a stale `.csm`. `-Hu`
+   does (one record for the image file it looks for) and is needed. A precompiled header IN USE leaves the heap
+   clean, all six bytes 0, which gives `png_do_bgr` and loses four others: excluded, and BORLAND.MAK's `-H= -Hu`
+   uses none anyway. `-v` changes no instruction, only the heap: with it the six fit at no length (so the C
+   files had none; `-5`, `-O2` and zlib's `-DDEBUG` change the code). What is left is the path of each file opened: between the compiler's `INCLUDE` at 14 and at
+   33 characters the trace differs in the 28 requests that hold the 14 system headers' paths, and in nothing
+   else.
+5. **The search** (compiled, and predicted by the model). Lengths 4 to 200: `png_do_bgr` is the original's at 33
+   alone, `png_handle_hIST` at 19, 33 and 94, `pngrtran.c`'s two functions at 50 lengths and `png_handle_sRGB` at
+   75; all six records at 33 and nowhere else. The replayed trace predicts the same lengths for the two functions with no compile. At 33 the
+   whole of libpng and zlib is the original's (184 functions), also in BORLAND.MAK's own form: one run over the
+   library from a response file, the compiler run from a tree of that name with its `BCC32.CFG`.
+6. **The build**: `"studio": {"borland": "C:\\Apps\\Borland\\CBuilder3"}` in `ssm.json` (`bcc._map_tree`,
+   `bcc.tree_options`; `scripts/test_versions.py`, `scripts/test_link.py`), and `cflags` now end `-H= -Hu` as the
+   make rule does, so an image lying in the compiler's `BIN` is never used. 25 characters is the evidence; the name
+   is a stand-in, since nothing of the studio's shows it. The twelve other 5.3 builds were compiled with the same
+   directory and each keeps every MATCH, so they do not say more and stay on `C:\BC5`.
+
+Left as it is: the scan's `-v` twin of `pngtrans.c` now differs from the object (another heap), so the scan
+prints `boundaries inferred, not exact .. in 1 files`; no verdict depends on it. Not looked into: whether the same
+heap explains zedBuild's and zedLight's `_vector_new_ldtc_` operands (`reference/LINK.md`, "Compiler operands"); `buildPVS`'s moves
+with the directory, 0x01f20878 to 0x01f30878, not to the original's 0x018d0918. The earlier worker's
+`BC32DEF.CSM` and `BC32DEF.#00` are still in the 5.3 tree's `BIN` on this machine; a tree without them gives the
+same objects, and they can be deleted.
+
+### 2026-12-17 (later): VMerge's stand-in and reading replaced from the alphas
+
+    bin/ssm --build vmerge scan --check        # functions: 534 MATCH  0 REF  0 DIFF  0 LOST  0 EXTRA  (0 open)
+    bin/ssm --build vmerge link                # stamp: 80 fields, 178 bytes set to the original's (5 time stamp, 75 uninitialised)
+    bin/ssm --build vmerge image               # file: identical (105472 bytes, sha256 0c52c49e013ba46a8dbedc14876430fca561375b13c74d2f2c1bf67c097c039d)
+
+"VMerge identical" above left two parts of `src/1998-05_vmerge` that gave the bytes without being the studio's
+text (its items 2 and 3). Both are now the code of the game's first alpha, and VMerge is the same file. The full
+account is `reference/tools/README.md`, "The debug builds" (VMerge: "The image", "The alphas"). In short, with
+how each part is known:
+
+1. **The evidence**: the two Alpha Tech Releases' executables, Borland C++ 5.02 release builds of the game that
+   link all of Core. Their COFF time stamps are DOS dates and times (date in the low word): Feb 21 1998 and Jul 25
+   1998, VMerge's May 22 between them. A file is compared with one as with any original: a scratch `ssm.json`
+   outside the repository with a build whose `exe` is the alpha, whose version is a scratch directory with the
+   1998 version as parent, the game's flags, `"sources"` the files to judge, and `//@<build> 0xVA` markers where
+   the search does not place a function; then `SSM_CONFIG=.. bin/ssm --build <alpha> tu FILE --all`. Core's
+   members were found by searching the alphas for the 1998 versions' cached objects' code. Nothing of an alpha is
+   run or kept in the repository.
+2. **`bitstream.cpp` replaces `streamByte.cpp`** (proven for February; likely for May). The first alpha has, between
+   `base` and `blkstrm`, `bitstream.cpp` with `BitStream::writeString` and `readString`, the callers of
+   `StreamIO::write(UInt8)` and `read(UInt8*)` the layout asked for; no static object. Written out
+   (`Core/code/bitstream.cpp`, `Core/inc/bitstream.h`), all 16 functions are the alpha's byte for byte; the hand
+   line in `builds/vmerge/link.order` names it. By July (the second alpha) the string functions were `StreamIO`'s.
+   Not known: whether May's file had more than February's; nothing of it is linked but the two inlines.
+3. **`resManager.cpp`'s discarded functions** (proven for February; May's data agrees throughout). The alpha's
+   resource manager, 45 functions with the static constructor and destructor, all byte for byte: a `ThreadBase`
+   with a volume list (`Vector<VolumeListEntry>`), a queue of resources for the thread to load
+   (`VectorPtr<ResourceObject*>`), a dictionary and a linked timeout list. With the asserts VMerge's strings name,
+   the unit's `_DATA` is VMerge's to the byte at the first compile, the 21 `tVector.h` strings in their order
+   included, and the six kept functions are unchanged. The reading it replaces had the volume list right and the
+   queue, the timeout list and `operator[]`'s caller wrong. `ResourceManager::add( ResourceType * )`'s test around
+   its third assert is under `#ifdef DEBUG`: VMerge has the compare, neither alpha does. 40 of the 45 are also
+   July's; the text is February's where they differ.
+   Not known: May's `MaxVolumeListEntries` (20 in February, 100 in July) and whether any of July's five changed
+   functions had changed by May; the asserts' conditions; the names no string gives; which of two functions the
+   "pending" assert was in (the text takes the one whose resource has no lock).
+
+Not done, a lead: `tagDictionary.cpp` (in Core in 1998) is in the first alpha at 0x00467b64. Compiled the same
+way, 16 of its functions are the alpha's, `readAscii` differs and the seven data-verified ones are not placed: the
+alpha's code there would give their text, as it gave resManager's. `gfxRes.cpp` was not compared.
+
+What went wrong before, for the next such case: a discarded function's strings in a 5.3 debug unit pin the calls
+and their order, not the objects, and a text can satisfy them and be wrong (the queue). An older or newer RELEASE
+build of the same library, where the functions are kept, is the check; the asserts compile out, so one text is
+judged by both binaries.
+
+### 2026-12-17 (later): VMerge's tagDictionary from the first alpha
+
+    bin/ssm --build vmerge scan --check        # functions: 534 MATCH  0 REF  0 DIFF  0 LOST  0 EXTRA  (0 open)
+    bin/ssm --build vmerge link                # stamp: 80 fields, 178 bytes set to the original's (5 time stamp, 75 uninitialised)
+    bin/ssm --build vmerge image               # file: identical (105472 bytes, sha256 0c52c49e013ba46a8dbedc14876430fca561375b13c74d2f2c1bf67c097c039d)
+
+The lead the section above left is done: `src/1998-05_vmerge/Core/code/tagDictionary.cpp` is the first alpha's
+member, every one of its 28 functions byte for byte there (asserts out), and VMerge's `_DATA` for the unit is the
+original's as before. Full account: `reference/tools/README.md`, "The alphas" (`tagDictionary.cpp`, "The flags").
+
+1. **The flag**: the first alpha imports `cw3230mt.DLL`, so it is compiled `-D_RTLDLL` for the comparison; that
+   alone made `readAscii` MATCH (its `isspace` reads `_chartype` through the import slot), the text unchanged.
+   `bitstream.cpp` and `resManager.cpp` give the same verdicts with it (16, 45; against July 40 of 45).
+2. **The discarded functions** were a reading of the data and were wrong in shape: the alpha has `find` through a
+   lower bound, `idToString`/`idToDefine` under the lock, `findIDs`, `findStrings`/`findDefines` over a static
+   `match` (DOS wild cards), `defineToId` as a walk with `strcmp`, and `merge( const TagDictionary & )` where the
+   reading had `reserve( int, int, int )`; `merge` reserves the strings twice, the second for the defines' sizes,
+   as the binary has it. `writeHeader` is `<tribes>`'s form with a 65,808-byte line buffer. The lookups are
+   `const`, so they use `Vector`'s assert-free `const` `begin`/`end` and add no string to VMerge's data.
+3. **Line numbers**: two blank lines fewer before `compare` keep `addDefine`'s and `addString`'s asserts on 416
+   and 433 (`writeHeader` is two lines longer).
+4. The `_STCON0_` REF against the alpha was the scratch build's header, not the text: February's `coreRes.h` has
+   no `.sdt` type (the overlay the earlier comparison used).
+
+Not known: whether May still had `findStrings`, `findDefines`, `match` and `merge` (VMerge's data neither needs nor
+excludes them); the names `lowerBound`, `merge` and the locals. The second alpha's tag dictionary is the later hash
+table (`<tribes>`'s), so July says nothing here. `gfxRes.cpp` is still not compared with the alphas.
+
+### 2026-12-17 (later): matilda2 and Zed linked by LINK.EXE
+
+    bin/ssm --build matilda2 scan --check  # functions: 1826 MATCH  3 REF  0 DIFF  0 LOST  0 EXTRA  (3 open)
+    bin/ssm --build matilda2 link          # LINK.EXE exit 0; stamp: 5 fields, 20 bytes ..; unresolved externals: 0
+    bin/ssm --build matilda2 image         # file: ours 634939 bytes, original 634939; differing bytes outside the
+                                           # stamped fields: headers 5, .text 246289, .rdata 1459, .data 146,
+                                           # .idata 544, .reloc 12161
+    bin/ssm --build zed scan --check       # functions: 4873 MATCH  5 REF  0 DIFF  0 LOST  0 EXTRA  (5 open)
+    bin/ssm --build zed link               # stamp: 5 fields, 20 bytes ..; and 2 compile-time literals, 21 bytes
+    bin/ssm --build zed image              # file: ours 1933364 bytes, original 1933364; differing bytes outside the
+                                           # stamped fields: headers 2, .text 2163, .idata 664
+
+Neither is identical. What was built (README.md, "matilda2", "Zed"):
+
+1. **The assembler** (`f669743c`). The engine's `.asm` sources are assembled by MASM 6.11 (`<masm>`, `C:\MASM611`)
+   as `makes/MSVC.MAK` ran it; every assembler module the two links pull is now MATCH, which took matilda2 from
+   48 REF to 3 and Zed from 56 to 5 (`57c5d015`). `xref.emptied` no longer calls an `.asm` module "left with no
+   functions" (a false note `tu` printed for each).
+2. **`ssm link`** (`ssm/mslink.py`, `3347fdad`): LIB.EXE writes the engine's libraries from the make files'
+   member lists, RC.EXE the `.rc`, LINK.EXE links `/incremental:yes /debug` from the project's directory under
+   the studio's `D:`. Under wine LINK.EXE needs `WINEPRELOADRESERVE=3fff0000-40400000` and `MSDEV98\BIN` on the
+   path (mspdb60.dll). Measured, each with the bytes: the `.res` last in the object list (the Rich header lists
+   cvtres after cl only then: Rich equal in both); the library order (Ml first for matilda2, `Thred.mak`'s for
+   Zed: the pull order lays the engine out as the original does); ML 6.11 against the studio's assembler,
+   applied to the library's copy of an object (`masm_studio`): sections at 16 under `.486` (every such module
+   of the original is at a multiple of 16, `l_raster`, `.386`, at 4) and no external for an unused `EXTERNDEF`
+   (ML 6.11's pull `types.obj`, whose `RealF` constants the original lacks; its Rich header counts 17 objects
+   without a compiler id, ours 18 until then). An `EXTERN` stays: `g_macros.inc`'s `timerVal` pulls
+   `g_timer`, which the original has.
+3. **The stamp**: the COFF and debug directory time stamps, the checksum (0 in both), the PDB signature and its
+   age in the `NB10` record (matilda2's 4, Zed's 29: link counts), and apart the compiler's clock, a
+   `__DATE__`/`__TIME__` literal (Zed's about box: 2 literals, 21 bytes), found from our map, its object's time
+   within two days, and the original's bytes a date or time too. Two full links differ only in those
+   (`scripts/test_coff.py`, `test_link`).
+4. **`ssm image`**: headers, DOS stub and Rich header, section table, each section and the debug data, imports
+   per DLL, the thunk table by name, every symbol of the map against `state/`'s address (a vtable's symbol is 4
+   bytes into its COMDAT; a body `state/` names by two symbols, identical code, is at either: `Point2I`'s), and
+   the functions whose room differs.
+5. **Zed's source** (`6300df83`): THRED.rc without the "Select Brush" item and with `res/thred_pa.bin` (`.rsrc`
+   now identical), and two line-count changes the `/ZI` `__LINE__Var` statics (each function's first line) ask
+   for: LightView.cpp's three property-sheet blocks without their comment and trailing blank line, and
+   ConstructiveBsp.cpp's two stores as one chained line (`ssm try`: the same code either way). Which text the
+   studio had there is a guess; the line numbers are the evidence.
+
+Verified: the default build, zedlight, picanew 0 open, matilda2 and Zed as above, `+0 -0`; `test_coff`,
+`test_link`, `test_versions` 0 failed.
+
+Open, with what is known:
+
+- **matilda2's four rooms** (likely: the link history). An incremental link gives a function the room
+  `align16(size + size // 4)` and a relink keeps it. `Refresh`, `OnEditasTexture`, `OnDblclkMaterialList` and
+  `szNameOfMaterial` have 16 bytes less room in the original: the room a first link gives a function 10 to 25
+  bytes shorter. The experiment (a scratch script, not in the tool): a full link with those four functions 16
+  bytes shorter (and their objects' COFF time stamps changed, else LINK.EXE relinks nothing), then the real
+  objects and an incremental relink: every one of the 1822 `.text` symbols at the original's address, `.reloc`
+  differing in 81 bytes (12161 now), `Refresh` the original's. What the earlier text was is not known, and
+  `ssm link` does not do this: a layout that is the original's only through an invented history is no evidence
+  of the history. Left in that experiment: the funclets (`.text$x`) 16 bytes later, because the section's tail
+  ends at 0x00450685 where the original's is at most 0x00450680 (the tail reserve's rule is not known).
+- **The import order inside each DLL** (unknown). The same names in both; matilda2 MFC42D 174 of 233 at the
+  original's place, MSVCRTD 5 of 62; Zed MFC42D 583 of 658, GDI32 0 of 18. Not the import libraries' member
+  order; a toy relink appends imports it had not seen, so the original's order is likely its history too.
+  Zed's `.idata` 664 bytes and 1844 `.text` operands that name an import slot are this alone.
+- **Zed's `.textbss`** reserve (`.text` VirtualSize) 0x200 larger in ours (unknown: no ratio of the section's
+  sizes fits both programs).
+- **The `.bss` order** of the 3 and 5 REF (g_font's two statics; `itrbasiclighting`'s `StateLightMap` guard),
+  and after it the C runtime's data 8 bytes off (Zed's 262 `.text` operands).
+- **matilda2's six `THIS_FILE` strings** are lower case in ours; the original keeps the case cl was given, which
+  cl does only for a file that uses a precompiled header. Compiling Matilda with `StdAfx`'s `/Yu` put Mledit's
+  `.bss` in another order (2 REF more), so it was taken out; likely the project used `/YX` (automatic), not tried.
+- The scan's `image:` line for a Microsoft build says "not measured (the last link wrote no PE)": it reads the
+  Borland link's `link.json`. Not changed.
+
+Notes that turned out wrong: that some assembler modules "were not found" (the link simply does not pull
+them: nothing the program keeps refers to them); that `rn_persp` was missing (it is in Dgfx, now MATCH);
+that the Rich header would follow from the compilers alone (only with the `.res` last).
+
+### 2026-12-17 (later): matilda2's link history
+
+    bin/ssm --build matilda2 scan --check  # functions: 1826 MATCH  3 REF  0 DIFF  0 LOST  0 EXTRA  (3 open)
+    bin/ssm --build matilda2 link          # history: 2 links .. a full link, then 3 objects of the next build and
+                                           # an incremental link
+    bin/ssm --build matilda2 image         # file: ours 634939 bytes, original 634939; differing bytes outside the
+                                           # stamped fields: headers 1, .text 32      (before: headers 5, .text
+                                           # 246289, .rdata 1459, .data 146, .idata 544, .reloc 12161)
+    bin/ssm --build zed image              # .. headers 2, .text 275                 (before: .text 2163, .idata 664)
+
+LINK.EXE 6.00's incremental rules are written down in `reference/MSLINK.md`, each marked read (an address in
+LINK.EXE, under gdb) or measured (a toy link, `reference/mslink/probes.py`, whose `all` checks every one):
+rooms, the end of a group (`.text`'s pad before `.text$x`), the `.textbss` reserve, what a later link keeps and
+when it relinks an object, the stamps, the import order (VC6's own `qsort`, `ssm/mscrt.py`), and cl's `.bss` order.
+
+What was done, from a round left uncommitted:
+
+1. **Reviewed and kept**: `ssm/msproj.py` (Developer Studio's builds, `/YX` automatic precompiled header, one
+   session per build), the link history in `ssm/mslink.py` (a full link of the first build, the later builds'
+   objects put over it and linked incrementally), `msvc.py`'s project hooks, `ssm.json`'s `project` for
+   matilda2, `scripts/test_coff.py`'s project and history tests. **Fixed**: the relink rule (the docstring said
+   the file time decides; LINK.EXE relinks an object only when its file time AND its COFF stamp both changed,
+   measured 2 x 2), so msproj now starts each later build in a later second and `ssm link` refuses (a problem
+   line) a session whose object has its predecessor's stamp or a link that left the image unchanged; the debug
+   directory's stamp is the last FULL link's; `src/tools/Matilda/earlier/README.md`'s numbers (the room bands
+   were one off at the lower end, `.text$x` is at 0x00450680, the `if( obj )` alternative puts it 16 bytes LATE,
+   not early) and its citation of a `reference/MSLINK.md` that did not exist (written now). Added: `room`,
+   `sizes_for_room`, `group_end`, `textbss` in mslink.py and `test_rules` in test_coff.py.
+2. **The stand-in** (`src/tools/Matilda/earlier/`): proven to be a class, not a guess at text: the image fixes
+   only four rooms (each a band of 12 sizes) and the end of `.text` (the sum of the quarters, 848 or 849); any
+   text giving sizes in those bands with that sum gives the same image. The four `obj &&` removals are the
+   smallest natural text in it.
+3. **matilda2's import order and THIS_FILE case** follow (the qsort; `/YX`); 1822 of 1822 `.text` symbols at
+   the original's address, rooms 0 differ.
+
+Open, with what is known:
+
+- **The `.bss` order** of matilda2's 3 REF (g_font) and Zed's 5 (itrbasiclighting), and the 8 bytes `.data`
+  is off after it (matilda2's `.data` VirtualSize and 32 `.text` bytes; Zed's and 275): PROVEN a compiler matter,
+  cl 12.00.8168 orders `.bss` by a hash of the decorated names, and a function-static guard's name `?$S<n>`
+  carries a counter that each static data member declaration before it advances. One more such declaration in
+  g_font's include chain (d in {1,3,6,7,9,12,13} of 1..14 tried) or two in itrbasiclighting's (d in {2,4,5,8})
+  give the original's layout exactly (`probes.py bss`). UNKNOWN which declaration the studio's headers had: no
+  header in g_font's chain differs in that count between `src/darkstar` and Starsiege's; in itrbasiclighting's
+  only `ts_material.h` does. Not changed: no evidence picks the header.
+- **Zed's `.textbss`** 0x200 larger (`.text` VirtualSize): PROVEN the rule (half the sum of the `.text`
+  contributions, a command-line object's counted with its quarter, discarded duplicate COMDATs included, to
+  0x200; an incremental link keeps the full link's) and that the original is a relink (debug directory 22:03:44,
+  COFF 22:04:25, PDB age 29, the about box's `__TIME__` after the full link); LIKELY the full link's code was
+  0x277 to 0x476 bytes smaller; UNKNOWN which objects. Not stood in: nothing bounds it to one class of text.
+- The scan's `image:` line for a Microsoft build still reads the Borland link's `link.json`.
+
+Verified: the default build 0 open, matilda2 1826/3, Zed 4873/5, zedlight 1158, picanew 563, all `+0 -0`;
+`test_coff`, `test_link`, `test_versions` 0 failed.
+
+### 2026-12-17 (last): matilda2 byte for byte; Zed's `.bss`
+
+    bin/ssm --build matilda2 scan --check  # functions: 1829 MATCH  0 REF  0 DIFF  0 LOST  0 EXTRA  (0 open)
+    bin/ssm --build matilda2 image         # file: identical (634939 bytes, sha256 dee13ffe...22d2fd)
+    bin/ssm --build zed scan --check       # functions: 4878 MATCH  0 REF  0 DIFF  0 LOST  0 EXTRA  (0 open)
+    bin/ssm --build zed image              # .. differing bytes outside the stamped fields: headers 1 (.textbss)
+
+1. **matilda2's earlier text has evidence now** (`src/tools/Matilda/earlier/README.md`). `<tribes>/darkstar/
+   Toolbin/matilda2.exe`, the studio's May 12 1998 build (LINK 5.00, read only, never run), calls
+   `ResourceManager::load` (0x0040fce9, `this` 0x0045aca8) at the same four places and tests `obj->resource`
+   (+0x1c) at each with no test of `obj` (0x00402dd5, 0x00404cce, 0x0040649c, 0x00409440): this directory's
+   text, line for line. Its `load` never returns NULL for a name (it adds what the dictionary lacks); the Feb
+   1999 one does, which is what the final text's `obj &&` / `!obj ||` guard against. The text was not changed;
+   the README says what is evidence (the four tests, May 1998; the rooms, Feb 23) and what is not (that nothing
+   else in the class differed at the full link). `<tribes>/darkstar/Tools/Matilda/mods` is an older revision
+   still (`TSMaterial`, no `rm.load`), no help.
+2. **The `.bss` order, stood in for** (`src/darkstar/README.md`). PROVEN that one tree cannot give both: with one
+   static data member more in g_font.cpp's headers matilda2's 3 REF MATCH and Zed's `GFXFont::getCharInfo` (Zed
+   compiles g_font.cpp too, April 8) goes REF; no header in the chain has a `#if` on the flags that differ. So
+   matilda2 has a version of its own, `src/1999-02_matilda2` (parent `darkstar`): `g_bitmap.h` with
+   `GFXBitmap::sm_driverSequenceNumber` declared where a blank line was (no assert moves), defined nowhere (as
+   `currentDriverSeqCount` already is). Zed's two: `ITRCollision::nodeCount`, `nodeMax` in `src/darkstar`'s
+   `itrcollision.h` (also works in `tplane.h`; in `itrlighting.h` it costs two of `itrlighting.cpp`'s rows).
+   The names and the headers are STAND-INS: the counts are what the bytes ask. The choice of header: GFXBitmap was
+   the class of g_font's chain changing then (cache info added after Nov 1998), and `itrcollision.h` is already at
+   an earlier revision for Zed. The Borland builds of `src/darkstar` see a declaration nothing defines: no change.
+   Not done: reading cl's counter out of C1XX.DLL (the coordinator allowed it); it would say which constructs
+   advance it, not which the studio's headers had.
+3. **Fixed in the tool**: `bcc.fresh` kept an object whose header the view now takes from another version (a
+   version gaining its own copy): the record's deps are real paths and the old file had not changed. It now
+   asks `versions.locate` of each dep (`_dep_moved`); before the fix the new version compiled nothing.
+
+Open: Zed's `.textbss` reserve (`.text` VirtualSize, 0x200), as before (`reference/MSLINK.md` section 7).
+Verified: default, 1004 0 open +0 -0; matilda2 1829, Zed 4878, +3 / +5 -0; zedshape, zedbuild, zedlight,
+mpmerger, remapskins, vmerge, picanew 0 open -0 and `file: identical`; test_coff, test_link, test_versions.
+
+### 2026-12-17 (after): Zed's `.textbss`, its history read and not reproduced
+
+    bin/ssm --build zed image              # .. differing bytes outside the stamped fields: headers 1 (as before)
+    PYTHONPATH=. python3 reference/mslink/probes.py sum zed     # the sum, and each object's discarded copies
+
+The goal was Zed byte for byte through its link history, as matilda2's. What the image says
+(`reference/MSLINK.md` sections 3, 4 and 7 have the rules and the numbers):
+
+- PROVEN, the reserve: the original's `.text` raw data is int3 to 0xf8780 and zero after, VirtualSize 0x173480, so
+  `.textbss` is 0x7ad00 (ours 0x7af00) and its full link's sum 0xf5801..0xf5a00 (ours 0xf5c77): 0x277..0x476
+  smaller. The sum is now observed contribution by contribution (`probes.py sum`: LINK.EXE under gdb, 5,096
+  contributions, every running total LINK.EXE's): both groups of `.text` (`.text$x` too), a command-line
+  function `s + s/4`, a library member `s`, a discarded duplicate COMDAT its own `s` (LNK_REMOVE, no quarter).
+- PROVEN (measured), two rules more: a discarded copy does not count in a group's pad (`probes.py dups`), and a
+  changed library makes the next link a full one (`probes.py libfull`). With the rooms (all 4,549 at the original's
+  address), the group ends (the quarters within -5..+7) and no new import or thunk, the only part of the sum the
+  history can have changed is the discarded copies.
+- PROVEN: `THRED.obj` alone cannot give it. It is the only object the image names as rebuilt after the full link
+  (`__TIME__`), and its discarded copies (83 bytes) take the sum to 0xf5c07 at most, the same 0x200 window.
+- PROVEN: relinking an unchanged object leaves no byte (a scratch script: full link, then THRED and four more
+  touched and relinked: identical outside the stamps), and the `<tribes>` revision changes (Light, LightView,
+  THREDDoc) predate the full link (rooms). So nothing in the image names the other object(s); thirteen of Zed's
+  own could each account for it alone.
+- Not reproduced, no stand-in: the brief allows one only when tied to evidence for which objects changed, and
+  there is none. Zed stays at `headers 1` (`.text` VirtualSize). Nothing in `src/` or `ssm/` changed.
+
+Verified: zed 4878 MATCH 0 open, matilda2 1829 and `link` + `image` `file: identical`; test_coff, test_link,
+test_versions.
+
+### 2026-12-18: Zed byte for byte, its history through a stand-in
+
+    bin/ssm --build zed link               # history: 2 links, the build before the last (link.history): a full
+                                           # link, then 2 objects of the next build and an incremental link
+    bin/ssm --build zed image              # file: identical (1933364 bytes, sha256 21f3f277...476e)
+
+1. **The header hypothesis, tested: no header fits** (`reference/MSLINK.md` section 7, "A header changed?"). Each of
+   the 525 discarded `.text` copies of Zed's 57 objects (42,123 bytes) was named from the objects and matched, in
+   order, to `probes.py sum zed`'s contributions (the per-module totals agree to the byte); each attributed to the
+   header defining it, each object's includers from `msvc.includes`. Dropping every copy of one symbol fits the
+   window (0xf5801..0xf5a00) for 9 symbols, 5 of them called from the files' own functions (not a header change);
+   the header-only form (one inline's body without one call, what only that call kept alive gone, no kept copy
+   lost, the inline's room kept) fits for 2 pairs of all: MFC's own `CArray::SetAtGrow` -> `SetSize`, and
+   `ts_camera.h`'s `Camera` constructor without `fVisibility.push_back`, compiled 25 bytes shorter (outside its room,
+   slack 3). PROVEN for that form; other header changes (two inlines, a class's members) were not enumerated.
+2. **The stand-in** (the user's fallback). Searched: one function of one file whose earlier text does not call
+   one inline (the inline and what only it kept alive gone from that object, no kept copy lost, the function's
+   room kept). Exactly ONE pair of all fits: `CTHREDView::DrawSolid` without `PointArray::addPoint` (sum 0xf5817).
+   `src/tools/Zed/earlier/THREDView.cpp` writes its two calls `addPoints( 1, &in_point )` (803 bytes, room 1008 as
+   799's). Measured with real links first (a scratch relink: full link with it, then the final object), then
+   built in: `link.history` in Zed's `link` (`ssm.json`), `mslink.earlier_objects` compiles `THRED.cpp` and the
+   stand-in again (under the file's own name on the studio's drive through `msproj._overlay_drive`, with its
+   precompiled header) for the full link and puts the scan's objects of both over them for the incremental one.
+   The earlier object's `.rdata` is 126 bytes shorter; the relink lays the final one out as the original has it.
+   Nothing is stamped beyond the existing fields (5 fields, 2 compile-time literals). Documented as a stand-in:
+   `src/tools/Zed/earlier/README.md`, README.md's table, `reference/tools/README.md`.
+3. **Fixed in the tool**: `ssm try` (and every variant through `msvc.compile_one(.., at=..)`) of a Zed file compiled
+   `/Yu` put its `#line 1 "name"` above the precompiled header's `#include`, which `/Yu` skips: `__FILE__` came
+   out as the copy's path and every `__LINE__Var` one higher, so even "as it is" scored REF (THREDView.cpp's
+   `OnViewCentercameraatorigin`: file 69 of 91). The `#line` now goes right after that `#include`, numbered for the
+   line after it ("as it is" MATCH, 91); trial.py's `CACHE_VERSION` 5 drops the rows scored the old way.
+   matilda2's variants (no `msvc.pch`) are as before.
+
+Proven: the reserve's rule and window (before); that no single header-only call removal fits; that the stand-in
+gives the original byte for byte. Likely: other objects than `THRED.obj` changed between the links. Unknown:
+which, and how; the stand-in is one choice of one (its shape), with no evidence beyond the sum and the room.
+
+### 2026-12-18: 1.000, from an outside contribution
+
+    bin/ssm --build 1000 scan --check      # functions: 16117 MATCH  0 REF  0 DIFF  0 LOST  0 EXTRA  (0 open)
+    bin/ssm --build 1000 link              # ilink32 exit 0, 0 unresolved, 0 duplicates, the staged order held
+    bin/ssm --build 1000 image             # file: identical (3442688 bytes, sha256 42569d3408848481f994cf7684135d18a286a33554845d574e326711b8a8a298)
+
+Retail 1.000 (Feb 20 1999, Dynamix's `reference/exe/Starsiege_1000_dynamix.exe`) as the version `src/1999-02_1.000`
+over 1.002: 53 whole files, no `removed`. The text is an outside contribution to the published repository, which
+built 1.000 byte for byte from that repository's older one-tree layout: 109 files with `#if STARSIEGE_VERSION ==
+1000` / `!= 1000` conditionals, a `builds/1000/link.order`, and a change to `ssm` passing a build's `-D` to TASM32
+for `stdlib.asm`. How it was brought in (`rounds/build-1000.md`, "Where the text came from"):
+
+1. Each of the 109 files resolved at 1000 and at the default (only the conditionals on that macro; every other
+   directive as written), giving the contribution's 1.000 and 1.003 texts; its 1.003 text against this tree's
+   differs in comments, pads and one reformatted enum.
+2. Its 1.003-to-1.000 delta merged three ways onto this tree's 1.003, then onto 1.002's copies (base 1.003). Where
+   1.002 and 1.000 both changed a place and the two agree outside comments and whitespace, 1.002's text was kept.
+   Where they did not (14 files), each was read: the same change in other words (Control's scroll virtuals, the
+   key table, the ScrollCtrl, the Landscape plugin's `manager`, the spawn case of PlayerManager, the combo box)
+   took 1.002's, and the scan judged it; a real 1.000 difference (the build stamp, the version string, the CD
+   track table, the `regEqual` id, the GDI and 3dfx tests) took 1.000's.
+3. Files whose result was 1.002's own text were dropped: 56 of the 109 (six of them the mission editor's and
+   `move.cpp`, `lsTexTable.cpp`, which the contribution empties for 1.000 and 1.002 has already removed).
+4. `stdlib.asm` needs nothing: 1.002's copy already has no `__ftol`, so the `ssm` change was not taken.
+
+The first scan was 16116 MATCH and one DIFF, `MemPlugin::init`: its assert's line, 576, which the merged
+`#line` gave as 573 (the contribution's `#line 573` counted its own conditional lines after it). Linked, the image
+was identical at the first try (714 of 714 modules at their address).
+
+Changed from the contribution's text, the bytes unchanged: its `#define rendererNameToDisplayText( name )
+( name )` and `#define g_inputKeyNames DIKCodeList` written out at each use; its `formatVersionString` declaration
+replaced by `extern const char ssGameVersion[];`; comments rewritten where they cited what this tree cannot check
+(a Tribes debug object's symbol, "as in Tribes" for a loop `<tribes>` does not have). Kept as the contribution had
+it: the `gOGLTx.cpp` order (`isCurrent`, `isCurrentLM` after `refreshBitmap`; the contribution's tree defined
+them twice under conditionals), the older texture caches and memory manager, and simVolumetric's three explicit
+instantiations, a stand-in for the `home()` gap (README.md, "What stands in"): without them five frames differ;
+`bitstream.h`'s stand-in members give it too, at ten more (two to nine and eleven to twenty-four do not), so the
+local one was kept.
+
+RemapArt's snapshot `src/1999-02_remapart` now hangs off 1.000 (none of the files it compiles has a 1.000 copy;
+`--build remapart` identical). The two share a month, so `vdiff.pairs` put the parent first by name; of two
+versions of one month the child is now the older (`reference/versions/1999-02_remapart..1999-02_1.000.diff`).
+
+Proven: 1.000 byte for byte from these sources; every other build unchanged. Likely: the 1.000 copies say what
+the studio's 1.000 had wherever the bytes see it. Unknown: the names the contribution marked as guesses (the
+paletted-texture members, the single texture cache's sentries), and what stood in simVolumetric.cpp's place.
 
 ## What MATCH did not cover, found by the above
 

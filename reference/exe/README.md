@@ -2,7 +2,9 @@
 
 `Starsiege_1003_ssp.exe` is the target: the executable `ssm` and the CI build are measured against
 (sha256 `7dde1c9c...c185b`). `Starsiege_1004_ssp.exe` is the second target, `bin/ssm --build 1004`'s
-(sha256 `59f6d94e...2e37`). The others are kept to say what the targets are and to check them.
+(sha256 `59f6d94e...2e37`). The others are kept to say what the targets are and to check them; two of them are
+built byte for byte as well, `Starsiege_1002_dynamix.exe` by `bin/ssm --build 1002` and `Starsiege_1000_dynamix.exe`
+by `bin/ssm --build 1000` (the repository's README.md, "The 1.002 build", "The 1.000 build").
 
 | file | version | built | sha256 | how it was obtained |
 |---|---|---|---|---|
