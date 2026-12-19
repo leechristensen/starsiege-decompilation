@@ -5,8 +5,9 @@ The order comes from `link.order` at the repository root: one module per line, i
     c0w32.obj                     the startup object (BC5/LIB; another build's `link.startup`), always first
     game/code/main.cpp            a source under src/: its cached object (compiled first if stale)
     game/code/stdlib.asm          an assembly source under src/: assembled with TASM32 into the same cache
-    engine/Ml/obj/rbobj/x.obj     a prebuilt object under src/, as it is
-    rbml.lib:m_trig.asm           a member of one of ssm.json's prebuilt libraries, taken out and staged as an object
+    darkstar/Ml/Code/m_trig.asm   the same, of a mount (the engine's assembler modules, src/darkstar)
+    x/obj/x.obj                   a prebuilt object under src/, as it is
+    rbml.lib:m_trig.asm           a member of one of ssm.json's libraries, taken out and staged as an object
     cw32mt.lib:memchr.ASM         a member of the runtime library: not staged (ilink32 searches the library
                                   itself); the line says where the original has it
 
@@ -42,7 +43,9 @@ ORDER = "link.order"
 # "output", "libs"}; the master server: a console program, `-ap`, c0x32.obj, mstrsvr.exe, import32.lib
 # before cw32mti.lib).
 FLAGS = ["-c", "-Tpe", "-aa", "-V4.0", "-m", "-s"]
-ASM_FLAGS = ["/ml", "/m9"]             # case-sensitive publics, up to nine passes (the old project's recipe)
+# BORLAND.MAK's ASMFLAGS (its release set adds nothing; the debug set's -DDEBUG, which no source tests, is not
+# given): every assembled module comes out as the studio's libraries' members, code, data and fixups
+ASM_FLAGS = ["/t", "/m", "/ml", "/z", "/zi", "/w-MCP", "/DBORLAND"]
 EXE = "xrBStarsiege.exe"               # ilink32 writes the output name as the export directory's module
                                        # name: the original's is this, so its length and place follow too
 MAP = "Starsiege.map"
@@ -87,7 +90,18 @@ def _walk(cfg, exts):
 
 
 def asm_sources(cfg):
-    return _walk(cfg, (".asm",))
+    """The .asm sources a link assembles: those of the build's tree (a mount's left out, as for the C++
+    sources), and those its link order names, a mount's among them (`darkstar/Ml/Code/m_matf.asm`)."""
+    out = _walk(cfg, (".asm",))
+    have = {os.path.normcase(p) for p in out}
+    if os.path.exists(cfg.order):
+        for key, _, _ in parse_order(cfg.order):
+            if key and ":" not in key and key.lower().endswith(".asm"):
+                p = os.path.join(cfg.src, *key.split("/"))
+                if os.path.exists(p) and os.path.normcase(p) not in have:
+                    have.add(os.path.normcase(p))
+                    out.append(p)
+    return out
 
 
 def prebuilt_objs(cfg):
@@ -176,21 +190,37 @@ def _asm_obj(cfg, s):
     return os.path.join(cfg.obj, _rel(cfg, s) + ".obj")          # obj/game/code/stdlib.asm.obj
 
 
-def _asm_include(cfg):
-    """/i options: the include directories of ssm.json that hold an assembler include file (.inc).
-    TASM32 takes a command line of about 128 characters, so all 22 directories do not fit.  A build with a
-    studio include path (bcc.studio) first takes its relative directories, as BORLAND.MAK's `tasmINC` gave
-    the library's INCdir (`/iinc`: mpMerger's vector.inc beside its vector.asm's library)."""
-    out = ["/i" + d for d in bcc.studio(cfg).get("include", []) if not (len(d) > 1 and d[1] == ":")]
-    for d in cfg.include:
-        if os.path.abspath(d).startswith(cfg.src + os.sep) and os.path.isdir(d) and \
-                any(n.lower().endswith(".inc") for n in os.listdir(d)):
-            out.append("/ic:\\src\\" + os.path.relpath(d, cfg.src).replace(os.sep, "\\"))
+def _has_inc(d):
+    return os.path.isdir(d) and any(n.lower().endswith(".inc") for n in os.listdir(d))
+
+
+def _asm_include(cfg, s=None):
+    """/i options for the source s, as BORLAND.MAK's `tasmINC` gave them (its INCdir, `inc;$(PhoenixInc)`): the
+    library's own `inc` (relative: TASM32 runs in the library's directory), then the directories holding an
+    assembler include file (.inc) of the tree the source is in.  For a source of a mount that is a version
+    (`darkstar/Ml/Code/m_dot.asm` in a game build's view) that tree is the mount's: the `inc` directories of its libraries
+    (Core/inc's types.inc, Ml/Inc's m_vec.inc), the studio's C:\\Phoenix\\Inc, where every library copied its
+    headers; for any other, the include directories of ssm.json under src.  A build with a studio include path
+    (bcc.studio) gives its relative directories instead of `inc` (mpMerger's vector.inc)."""
+    out = ["/i" + d for d in bcc.studio(cfg).get("include", []) if not (len(d) > 1 and d[1] == ":")] or ["/iinc"]
+    from . import versions
+    top = os.path.relpath(s, cfg.src).split(os.sep, 1)[0] if s else None
+    if top in cfg.mounts and os.path.isfile(os.path.join(cfg.mounts[top], versions.MANIFEST)):
+        base = os.path.join(cfg.src, top)
+        dirs = []
+        for lib in sorted(os.listdir(base)):
+            for n in (sorted(os.listdir(os.path.join(base, lib))) if os.path.isdir(os.path.join(base, lib)) else []):
+                if n.lower() == "inc" and _has_inc(os.path.join(base, lib, n)):
+                    dirs.append(os.path.join(base, lib, n))
+    else:
+        dirs = [d for d in cfg.include if os.path.abspath(d).startswith(cfg.src + os.sep) and _has_inc(d)]
+    for d in dirs:
+        out.append("/ic:\\src\\" + os.path.relpath(d, cfg.src).replace(os.sep, "\\"))
     return out
 
 
-def _asm_recipe(cfg):
-    return hashlib.sha1(json.dumps([ASM_FLAGS, _asm_include(cfg), tasm_dir(cfg), "asm", 1]).encode()).hexdigest()
+def _asm_recipe(cfg, s):
+    return hashlib.sha1(json.dumps([ASM_FLAGS, _asm_include(cfg, s), tasm_dir(cfg), "asm", 2]).encode()).hexdigest()
 
 
 def asm_fresh(cfg, s):
@@ -200,7 +230,7 @@ def asm_fresh(cfg, s):
             m = json.load(f)
     except (OSError, ValueError):
         return False
-    return os.path.exists(obj) and m.get("recipe") == _asm_recipe(cfg) and \
+    return os.path.exists(obj) and m.get("recipe") == _asm_recipe(cfg, s) and \
         m.get("stamp") == bcc._stamp([s] + m.get("deps", []))
 
 
@@ -237,7 +267,7 @@ def order_objects(cfg):
     """The objects `link.order` names besides the C++ sources and the library members, for the scan:
     {key: object path} of its assembly sources (assembled into the cache when stale and TASM32 is there)
     and its prebuilt objects under src/, and [(key, why)] of those left out.  The scan judges what the
-    link links: without these, the original's code they give (stdlib.asm's __ftol and _stricmp, mipBlit's
+    link links: without these, the original's code they give (stdlib.asm's __ftol and _stricmp, mipBlit.asm's
     _MipBlt) is unclaimed, or claimed by a runtime member the link does not pull."""
     p = cfg.order
     if not os.path.exists(p):
@@ -331,7 +361,6 @@ def assemble(cfg, prefix, sources):
     out = {}
     if not os.path.exists(os.path.join(tasm_dir(cfg), "BIN", "TASM32.EXE")):
         return {s: (None, "no TASM32.EXE under %s" % tasm_dir(cfg)) for s in sources}
-    inc = _asm_include(cfg)
     tmpdir = os.path.join(prefix, "drive_c", "asm")
     for s in sources:
         obj = _asm_obj(cfg, s)
@@ -342,7 +371,11 @@ def assemble(cfg, prefix, sources):
         os.makedirs(tmpdir)
         cwd = cfg.libdir(s)
         rel = os.path.relpath(s, cwd).replace(os.sep, "\\")
-        cmd = ["wine", "c:\\TASM\\BIN\\TASM32.EXE"] + ASM_FLAGS + inc + [rel, "c:\\asm\\out.obj"]
+        # in a response file, as BORLAND.MAK gave them (`@<<`): a command line of over about 128 characters
+        # is cut short, and a library's include path is longer
+        with open(os.path.join(tmpdir, "tasm.rsp"), "w", newline="\r\n") as f:
+            f.write(" ".join(_asm_include(cfg, s) + ASM_FLAGS) + " %s, c:\\asm\\out.obj\n" % rel)
+        cmd = ["wine", "c:\\TASM\\BIN\\TASM32.EXE", "@c:\\asm\\tasm.rsp"]
         r = subprocess.run(cmd, cwd=cwd, env=bcc._env(prefix), stdin=subprocess.DEVNULL, capture_output=True,
                            text=True, errors="replace")
         produced = os.path.join(tmpdir, "out.obj")
@@ -364,7 +397,7 @@ def assemble(cfg, prefix, sources):
                 deps.append(os.path.normpath(h))
         deps = sorted(set(deps))
         with open(obj + ".json", "w") as f:
-            json.dump({"recipe": _asm_recipe(cfg), "deps": deps, "stamp": bcc._stamp([s] + deps), "source": s}, f)
+            json.dump({"recipe": _asm_recipe(cfg, s), "deps": deps, "stamp": bcc._stamp([s] + deps), "source": s}, f)
         out[s] = (obj, "")
     shutil.rmtree(tmpdir, ignore_errors=True)
     return out
@@ -630,6 +663,8 @@ def original_places(cfg, extra=None):
             places[mod] = va
         elif mod in members:
             places["%s:%s" % (os.path.basename(members[mod][0]), mod)] = va
+        elif mod.lower().endswith(".asm"):   # an assembled source: its row's module is its link.order line
+            places[mod] = va
     places.update(extra or {})
     for k, va in series_starts(cfg, places).items():
         places[k] = va

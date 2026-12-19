@@ -79,7 +79,10 @@ class Config:
             self.versions = x(c.get("versions", "src"))
             self.chain = versions.chain(self.versions, self.version)
             self.view = os.path.join(self.work, "view")
-            self.mounts, self.moved = versions.mounts_of(c, x), versions.moved_of(c)
+            # a mount that is one of the build's own versions (`darkstar`, the engine's Tribes branch, whose
+            # assembler sources every build links) is in the view already: not mounted again
+            self.mounts = {n: d for n, d in versions.mounts_of(c, x).items() if d not in self.chain}
+            self.moved = versions.moved_of(c)
             versions.sync(self.view, self.chain, mounts=self.mounts)
 
         # A path under the versions directory is read in the view (`src/engine/Dgfx/lib/x.lib`), except one

@@ -93,8 +93,12 @@ def tree(cfg, out):
             b += "; " + ", ".join(through[n])
         print("%-*s  %-16s %6d %8d  %s" % (w, "  " * d + n, parent or "-", nf, nr, b), file=out)
     for name, d in sorted((getattr(cfg, "mounts", None) or {}).items()):
-        print("mount %s/: %s, in every build's view, in no version (not compared)" % (
-            name, os.path.relpath(d, cfg.root)), file=out)
+        if os.path.isfile(os.path.join(d, versions.MANIFEST)):
+            print("mount %s/: %s, the version %s, in the view of every build whose versions do not hold it" % (
+                name, os.path.relpath(d, cfg.root), os.path.basename(d)), file=out)
+        else:
+            print("mount %s/: %s, in every build's view, in no version (not compared)" % (
+                name, os.path.relpath(d, cfg.root)), file=out)
 
 
 def _read(p):

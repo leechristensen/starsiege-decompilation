@@ -19,6 +19,7 @@ In a scratch tree of two versions, `base` (complete) and `child` (parent `base`)
   sources of a build that walks the tree and is among those a list names; `cfg.real`, `locate` and `moved`
   (the old place, `src/lib/Tools/..`, and a version's `src/base/lib/Tools/..`) take its files to and from the
   view; a mount with the name of a version's directory is refused; msvc's drive maps a mount (D:\\darkstar\\Tools);
+  a version mounted (`darkstar`) is in another chain's view without its manifest, and not in its own chain's;
 - a mount's file compiles from its library directory as `code\\t.cpp` (its __FILE__ in the object).
 - `ssm versions A B` (ssm/vdiff.py): pads (blank lines standing for dropped lines) and address markers are no
   change by default, a file differing in them alone is not listed, `--all` shows both; `-w` leaves out a
@@ -253,6 +254,22 @@ def main():
         base_view = make_cfg(top, "base", real).view
         check(os.readlink(os.path.join(base_view, "tools", "T", "code", "t.cpp")) == t_real,
               "the mount is in the base's view too")
+        # a version as a mount (`darkstar`: the engine's assembler sources in every build's view): in the view
+        # of a build of another chain, and not given to a build whose chain holds it (its files are its top)
+        vm = {"tools": {"dir": "src/tools", "was": "lib/Tools"}, "basetree": {"dir": "src/base"}}
+        own = make_cfg(top, "child", real, mounts=vm)
+        check("basetree" not in own.mounts and not os.path.lexists(os.path.join(own.view, "basetree")),
+              "a mount that is one of the build's versions is not mounted (%s)" % sorted(own.mounts))
+        write(os.path.join(src, "other", "version.json"), '{"parent": null, "removed": []}\n')
+        write(os.path.join(src, "other", "olib", "code", "o.cpp"), "int o() { return 5; }\n")
+        other = make_cfg(top, "other", real, mounts=vm)
+        a_base = os.path.join(src, "base", "lib", "code", "a.cpp")
+        check("basetree" in other.mounts
+              and os.readlink(os.path.join(other.view, "basetree", "lib", "code", "a.cpp")) == a_base
+              and not os.path.lexists(os.path.join(other.view, "basetree", "version.json"))
+              and os.path.join(other.view, "basetree", "lib", "code", "a.cpp") not in other.sources(),
+              "a version mounted in another chain's view: its files linked, its manifest not, its sources not compiled")
+        shutil.rmtree(os.path.join(src, "other"))
         clash = subprocess.run([sys.executable, "-c", "from ssm import versions; import sys; "
                                 "versions.merged([sys.argv[1]], {'lib': sys.argv[2]})", os.path.join(src, "base"),
                                 os.path.join(src, "tools")], cwd=ROOT, capture_output=True, text=True)

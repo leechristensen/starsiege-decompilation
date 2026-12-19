@@ -191,7 +191,8 @@ def test_stamp(cfg, out, exe, stamped, check):
     va = {f.key: sec[1] + f.off - sec[4] for f, _ in buf}                            # .data: VA from file offset
     outside = [f.key for f, _ in buf if not all(v in blank for v in range(va[f.key], va[f.key] + f.size))]
     mods = {f.key.split(" ")[1] for f, h in buf if h is not None}
-    check(not outside and {"rbgfx.lib:p_scane.asm", "rbgfx.lib:p_rastdc.asm", "rbgfx.lib:g_timer.asm"} <= mods,
+    check(not outside and {"darkstar/Dgfx/code/p_scane.asm", "darkstar/Dgfx/code/p_rastdc.asm",
+                          "darkstar/Dgfx/code/g_timer.asm"} <= mods,
           "the buffer runs (%d, %d bytes) are bytes no record writes (outside: %s), paired in p_scane, p_rastdc, "
           "g_timer (%s)" % (len(buf), sum(f.size for f, _ in buf), outside[:3], sorted(mods)))
     r = image.compare(cfg, exe, functions=False)
@@ -591,7 +592,8 @@ def test_state_rows(cfg, check):
     """A whole scan gives state/functions.tsv row for row (address, status, size, module, symbol): the gate counts
     addresses, so a resolver change that turns a library member's MATCH into COPY at an address our source still
     matches moves no total of it (2026-12-17: `Resolver._twins_fit` made 13 rows COPY, rbts.lib's `ts_matRender.cpp`,
-    `glidesfc.cpp`'s and `g_font.cpp`'s one-`ret` functions, twins of one segment at their own addresses), and
+    `glidesfc.cpp`'s and `g_font.cpp`'s one-`ret` functions, twins of one segment at their own addresses; with the
+    prebuilt libraries gone, 2026-12-19, those are each one source's row), and
     `scan --check` says so in its `rows whose verdict changed:` line.  Also `cli.verdict_changes` on its own."""
     from ssm.cli import by_key, read_state, verdict_changes
     dest = os.path.join(cfg.work, "test-state-rows")
@@ -604,13 +606,9 @@ def test_state_rows(cfg, check):
     check(rc == 0 and got == want and "rows whose verdict changed" not in text,
           "a whole scan gives state/functions.tsv row for row (%d rows differ: %s)" % (len(diff), diff[:4]))
     twins = {0x0061daac, 0x0061dc1c, 0x0061dc20, 0x0061dd28, 0x006370a8, 0x00637a20, 0x00659ea8}
-    # The fetched libraries are another revision of the studio's than the ones the twins were measured with: a
-    # member whose bytes differ there is COPY beside our source's MATCH at the same address, never anything else.
-    ours = {r[0] for r in got if r[0] in twins and "/" in r[3] and r[1] == "MATCH"}
-    rows_ = [r for r in got if r[0] in twins and "/" not in r[3]]
-    check(rows_ and all(r[1] == "MATCH" or (r[1] == "COPY" and r[0] in ours) for r in rows_),
-          "the library members' one-`ret` twins MATCH at their own addresses, or are COPY where our source MATCHes "
-          "(%s)" % [(hex(r[0]), r[1]) for r in rows_][:4])
+    rows_ = [r for r in got if r[0] in twins]
+    check(len({r[0] for r in rows_}) == len(twins) and all(r[1] == "MATCH" and "/" in r[3] for r in rows_),
+          "the one-`ret` twins MATCH at their own addresses, each by its source (%s)" % [(hex(r[0]), r[1], r[3]) for r in rows_][:4])
     old = by_key([(0x10, "MATCH", 1, "a.cpp", "f", ""), (0x10, "MATCH", 1, "lib.cpp", "f", ""), (0x20, "DIFF", 4, "a.cpp", "g", "")])
     now = by_key([(0x10, "MATCH", 1, "a.cpp", "f", ""), (0x10, "COPY", 1, "lib.cpp", "f", ""), (0x20, "DIFF", 4, "a.cpp", "g", "")])
     ch = verdict_changes(old, now)
@@ -865,15 +863,13 @@ def main():
     places = link.original_places(cfg)
     check(places.get("game/code/esDropPointGroup.cpp") == 0x0048cce0,
           "esDropPointGroup.cpp starts at its series, 0x0048cce0 (0x%08x)" % places.get("game/code/esDropPointGroup.cpp", 0))
-    # an address two library members match (identical functions) belongs to the run it continues: rn_nontx's
-    # _GFXRenderSpanC/S are rn_filln's first two; SPLITPTH's __splitpath is FNMERGE's, WSPLTPTH's, WFNMERGE's
-    for key, va in (("rbgfx.lib:rn_nontx.asm", 0x0064efa0), ("cw32mt.lib:SPLITPTH.C", 0x006bd54c)):
+    # an address two library members match (identical functions) belongs to the run it continues: SPLITPTH's
+    # __splitpath is FNMERGE's, WSPLTPTH's, WFNMERGE's; an assembled module is placed by its own run
+    for key, va in (("darkstar/Dgfx/code/rn_nontx.asm", 0x0064efa0), ("cw32mt.lib:SPLITPTH.C", 0x006bd54c)):
         check(places.get(key) == va, "%s starts at 0x%08x (0x%08x)" % (key, va, places.get(key, 0)))
-    check("rbgfx.lib:rn_filln.asm" not in places and "cw32mt.lib:FNMERGE.C" not in places,
-          "rn_filln.asm and FNMERGE.C have no place: the original links neither")
-    # a library member's REF row has the original's bytes (its data's content differs): a placement
-    check(places.get("rbgfx.lib:p_rastdc.asm") == 0x006527cc,
-          "p_rastdc.asm starts at its REF _DeltaCalcTriUVQWS, 0x006527cc (0x%08x)" % places.get("rbgfx.lib:p_rastdc.asm", 0))
+    check("cw32mt.lib:FNMERGE.C" not in places, "FNMERGE.C has no place: the original does not link it")
+    check(places.get("darkstar/Dgfx/code/p_rastdc.asm") == 0x006527cc,
+          "p_rastdc.asm starts at _DeltaCalcTriUVQWS, 0x006527cc (0x%08x)" % places.get("darkstar/Dgfx/code/p_rastdc.asm", 0))
     # ilink32 does not write a code segment's iterated data (the runtime's `xchg bx,bx` pad in a LIDATA
     # record): RAND.C's _srand ends with 87 db in the object, 00 00 in the original and in our link
     from ssm import match, omf, pe
@@ -888,7 +884,7 @@ def main():
     check(bytes(pe.Image(exe).bytes_at(link_va(cfg, out, "_srand") + 0x1a, 2)) == b"\0\0",
           "our link leaves 00 00 where the object's LIDATA says 87 db")
     # data: g_timer.asm's _DATA has one LEDATA record (4 bytes) of 176; the original holds "Noise" at +0x64
-    gt = [o for o in omf.load([p for p in cfg.libs if os.path.basename(p) == "rbgfx.lib"][0]) if o.member == "g_timer.asm"][0]
+    gt = omf.load(link._asm_obj(cfg, os.path.join(cfg.src, "darkstar", "Dgfx", "code", "g_timer.asm")))[0]
     gd = [s for s in gt.sections if s.name == "_DATA"][0]
     check(gd.unwritten == ((4, 176),) and bytes(pe.Image(cfg.exe).bytes_at(0x00725ee8 + 0x64, 5)) == b"Noise",
           "g_timer.asm's _DATA: bytes 4..176 no LEDATA gives; the original has ilink32's leftover 'Noise' there")
