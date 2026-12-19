@@ -16,16 +16,12 @@ resolved by ssm itself.  The tools built by other compilers need their trees: `-
 Borland C++ 5.3), `--vc6` (Visual C++ 6.0) and `--masm` (MASM 6.11d); a build whose tree is not given
 says so when it is used, and the others work without it.  The config is written in the repository's root (ssm takes the root from the config's
 directory; ssm.*.json is ignored by git), ssm.<VARIANT>.json unless --out says otherwise; point
-SSM_CONFIG at it.  It also downloads the prebuilt engine libraries the link needs
-(scripts/fetch_libs.py).  Used by the CI workflow and the Dockerfile's ssm-config.
+SSM_CONFIG at it.  Used by the CI workflow and the Dockerfile's ssm-config.
 """
 import argparse
 import json
 import os
 import sys
-
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import fetch_libs  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -69,7 +65,6 @@ def main():
     for k in ("bcb3", "vc6", "masm"):
         if getattr(a, k):
             c[k] = os.path.abspath(getattr(a, k))
-    fetch_libs.fetch()
     c["wine_template"] = os.path.abspath(a.wine_template)
     if a.tasm:
         c["tasm"] = os.path.abspath(a.tasm)
