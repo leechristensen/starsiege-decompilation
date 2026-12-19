@@ -225,7 +225,6 @@
 0x004053bc	_gfxBitmapInvert
 0x004053f0	@GFXBitmap@create$qqrlll
 0x004054f8	@GFXBitmap@load$qqrp8StreamIOul
-0x004054f8	@GFXBitmap@load$qqrpxcul
 0x00405638	@GFXBitmap@read$qqrp8StreamIOul
 0x00405960	@GFXBitmap@readMSBitmap$qqrp8StreamIOul
 0x00405b1c	@GFXBitmap@write$qqrp8StreamIOul
@@ -236,7 +235,6 @@
 0x00405f58	@GFXBitmapArray@$bdtr$qqrv
 0x00405f7c	@GFXBitmapArray@free$qqrv
 0x0040608c	@GFXBitmapArray@load$qqrp8StreamIOul
-0x0040608c	@GFXBitmapArray@load$qqrpxcul
 0x004060d8	@GFXBitmapArray@read$qqrp8StreamIOul
 0x00406274	@GFXBitmapArray@flattenRemap$qqrv
 0x00406344	@GFXBitmapArray@write$qqrp8StreamIOul

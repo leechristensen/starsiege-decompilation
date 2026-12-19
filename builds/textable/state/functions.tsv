@@ -152,41 +152,25 @@
 0x004085ac	MATCH	506	engine/Dgfx/code/g_font	_STCON0_
 0x004087a8	MATCH	273	engine/Dgfx/code/g_font	_STDES0_
 0x004088bc	MATCH	10	engine/Dgfx/code/g_font	@GFXFont@getClass$qv
-0x004088bc	COPY	6	g_font.cpp	@GFXFont@getClass$qqrv	address already matched by engine/Dgfx/code/g_font: this copy is not the original's
 0x004088c8	MATCH	184	engine/Dgfx/code/g_font	@GFXFont@$bctr$qv
 0x00408998	MATCH	400	engine/Dgfx/code/g_font	@GFXFont@$bdtr$qv
 0x00408b28	MATCH	1313	engine/Dgfx/code/g_font	@GFXFont@getCharInfo$qippx9GFXBitmapp5RectIpp14tagGFXCharInfo
-0x00408b28	COPY	935	g_font.cpp	@GFXFont@getCharInfo$qqrippx9GFXBitmapp5RectIpp14tagGFXCharInfo	address already matched by engine/Dgfx/code/g_font: this copy is not the original's
 0x0040904c	MATCH	255	engine/Dgfx/code/g_font	@GFXFont@getStrWidth$qpxv
-0x0040904c	COPY	135	g_font.cpp	@GFXFont@getStrWidth$qqrpxv	address already matched by engine/Dgfx/code/g_font: this copy is not the original's
 0x0040914c	MATCH	167	engine/Dgfx/code/g_font	@GFXFont@getStrHeight$qpxv
-0x0040914c	COPY	120	g_font.cpp	@GFXFont@getStrHeight$qqrpxv	address already matched by engine/Dgfx/code/g_font: this copy is not the original's
 0x004091f4	MATCH	63	engine/Dgfx/code/g_font	@GFXFont@remapColors$qpuc
-0x004091f4	COPY	41	g_font.cpp	@GFXFont@remapColors$qqrpuc	address already matched by engine/Dgfx/code/g_font: this copy is not the original's
 0x00409234	MATCH	20	engine/Dgfx/code/g_font	@GFXFont@remapColors$qp10GFXPalette
-0x00409234	COPY	10	g_font.cpp	@GFXFont@remapColors$qqrp10GFXPalette	address already matched by engine/Dgfx/code/g_font: this copy is not the original's
 0x00409248	MATCH	20	engine/Dgfx/code/g_font	@GFXFont@shadeColors$qp10GFXPalette
-0x00409248	COPY	10	g_font.cpp	@GFXFont@shadeColors$qqrp10GFXPalette	address already matched by engine/Dgfx/code/g_font: this copy is not the original's
 0x0040925c	MATCH	79	engine/Dgfx/code/g_font	@GFXFont@setForeColor$ql
-0x0040925c	COPY	51	g_font.cpp	@GFXFont@setForeColor$qqrl	address already matched by engine/Dgfx/code/g_font: this copy is not the original's
 0x004092ac	MATCH	84	engine/Dgfx/code/g_font	@GFXFont@setBackColor$ql
-0x004092ac	COPY	51	g_font.cpp	@GFXFont@setBackColor$qqrl	address already matched by engine/Dgfx/code/g_font: this copy is not the original's
 0x00409300	MATCH	463	engine/Dgfx/code/g_font	@GFXFont@read$qr8StreamIOii
-0x00409300	COPY	369	g_font.cpp	@GFXFont@read$qqrr8StreamIOii	address already matched by engine/Dgfx/code/g_font: this copy is not the original's
 0x004094d0	MATCH	100	engine/Dgfx/code/g_font	@GFXFont@load$qp8StreamIO
 0x0040958c	MATCH	235	engine/Dgfx/code/g_font	@GFXFont@write$qr8StreamIOii
-0x0040958c	COPY	176	g_font.cpp	@GFXFont@write$qqrr8StreamIOii	address already matched by engine/Dgfx/code/g_font: this copy is not the original's
 0x00409678	MATCH	10	engine/Dgfx/code/g_font	@GFXFont@version$qv
-0x00409678	COPY	6	g_font.cpp	@GFXFont@version$qqrv	address already matched by engine/Dgfx/code/g_font: this copy is not the original's
 0x00409684	MATCH	103	engine/Dgfx/code/g_font	@SetMonoBits$qp9GFXBitmapululull
 0x004096ec	MATCH	10	engine/Dgfx/code/g_font	@GFXObsoleteFont@getClass$qv
-0x004096ec	COPY	6	g_font.cpp	@GFXObsoleteFont@getClass$qqrv	address already matched by engine/Dgfx/code/g_font: this copy is not the original's
 0x004096f8	MATCH	73	engine/Dgfx/code/g_font	@GFXObsoleteFont@read$qr8StreamIOii
-0x004096f8	COPY	12	g_font.cpp	@GFXObsoleteFont@read$qqrr8StreamIOii	address already matched by engine/Dgfx/code/g_font: this copy is not the original's
 0x00409744	MATCH	7	engine/Dgfx/code/g_font	@GFXObsoleteFont@version$qv
-0x00409744	COPY	3	g_font.cpp	@GFXObsoleteFont@version$qqrv	address already matched by engine/Dgfx/code/g_font: this copy is not the original's
 0x0040974c	MATCH	10	engine/Dgfx/code/g_font	@GFXObsoleteFont@write$qr8StreamIOii
-0x0040974c	COPY	12	g_font.cpp	@GFXObsoleteFont@write$qqrr8StreamIOii	address already matched by engine/Dgfx/code/g_font: this copy is not the original's
 0x0040987c	MATCH	70	-	@Persistent@%TaggedClass$t15GFXObsoleteFont%@$bdtr$qv
 0x004098c4	MATCH	70	-	@Persistent@%TaggedClass$t7GFXFont%@$bdtr$qv
 0x0040990c	MATCH	92	-	@Persistent@%TaggedClass$t15GFXObsoleteFont%@create$xqv
@@ -195,7 +179,7 @@
 0x00409998	MATCH	75	-	@Persistent@%TaggedClass$t7GFXFont%@create$xqv
 0x004099e4	MATCH	35	-	@Persistent@%TaggedClass$t7GFXFont%@dump$xqv
 0x00409a08	MATCH	10	-	@Persistent@%TaggedClass$t7GFXFont%@initFields$xqv
-0x00409a34	MATCH	49	g_bm.asm	_gfxBitmapInvert
+0x00409a34	MATCH	49	darkstar/Dgfx/code/g_bm.asm	_gfxBitmapInvert
 0x00409a68	MATCH	20	engine/Dgfx/code/g_pal	@GFXPalette@notePaletteChanged$qv
 0x00409a7c	MATCH	586	engine/Dgfx/code/g_pal	@GFXPalette@$bctr$qv
 0x00409cc8	MATCH	505	engine/Dgfx/code/g_pal	@BitVector@set$qii
@@ -209,21 +193,13 @@
 0x0040ae68	MATCH	396	-	@%Vector$tui%@resize$qi
 0x0040aff4	MATCH	689	engine/Dgfx/code/gfxRes	_STCON0_
 0x0040b2a8	MATCH	19	engine/Dgfx/code/gfxRes	@ResourceTypeGFXBitmap@construct$qp8StreamIOi
-0x0040b2a8	COPY	13	gfxRes.cpp	@ResourceTypeGFXBitmap@construct$qqrp8StreamIOi	address already matched by engine/Dgfx/code/gfxRes: this copy is not the original's
 0x0040b2bc	MATCH	243	engine/Dgfx/code/gfxRes	@ResourceTypeGFXBitmap@destruct$qpv
-0x0040b2bc	COPY	133	gfxRes.cpp	@ResourceTypeGFXBitmap@destruct$qqrpv	address already matched by engine/Dgfx/code/gfxRes: this copy is not the original's
 0x0040b3b0	MATCH	19	engine/Dgfx/code/gfxRes	@ResourceTypeGFXBitmapArray@construct$qp8StreamIOi
-0x0040b3b0	COPY	10	gfxRes.cpp	@ResourceTypeGFXBitmapArray@construct$qqrp8StreamIOi	address already matched by engine/Dgfx/code/gfxRes: this copy is not the original's
 0x0040b3c4	MATCH	44	engine/Dgfx/code/gfxRes	@ResourceTypeGFXBitmapArray@destruct$qpv
-0x0040b3c4	COPY	13	gfxRes.cpp	@ResourceTypeGFXBitmapArray@destruct$qqrpv	address already matched by engine/Dgfx/code/gfxRes: this copy is not the original's
 0x0040b3f0	MATCH	19	engine/Dgfx/code/gfxRes	@ResourceTypeGFXPalette@construct$qp8StreamIOi
-0x0040b3f0	COPY	10	gfxRes.cpp	@ResourceTypeGFXPalette@construct$qqrp8StreamIOi	address already matched by engine/Dgfx/code/gfxRes: this copy is not the original's
 0x0040b404	MATCH	138	engine/Dgfx/code/gfxRes	@ResourceTypeGFXPalette@destruct$qpv
-0x0040b404	COPY	67	gfxRes.cpp	@ResourceTypeGFXPalette@destruct$qqrpv	address already matched by engine/Dgfx/code/gfxRes: this copy is not the original's
 0x0040b490	MATCH	15	engine/Dgfx/code/gfxRes	@ResourceTypeGFXFont@construct$qp8StreamIOi
-0x0040b490	COPY	8	gfxRes.cpp	@ResourceTypeGFXFont@construct$qqrp8StreamIOi	address already matched by engine/Dgfx/code/gfxRes: this copy is not the original's
 0x0040b4a0	MATCH	69	engine/Dgfx/code/gfxRes	@ResourceTypeGFXFont@destruct$qpv
-0x0040b4a0	COPY	13	gfxRes.cpp	@ResourceTypeGFXFont@destruct$qqrpv	address already matched by engine/Dgfx/code/gfxRes: this copy is not the original's
 0x0040b618	MATCH	372	engine/Ts3/Code/ts_material	_STCON0_
 0x0040b78c	MATCH	75	engine/Ts3/Code/ts_material	_STDES0_
 0x0040b7d8	MATCH	147	engine/Ts3/Code/ts_material	@TS@Material@$bctr$qv
@@ -259,18 +235,18 @@
 0x0040c964	MATCH	10	-	@Persistent@%TaggedClass$t15TS@MaterialList%@initFields$xqv
 0x0040c9c4	MATCH	23	engine/Ts3/Code/ts_material	@TS@ResourceTypeTSMaterialList@construct$qp8StreamIOi
 0x0040c9dc	MATCH	69	engine/Ts3/Code/ts_material	@TS@ResourceTypeTSMaterialList@destruct$qpv
-0x0040ca24	MATCH	29	m_matf.asm	_m_Point3F_len
-0x0040ca41	MATCH	50	m_matf.asm	_m_Point3F_lenf
-0x0040ca73	MATCH	72	m_matf.asm	_m_Point3F_normalizef
-0x0040cabb	MATCH	25	m_matf.asm	_m_Point3F_Point3I
-0x0040cad4	MATCH	43	m_matf.asm	_m_Point2F_RMat2F_mul
-0x0040caff	MATCH	53	m_matf.asm	_m_Point2F_TMat2F_mul
-0x0040cb34	MATCH	90	m_matf.asm	_m_Point3F_RMat3F_mul
-0x0040cb8e	MATCH	109	m_matf.asm	_m_Point3F_TMat3F_mul
-0x0040cbfb	MATCH	90	m_matf.asm	_m_Point3F_RMat3F_mulInverse
-0x0040cc55	MATCH	109	m_matf.asm	_m_Point3F_TMat3F_mulInverse
-0x0040ccc2	MATCH	380	m_matf.asm	_m_TMat3F_TMat3F_mul
-0x0040ce3e	MATCH	283	m_matf.asm	_m_RMat3F_set
+0x0040ca24	MATCH	29	darkstar/Ml/Code/m_matf.asm	_m_Point3F_len
+0x0040ca41	MATCH	50	darkstar/Ml/Code/m_matf.asm	_m_Point3F_lenf
+0x0040ca73	MATCH	72	darkstar/Ml/Code/m_matf.asm	_m_Point3F_normalizef
+0x0040cabb	MATCH	25	darkstar/Ml/Code/m_matf.asm	_m_Point3F_Point3I
+0x0040cad4	MATCH	43	darkstar/Ml/Code/m_matf.asm	_m_Point2F_RMat2F_mul
+0x0040caff	MATCH	53	darkstar/Ml/Code/m_matf.asm	_m_Point2F_TMat2F_mul
+0x0040cb34	MATCH	90	darkstar/Ml/Code/m_matf.asm	_m_Point3F_RMat3F_mul
+0x0040cb8e	MATCH	109	darkstar/Ml/Code/m_matf.asm	_m_Point3F_TMat3F_mul
+0x0040cbfb	MATCH	90	darkstar/Ml/Code/m_matf.asm	_m_Point3F_RMat3F_mulInverse
+0x0040cc55	MATCH	109	darkstar/Ml/Code/m_matf.asm	_m_Point3F_TMat3F_mulInverse
+0x0040ccc2	MATCH	380	darkstar/Ml/Code/m_matf.asm	_m_TMat3F_TMat3F_mul
+0x0040ce3e	MATCH	283	darkstar/Ml/Code/m_matf.asm	_m_RMat3F_set
 0x0040cf5c	MATCH	43	calloc.c	___org_calloc
 0x0040cf88	MATCH	15	-	@$bdele$qpv
 0x0040cf98	MATCH	15	-	@$bdla$qpv

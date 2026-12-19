@@ -350,7 +350,6 @@
 0x0040f3b4	@Persistent@%TaggedClass$t16ITRLightOptions2%@$bdtr$qqrv
 0x0040f3dc	@Persistent@%TaggedClass$t18ITRLightingOptions%@$bdtr$qqrv
 0x0040f404	@String@$bdtr$qqrv
-0x0040f42c	@PlaneF@intersect$qqrrx9LineSeg3Fp7Point3F
 0x0040f42c	@TPlaneF@intersect$xqqrrx9LineSeg3Fp7Point3F
 0x0040f660	@ZedLight@PersLight@getClass$qqrv
 0x0040f668	@ZedLight@PersLight@PersState@getClass$qqrv
@@ -678,7 +677,6 @@
 0x00415edc	@%Vector$t36Persistent@AbstractTaggedClass@Field%@$bctr$qqrs
 0x00415ef8	@GFXBitmap@create$qqrlll
 0x00416000	@GFXBitmap@load$qqrp8StreamIOul
-0x00416000	@GFXBitmap@load$qqrpxcul
 0x00416140	@GFXBitmap@read$qqrp8StreamIOul
 0x00416468	@GFXBitmap@readMSBitmap$qqrp8StreamIOul
 0x00416624	@GFXBitmap@write$qqrp8StreamIOul
@@ -688,7 +686,6 @@
 0x00416a30	@GFXBitmapArray@$bdtr$qqrv
 0x00416a54	@GFXBitmapArray@free$qqrv
 0x00416b64	@GFXBitmapArray@load$qqrp8StreamIOul
-0x00416b64	@GFXBitmapArray@load$qqrpxcul
 0x00416bb0	@GFXBitmapArray@read$qqrp8StreamIOul
 0x00416d4c	@GFXBitmapArray@flattenRemap$qqrv
 0x00416e1c	@GFXBitmapArray@write$qqrp8StreamIOul

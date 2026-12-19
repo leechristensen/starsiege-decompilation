@@ -1,8 +1,8 @@
 {
  "functions": {
-  "MATCH": 921,
+  "MATCH": 837,
   "COPY": 29,
-  "UNUSED": 8
+  "UNUSED": 5
  },
  "open": 0,
  "text_bytes_matched": 98304,

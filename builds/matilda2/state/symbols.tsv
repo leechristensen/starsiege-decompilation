@@ -1026,7 +1026,7 @@
 0x0042a3c0	?begin@?$Vector@PAX@@QBEPBQAXXZ
 0x0042a3e0	?end@?$Vector@PAX@@QBEPBQAXXZ
 0x0042a400	?last@?$Vector@PAX@@QAEAAPAXXZ
-0x0042a460	?applyGammaCorrection@?%code\g_cds.cpp1762410107@@YA?AUtagRGBQUAD@@ABU2@M@Z
+0x0042a460	?applyGammaCorrection@?%code\g_cds.cpp476125850@@YA?AUtagRGBQUAD@@ABU2@M@Z
 0x0042a54d	??0PaletteManager@@QAE@XZ
 0x0042a56e	?destruct@PaletteManager@@QAEXPAUHDC__@@@Z
 0x0042a5d7	?select@PaletteManager@@QAEPAUHPALETTE__@@PAUHDC__@@PAVGFXPalette@@@Z
@@ -1143,11 +1143,11 @@
 0x0042e050	?getMaxShade@GFXPalette@@QAEJXZ
 0x0042e070	?setRenderFlag@rendererManager@@QAEXW4renderFlag@@@Z
 0x0042e090	?clearRenderFlag@rendererManager@@QAEXW4renderFlag@@@Z
-0x0042e0b0	?evalTriFanFlag@?%code\p_funcs.cpp725818169@@YAXXZ
+0x0042e0b0	?evalTriFanFlag@?%code\p_funcs.cpp2763229099@@YAXXZ
 0x0042e100	?getMaxHaze@GFXPalette@@QAEJXZ
 0x0042e120	?findMultiPalette@GFXPalette@@QAEPAUMultiPalette@1@K@Z
 0x0042e3f0	?getStride@GFXBitmap@@QBEJXZ
-0x0042e410	?getNextTriFanKey@?%code\p_funcs.cpp725818169@@YAJXZ
+0x0042e410	?getNextTriFanKey@?%code\p_funcs.cpp2763229099@@YAJXZ
 0x0042e430	?calcDelta@rendererManager@@QAEHPAX_N@Z
 0x0042e550	?incEmittedPolys@GFXMetricsInfo@@QAEXXZ
 0x0042e570	?incRenderedPolys@GFXMetricsInfo@@QAEXXZ

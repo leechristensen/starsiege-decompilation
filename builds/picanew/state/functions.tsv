@@ -293,24 +293,20 @@
 0x0040cfc0	MATCH	40	Core/code/PERSIST	@Persistent@VersionedBase@writeVersion$qr8StreamIO
 0x0040d054	MATCH	58	-	@%Vector$t36Persistent@AbstractTaggedClass@Field%@$bdtr$qv
 0x0040d090	MATCH	82	-	@%Vector$t36Persistent@AbstractTaggedClass@Field%@$bctr$qs
-0x0040d1d0	MATCH	49	g_bm.asm	_gfxBitmapInvert
+0x0040d1d0	MATCH	49	Dgfx/code/g_bm.asm	_gfxBitmapInvert
 0x0040d204	MATCH	271	Dgfx/code/palMap	_STCON0_
 0x0040d313	MATCH	51	Dgfx/code/palMap	_STDES0_
 0x0040d348	MATCH	10	Dgfx/code/palMap	@PaletteMap@getClass$qv
-0x0040d348	COPY	6	palMap.cpp	@PaletteMap@getClass$qqrv	address already matched by Dgfx/code/palMap: this copy is not the original's
 0x0040d354	MATCH	404	Dgfx/code/palMap	@PaletteMap@$bctr$qv
 0x0040d4e8	MATCH	55	Dgfx/code/palMap	@BitVector@$bctr$qv
 0x0040d520	MATCH	35	Dgfx/code/palMap	@BitVector@setSize$qi
 0x0040d544	MATCH	41	Dgfx/code/palMap	@BitVector@set$qv
 0x0040d58c	MATCH	10	Dgfx/code/palMap	@PaletteMap@version$qv
-0x0040d58c	COPY	6	palMap.cpp	@PaletteMap@version$qqrv	address already matched by Dgfx/code/palMap: this copy is not the original's
 0x0040d598	MATCH	309	Dgfx/code/palMap	@PaletteMap@read$qr8StreamIOii
-0x0040d598	COPY	329	palMap.cpp	@PaletteMap@read$qqrr8StreamIOii	address already matched by Dgfx/code/palMap: this copy is not the original's
 0x0040d6d0	MATCH	14	Dgfx/code/palMap	@BitVector@begin$qv
 0x0040d6e0	MATCH	22	Dgfx/code/palMap	@StreamIO@read$qpf
 0x0040d6f8	MATCH	59	Dgfx/code/palMap	@StreamIO@read$qp4bool
 0x0040d734	MATCH	307	Dgfx/code/palMap	@PaletteMap@write$qr8StreamIOii
-0x0040d734	COPY	344	palMap.cpp	@PaletteMap@write$qqrr8StreamIOii	address already matched by Dgfx/code/palMap: this copy is not the original's
 0x0040d868	MATCH	23	Dgfx/code/palMap	@StreamIO@write$qf
 0x0040d880	MATCH	31	Dgfx/code/palMap	@StreamIO@write$q4bool
 0x0040d8b8	MATCH	116	-	@%Vector$tui%@setSize$qi

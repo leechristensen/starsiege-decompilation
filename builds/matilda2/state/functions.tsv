@@ -1094,7 +1094,7 @@
 0x0042a3c0	MATCH	17	-	?begin@?$Vector@PAX@@QBEPBQAXXZ
 0x0042a3e0	MATCH	25	-	?end@?$Vector@PAX@@QBEPBQAXXZ
 0x0042a400	MATCH	96	-	?last@?$Vector@PAX@@QAEAAPAXXZ
-0x0042a460	MATCH	237	Dgfx/code/g_cds	?applyGammaCorrection@?%code\g_cds.cpp1762410107@@YA?AUtagRGBQUAD@@ABU2@M@Z
+0x0042a460	MATCH	237	Dgfx/code/g_cds	?applyGammaCorrection@?%code\g_cds.cpp476125850@@YA?AUtagRGBQUAD@@ABU2@M@Z
 0x0042a54d	MATCH	33	Dgfx/code/g_cds	??0PaletteManager@@QAE@XZ
 0x0042a56e	MATCH	80	Dgfx/code/g_cds	?destruct@PaletteManager@@QAEXPAUHDC__@@@Z
 0x0042a5be	MATCH	10	Dgfx/code/g_cds	_$E13
@@ -1232,11 +1232,11 @@
 0x0042e050	MATCH	23	-	?getMaxShade@GFXPalette@@QAEJXZ
 0x0042e070	MATCH	28	-	?setRenderFlag@rendererManager@@QAEXW4renderFlag@@@Z
 0x0042e090	MATCH	32	-	?clearRenderFlag@rendererManager@@QAEXW4renderFlag@@@Z
-0x0042e0b0	MATCH	71	-	?evalTriFanFlag@?%code\p_funcs.cpp725818169@@YAXXZ
+0x0042e0b0	MATCH	71	-	?evalTriFanFlag@?%code\p_funcs.cpp2763229099@@YAXXZ
 0x0042e100	MATCH	23	-	?getMaxHaze@GFXPalette@@QAEJXZ
 0x0042e120	MATCH	716	-	?findMultiPalette@GFXPalette@@QAEPAUMultiPalette@1@K@Z
 0x0042e3f0	MATCH	17	-	?getStride@GFXBitmap@@QBEJXZ
-0x0042e410	MATCH	25	-	?getNextTriFanKey@?%code\p_funcs.cpp725818169@@YAJXZ
+0x0042e410	MATCH	25	-	?getNextTriFanKey@?%code\p_funcs.cpp2763229099@@YAJXZ
 0x0042e430	MATCH	277	-	?calcDelta@rendererManager@@QAEHPAX_N@Z
 0x0042e550	MATCH	24	-	?incEmittedPolys@GFXMetricsInfo@@QAEXXZ
 0x0042e570	MATCH	26	-	?incRenderedPolys@GFXMetricsInfo@@QAEXXZ

@@ -2465,11 +2465,11 @@
 0x004a37d0	?getMaxShade@GFXPalette@@QAEJXZ
 0x004a37f0	?setRenderFlag@rendererManager@@QAEXW4renderFlag@@@Z
 0x004a3810	?clearRenderFlag@rendererManager@@QAEXW4renderFlag@@@Z
-0x004a3830	?evalTriFanFlag@?%code\p_funcs.cpp1173318290@@YAXXZ
+0x004a3830	?evalTriFanFlag@?%code\p_funcs.cpp2055822832@@YAXXZ
 0x004a3880	?getMaxHaze@GFXPalette@@QAEJXZ
 0x004a38a0	?getStride@GFXBitmap@@QBEJXZ
 0x004a38c0	?getAddress@GFXBitmap@@QBEPAEJJ@Z
-0x004a38f0	?getNextTriFanKey@?%code\p_funcs.cpp1173318290@@YAJXZ
+0x004a38f0	?getNextTriFanKey@?%code\p_funcs.cpp2055822832@@YAJXZ
 0x004a3910	?calcDelta@rendererManager@@QAEHPAX_N@Z
 0x004a3a30	?incEmittedPolys@GFXMetricsInfo@@QAEXXZ
 0x004a3a50	?incRenderedPolys@GFXMetricsInfo@@QAEXXZ
@@ -2479,7 +2479,7 @@
 0x004a3b50	?getRenderer@rendererManager@@QAEP6AXXZXZ
 0x004a3be0	?getCurrentEntry@GFXTextureCache@@QAEPAVGFXTextureCacheEntry@@XZ
 0x004a3c00	?reset@GFXMetricsInfo@@QAEXXZ
-0x004a3c90	?applyGammaCorrection@?%code\g_cds.cpp1210410005@@YA?AUtagRGBQUAD@@ABU2@M@Z
+0x004a3c90	?applyGammaCorrection@?%code\g_cds.cpp3023515397@@YA?AUtagRGBQUAD@@ABU2@M@Z
 0x004a3d7d	??0PaletteManager@@QAE@XZ
 0x004a3d9e	?destruct@PaletteManager@@QAEXPAUHDC__@@@Z
 0x004a3e07	?select@PaletteManager@@QAEPAUHPALETTE__@@PAUHDC__@@PAVGFXPalette@@@Z
@@ -3254,7 +3254,7 @@
 0x004cf020	?resize@?$Vector@UMapPoint@ITRBasicLighting@@@@AAE_NH@Z
 0x004cf1e0	?resize@?$Vector@UIndexEntry@ITRMissionLighting@@@@AAE_NH@Z
 0x004cf3a0	?resize@?$Vector@UHuffman16Leaf@ITRBasicLighting@@@@AAE_NH@Z
-0x004cf560	?reextendFileName@?%code\itrshapeedit.cpp1660828669@@YAXABVString@@0AAV2@@Z
+0x004cf560	?reextendFileName@?%code\itrshapeedit.cpp2891456@@YAXABVString@@0AAV2@@Z
 0x004cf635	?getClass@ITRShapeEdit@@UAEPAVAbstractTaggedClass@Persistent@@XZ
 0x004cf6a8	??0ITRShapeEdit@@QAE@XZ
 0x004cf6ec	??1ITRShapeEdit@@QAE@XZ
@@ -5045,7 +5045,7 @@
 0x0057c4c8	??_7CAboutDlg@@6B@
 0x0057c5d0	??_C@_0CG@LPEE@Thred?5Version?5?$CFd?4?$CFd?6Date?3?5?$CFs?6Tim@
 0x0057c600	??_C@_0M@KOJJ@Dec?519?52026?$AA@
-0x0057c610	??_C@_08MALP@01?306?342?$AA@
+0x0057c610	??_C@_08CDMC@01?330?329?$AA@
 0x0057c61c	??_7CTHREDCommandLineInfo@@6B@
 0x0057c640	??_C@_04FPHM@?4dml?$AA@
 0x0057c648	??_7CThredBrush@@6B@

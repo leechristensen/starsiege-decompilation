@@ -2529,11 +2529,11 @@
 0x004a37d0	MATCH	23	-	?getMaxShade@GFXPalette@@QAEJXZ
 0x004a37f0	MATCH	28	-	?setRenderFlag@rendererManager@@QAEXW4renderFlag@@@Z
 0x004a3810	MATCH	32	-	?clearRenderFlag@rendererManager@@QAEXW4renderFlag@@@Z
-0x004a3830	MATCH	71	-	?evalTriFanFlag@?%code\p_funcs.cpp1173318290@@YAXXZ
+0x004a3830	MATCH	71	-	?evalTriFanFlag@?%code\p_funcs.cpp2055822832@@YAXXZ
 0x004a3880	MATCH	23	-	?getMaxHaze@GFXPalette@@QAEJXZ
 0x004a38a0	MATCH	17	-	?getStride@GFXBitmap@@QBEJXZ
 0x004a38c0	MATCH	48	-	?getAddress@GFXBitmap@@QBEPAEJJ@Z
-0x004a38f0	MATCH	25	-	?getNextTriFanKey@?%code\p_funcs.cpp1173318290@@YAJXZ
+0x004a38f0	MATCH	25	-	?getNextTriFanKey@?%code\p_funcs.cpp2055822832@@YAJXZ
 0x004a3910	MATCH	277	-	?calcDelta@rendererManager@@QAEHPAX_N@Z
 0x004a3a30	MATCH	24	-	?incEmittedPolys@GFXMetricsInfo@@QAEXXZ
 0x004a3a50	MATCH	26	-	?incRenderedPolys@GFXMetricsInfo@@QAEXXZ
@@ -2543,7 +2543,7 @@
 0x004a3b50	MATCH	143	-	?getRenderer@rendererManager@@QAEP6AXXZXZ
 0x004a3be0	MATCH	17	-	?getCurrentEntry@GFXTextureCache@@QAEPAVGFXTextureCacheEntry@@XZ
 0x004a3c00	MATCH	130	-	?reset@GFXMetricsInfo@@QAEXXZ
-0x004a3c90	MATCH	237	Dgfx/code/g_cds	?applyGammaCorrection@?%code\g_cds.cpp1210410005@@YA?AUtagRGBQUAD@@ABU2@M@Z
+0x004a3c90	MATCH	237	Dgfx/code/g_cds	?applyGammaCorrection@?%code\g_cds.cpp3023515397@@YA?AUtagRGBQUAD@@ABU2@M@Z
 0x004a3d7d	MATCH	33	Dgfx/code/g_cds	??0PaletteManager@@QAE@XZ
 0x004a3d9e	MATCH	80	Dgfx/code/g_cds	?destruct@PaletteManager@@QAEXPAUHDC__@@@Z
 0x004a3dee	MATCH	10	Dgfx/code/g_cds	_$E12
@@ -3411,7 +3411,7 @@
 0x004cf020	MATCH	440	-	?resize@?$Vector@UMapPoint@ITRBasicLighting@@@@AAE_NH@Z
 0x004cf1e0	MATCH	440	-	?resize@?$Vector@UIndexEntry@ITRMissionLighting@@@@AAE_NH@Z
 0x004cf3a0	MATCH	440	-	?resize@?$Vector@UHuffman16Leaf@ITRBasicLighting@@@@AAE_NH@Z
-0x004cf560	MATCH	213	Interior/code/itrShapeEdit	?reextendFileName@?%code\itrshapeedit.cpp1660828669@@YAXABVString@@0AAV2@@Z
+0x004cf560	MATCH	213	Interior/code/itrShapeEdit	?reextendFileName@?%code\itrshapeedit.cpp2891456@@YAXABVString@@0AAV2@@Z
 0x004cf635	MATCH	16	Interior/code/itrShapeEdit	?getClass@ITRShapeEdit@@UAEPAVAbstractTaggedClass@Persistent@@XZ
 0x004cf645	MATCH	15	Interior/code/itrShapeEdit	_$E25
 0x004cf654	MATCH	22	Interior/code/itrShapeEdit	_$E21

@@ -11159,7 +11159,8 @@
 0x0061bd5c	@TS@Material@write$qqrr8StreamIO
 0x0061bd70	@TS@Material@getElasticity$xqqrv
 0x0061bd98	@TS@Material@getFriction$xqqrv
-0x0061bdbc	@TS@Material@setFriction$qqrf
+0x0061bdbc	@TS@Material@setElasticity$qqrf
+0x0061bdcc	@TS@Material@setFriction$qqrf
 0x0061bddc	@TS@MaterialList@$bctr$qqrv
 0x0061be14	@TS@MaterialList@$bctr$qqrii
 0x0061be54	@TS@MaterialList@$bctr$qqrrx15TS@MaterialList
@@ -11227,7 +11228,6 @@
 0x0061ec54	@TS@PointArray@$bctr$qqrp10GFXSurfacerx5RectF
 0x0061ecb0	@TS@PointArray@$bdtr$qqrv
 0x0061ece8	@TS@PointArray@reset$qqrv
-0x0061ed04	@TS@Material@setElasticity$qqrf
 0x0061ed04	@TS@PointArray@setFarDist$qqrf
 0x0061ed14	@TS@PointArray@addPoints$qqripx15TS@PackedVertexrx7Point3Fx7Point3Fpi
 0x0061ed70	@TS@PointArray@addPoints$qqripx7Point3F
@@ -11684,7 +11684,6 @@
 0x006379bc	@Glide@fxSetShadeVertex$qqrpx13GFXColorInfoF
 0x006379ec	@Glide@fxSetHazeNone$qqrpx13GFXColorInfoF
 0x006379f8	@Glide@fxSetHazeConstant$qqrpx13GFXColorInfoF
-0x00637a08	@Glide@fxSetAlphaVertHaze$qqrpx13GFXColorInfoF
 0x00637a08	@Glide@fxSetHazeVertex$qqrpx13GFXColorInfoF
 0x00637a20	@Glide@fxSetAlphaNone$qqrpx13GFXColorInfoF
 0x00637a24	@Glide@fxSetAlphaConstant$qqrpx13GFXColorInfoF
@@ -11874,7 +11873,6 @@
 0x006426dc	@OpenGL@externCheckCache$qqrp14OpenGL@Surface
 0x006426e8	@OpenGL@AddVertexVTC$qqrp10GFXSurfacepx7Point3Fpx7Point2Fpx13GFXColorInfoFul
 0x00642864	@OpenGL@emitPoly2PassMultiTexture$qqrp14OpenGL@Surface
-0x00642864	@OpenGL@finishPoly2PassSGI$qqrp14OpenGL@Surface
 0x00642c54	@OpenGL@EmitPoly2Pass$qqrp14OpenGL@Surface
 0x00643028	@OpenGL@EmitPoly$qqrp10GFXSurface
 0x00643860	@OpenGL@SetTransparency$qqrp10GFXSurface4bool
@@ -12416,9 +12414,7 @@
 0x0064ef84	_markFunctionWritable
 0x0064efa0	_GFXRenderSpan
 0x0064eff9	_GFXRenderSpanC
-0x0064eff9	_gfx_draw_fill_span_new
 0x0064f052	_GFXRenderSpanS
-0x0064f052	_gfx_draw_gouraud_span_new
 0x0064f13e	_GFXRenderSpanA
 0x0064f1e8	_GFXRenderSpanUVCT
 0x0064f393	_GFXRenderSpanUVA

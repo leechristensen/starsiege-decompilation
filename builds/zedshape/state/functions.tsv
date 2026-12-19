@@ -387,86 +387,44 @@
 0x0040a2d0	MATCH	48	-	@%Vector$t36Persistent@AbstractTaggedClass@Field%@$bdtr$qqrv
 0x0040a300	MATCH	25	-	@%Vector$t36Persistent@AbstractTaggedClass@Field%@$bctr$qqrs
 0x0040a31c	MATCH	264	Dgfx/code/g_bitmap	@GFXBitmap@create$qqrlll
-0x0040a31c	MATCH	264	g_bitmap.cpp	@GFXBitmap@create$qqrlll
 0x0040a424	MATCH	319	Dgfx/code/g_bitmap	@GFXBitmap@load$qqrp8StreamIOul
-0x0040a424	COPY	187	g_bitmap.cpp	@GFXBitmap@createSubBitmap$qqrpx5RectI	address already matched by Dgfx/code/g_bitmap: this copy is not the original's
-0x0040a424	MATCH	319	g_bitmap.cpp	@GFXBitmap@load$qqrp8StreamIOul
-0x0040a424	MATCH	319	g_bitmap.cpp	@GFXBitmap@load$qqrpxcul
 0x0040a564	MATCH	808	Dgfx/code/g_bitmap	@GFXBitmap@read$qqrp8StreamIOul
-0x0040a564	MATCH	808	g_bitmap.cpp	@GFXBitmap@read$qqrp8StreamIOul
-0x0040a564	COPY	111	g_bitmap.cpp	@GFXBitmap@read$qqrpxcul	address already matched by Dgfx/code/g_bitmap: this copy is not the original's
 0x0040a88c	MATCH	444	Dgfx/code/g_bitmap	@GFXBitmap@readMSBitmap$qqrp8StreamIOul
-0x0040a88c	MATCH	444	g_bitmap.cpp	@GFXBitmap@readMSBitmap$qqrp8StreamIOul
 0x0040aa48	MATCH	447	Dgfx/code/g_bitmap	@GFXBitmap@write$qqrp8StreamIOul
-0x0040aa48	MATCH	447	g_bitmap.cpp	@GFXBitmap@write$qqrp8StreamIOul
 0x0040ac08	MATCH	528	Dgfx/code/g_bitmap	@GFXBitmap@writeMSBitmap$qqrp8StreamIOul
-0x0040ac08	MATCH	528	g_bitmap.cpp	@GFXBitmap@writeMSBitmap$qqrp8StreamIOul
 0x0040ae18	MATCH	29	Dgfx/code/g_bitmap	@GFXBitmap@getSaveSize$qqrv
-0x0040ae18	COPY	28	g_bitmap.cpp	@GFXBitmap@getSaveSize$qqrv	address already matched by Dgfx/code/g_bitmap: this copy is not the original's
 0x0040ae38	MATCH	48	-	@%Vector$tui%@$bdtr$qqrv
 0x0040ae68	MATCH	25	Dgfx/code/g_barray	@GFXBitmapArray@$bctr$qqrv
-0x0040ae68	MATCH	25	g_barray.cpp	@GFXBitmapArray@$bctr$qqrv
 0x0040ae84	MATCH	35	Dgfx/code/g_barray	@GFXBitmapArray@$bdtr$qqrv
-0x0040ae84	MATCH	35	g_barray.cpp	@GFXBitmapArray@$bdtr$qqrv
 0x0040aea8	MATCH	271	Dgfx/code/g_barray	@GFXBitmapArray@free$qqrv
-0x0040aea8	MATCH	271	g_barray.cpp	@GFXBitmapArray@free$qqrv
 0x0040afb8	MATCH	75	Dgfx/code/g_barray	@GFXBitmapArray@load$qqrp8StreamIOul
-0x0040afb8	MATCH	75	g_barray.cpp	@GFXBitmapArray@load$qqrp8StreamIOul
-0x0040afb8	MATCH	75	g_barray.cpp	@GFXBitmapArray@load$qqrpxcul
 0x0040b004	MATCH	409	Dgfx/code/g_barray	@GFXBitmapArray@read$qqrp8StreamIOul
-0x0040b004	MATCH	409	g_barray.cpp	@GFXBitmapArray@read$qqrp8StreamIOul
-0x0040b004	COPY	111	g_barray.cpp	@GFXBitmapArray@read$qqrpxcul	address already matched by Dgfx/code/g_barray: this copy is not the original's
 0x0040b1a0	MATCH	206	Dgfx/code/g_barray	@GFXBitmapArray@flattenRemap$qqrv
-0x0040b1a0	MATCH	206	g_barray.cpp	@GFXBitmapArray@flattenRemap$qqrv
 0x0040b270	MATCH	367	Dgfx/code/g_barray	@GFXBitmapArray@write$qqrp8StreamIOul
-0x0040b270	MATCH	367	g_barray.cpp	@GFXBitmapArray@write$qqrp8StreamIOul
 0x0040b3e0	MATCH	76	Dgfx/code/g_barray	@GFXBitmapArray@getSaveSize$qqrv
-0x0040b3e0	MATCH	76	g_barray.cpp	@GFXBitmapArray@getSaveSize$qqrv
 0x0040b42c	MATCH	30	Dgfx/code/g_font	RemapBitmap
-0x0040b42c	MATCH	30	g_font.cpp	RemapBitmap
 0x0040b44c	MATCH	165	Dgfx/code/g_font	_STCON0_
 0x0040b4f4	MATCH	173	Dgfx/code/g_font	_STDES0_
-0x0040b4f4	COPY	173	g_font.cpp	_STDES0_	address already matched by Dgfx/code/g_font: this copy is not the original's
 0x0040b5a4	MATCH	6	Dgfx/code/g_font	@GFXFont@getClass$qqrv
-0x0040b5a4	MATCH	6	g_font.cpp	@GFXFont@getClass$qqrv
 0x0040b5ac	MATCH	100	Dgfx/code/g_font	@GFXFont@$bctr$qqrv
-0x0040b5ac	MATCH	100	g_font.cpp	@GFXFont@$bctr$qqrv
 0x0040b610	MATCH	235	Dgfx/code/g_font	@GFXFont@$bdtr$qqrv
-0x0040b610	MATCH	235	g_font.cpp	@GFXFont@$bdtr$qqrv
 0x0040b6fc	MATCH	935	Dgfx/code/g_font	@GFXFont@getCharInfo$qqrippx9GFXBitmapp5RectIpp14tagGFXCharInfo
-0x0040b6fc	MATCH	935	g_font.cpp	@GFXFont@getCharInfo$qqrippx9GFXBitmapp5RectIpp14tagGFXCharInfo
 0x0040baa4	MATCH	135	Dgfx/code/g_font	@GFXFont@getStrWidth$qqrpxv
-0x0040baa4	MATCH	135	g_font.cpp	@GFXFont@getStrWidth$qqrpxv
 0x0040bb2c	MATCH	120	Dgfx/code/g_font	@GFXFont@getStrHeight$qqrpxv
-0x0040bb2c	MATCH	120	g_font.cpp	@GFXFont@getStrHeight$qqrpxv
 0x0040bba4	MATCH	41	Dgfx/code/g_font	@GFXFont@remapColors$qqrpuc
-0x0040bba4	MATCH	41	g_font.cpp	@GFXFont@remapColors$qqrpuc
 0x0040bbd0	MATCH	10	Dgfx/code/g_font	@GFXFont@remapColors$qqrp10GFXPalette
-0x0040bbd0	MATCH	10	g_font.cpp	@GFXFont@remapColors$qqrp10GFXPalette
 0x0040bbdc	MATCH	10	Dgfx/code/g_font	@GFXFont@shadeColors$qqrp10GFXPalette
-0x0040bbdc	MATCH	10	g_font.cpp	@GFXFont@shadeColors$qqrp10GFXPalette
 0x0040bbe8	MATCH	51	Dgfx/code/g_font	@GFXFont@setForeColor$qqrl
-0x0040bbe8	MATCH	51	g_font.cpp	@GFXFont@setForeColor$qqrl
 0x0040bc1c	MATCH	51	Dgfx/code/g_font	@GFXFont@setBackColor$qqrl
-0x0040bc1c	MATCH	51	g_font.cpp	@GFXFont@setBackColor$qqrl
 0x0040bc50	MATCH	369	Dgfx/code/g_font	@GFXFont@read$qqrr8StreamIOii
-0x0040bc50	MATCH	369	g_font.cpp	@GFXFont@read$qqrr8StreamIOii
 0x0040bdc4	MATCH	67	Dgfx/code/g_font	@GFXFont@load$qqrp8StreamIO
-0x0040bdc4	MATCH	67	g_font.cpp	@GFXFont@load$qqrp8StreamIO
 0x0040be60	MATCH	176	Dgfx/code/g_font	@GFXFont@write$qqrr8StreamIOii
-0x0040be60	MATCH	176	g_font.cpp	@GFXFont@write$qqrr8StreamIOii
 0x0040bf10	MATCH	6	Dgfx/code/g_font	@GFXFont@version$qqrv
-0x0040bf10	MATCH	6	g_font.cpp	@GFXFont@version$qqrv
 0x0040bf18	MATCH	75	Dgfx/code/g_font	@SetMonoBits$qqrp9GFXBitmapululull
-0x0040bf18	MATCH	75	g_font.cpp	SetMonoBits
 0x0040bf64	MATCH	6	Dgfx/code/g_font	@GFXObsoleteFont@getClass$qqrv
-0x0040bf64	MATCH	6	g_font.cpp	@GFXObsoleteFont@getClass$qqrv
 0x0040bf6c	MATCH	12	Dgfx/code/g_font	@GFXObsoleteFont@read$qqrr8StreamIOii
-0x0040bf6c	MATCH	12	g_font.cpp	@GFXObsoleteFont@read$qqrr8StreamIOii
 0x0040bf78	MATCH	3	Dgfx/code/g_font	@GFXObsoleteFont@version$qqrv
-0x0040bf78	MATCH	3	g_font.cpp	@GFXObsoleteFont@version$qqrv
 0x0040bf7c	MATCH	12	Dgfx/code/g_font	@GFXObsoleteFont@write$qqrr8StreamIOii
-0x0040bf7c	MATCH	12	g_font.cpp	@GFXObsoleteFont@write$qqrr8StreamIOii
 0x0040c08c	MATCH	41	-	@Persistent@%TaggedClass$t15GFXObsoleteFont%@create$xqqrv
 0x0040c0b8	MATCH	25	-	@Persistent@%TaggedClass$t15GFXObsoleteFont%@dump$xqqrv
 0x0040c0d4	MATCH	6	-	@Persistent@%TaggedClass$t15GFXObsoleteFont%@initFields$xqqrv
@@ -475,44 +433,27 @@
 0x0040c180	MATCH	6	-	@Persistent@%TaggedClass$t7GFXFont%@initFields$xqqrv
 0x0040c188	MATCH	37	-	@Persistent@%TaggedClass$t7GFXFont%@$bdtr$qqrv
 0x0040c1b0	MATCH	37	-	@Persistent@%TaggedClass$t15GFXObsoleteFont%@$bdtr$qqrv
-0x0040c1d8	MATCH	49	g_bm.asm	_gfxBitmapInvert
+0x0040c1d8	MATCH	49	Dgfx/code/g_bm.asm	_gfxBitmapInvert
 0x0040c20c	MATCH	13	Dgfx/code/g_pal	@GFXPalette@notePaletteChanged$qqrv
-0x0040c20c	MATCH	13	g_pal.cpp	@GFXPalette@notePaletteChanged$qqrv
 0x0040c21c	MATCH	278	Dgfx/code/g_pal	@GFXPalette@$bctr$qqrv
-0x0040c21c	MATCH	278	g_pal.cpp	@GFXPalette@$bctr$qqrv
 0x0040c334	MATCH	132	Dgfx/code/g_pal	@BitVector@set$qqrii
 0x0040c3b8	MATCH	60	Dgfx/code/g_pal	@GFXPalette@set$qqrpx10tagRGBQUAD
-0x0040c3b8	MATCH	60	g_pal.cpp	@GFXPalette@set$qqrpx10tagRGBQUAD
 0x0040c3f4	MATCH	126	Dgfx/code/g_pal	@GFXPalette@load$qqrp8StreamIOul
-0x0040c3f4	MATCH	126	g_pal.cpp	@GFXPalette@load$qqrp8StreamIOul
 0x0040c474	MATCH	1208	Dgfx/code/g_pal	@GFXPalette@read$qqrp8StreamIOul
-0x0040c474	MATCH	1208	g_pal.cpp	@GFXPalette@read$qqrp8StreamIOul
 0x0040c92c	MATCH	548	Dgfx/code/g_pal	@GFXPalette@readMSPal$qqrp8StreamIOul
-0x0040c92c	MATCH	548	g_pal.cpp	@GFXPalette@readMSPal$qqrp8StreamIOul
 0x0040cb50	MATCH	607	Dgfx/code/g_pal	@GFXPalette@write$qqrp8StreamIOul
-0x0040cb50	MATCH	607	g_pal.cpp	@GFXPalette@write$qqrp8StreamIOul
 0x0040cdb0	MATCH	213	Dgfx/code/g_pal	@GFXPalette@writeMSPal$qqrp8StreamIOul
-0x0040cdb0	MATCH	213	g_pal.cpp	@GFXPalette@writeMSPal$qqrp8StreamIOul
 0x0040ce88	MATCH	25	-	@%Vector$tui%@$bctr$qqrs
 0x0040cea4	MATCH	150	-	@%Vector$tui%@resize$qqri
 0x0040cf3c	MATCH	604	Dgfx/code/gfxRes	_STCON0_
-0x0040cf3c	COPY	604	gfxRes.cpp	_STCON0_	address already matched by Dgfx/code/gfxRes: this copy is not the original's
 0x0040d198	MATCH	13	Dgfx/code/gfxRes	@ResourceTypeGFXBitmap@construct$qqrp8StreamIOi
-0x0040d198	MATCH	13	gfxRes.cpp	@ResourceTypeGFXBitmap@construct$qqrp8StreamIOi
 0x0040d1a8	MATCH	133	Dgfx/code/gfxRes	@ResourceTypeGFXBitmap@destruct$qqrpv
-0x0040d1a8	MATCH	133	gfxRes.cpp	@ResourceTypeGFXBitmap@destruct$qqrpv
 0x0040d230	MATCH	10	Dgfx/code/gfxRes	@ResourceTypeGFXBitmapArray@construct$qqrp8StreamIOi
-0x0040d230	MATCH	10	gfxRes.cpp	@ResourceTypeGFXBitmapArray@construct$qqrp8StreamIOi
 0x0040d23c	MATCH	13	Dgfx/code/gfxRes	@ResourceTypeGFXBitmapArray@destruct$qqrpv
-0x0040d23c	MATCH	13	gfxRes.cpp	@ResourceTypeGFXBitmapArray@destruct$qqrpv
 0x0040d24c	MATCH	10	Dgfx/code/gfxRes	@ResourceTypeGFXPalette@construct$qqrp8StreamIOi
-0x0040d24c	MATCH	10	gfxRes.cpp	@ResourceTypeGFXPalette@construct$qqrp8StreamIOi
 0x0040d258	MATCH	67	Dgfx/code/gfxRes	@ResourceTypeGFXPalette@destruct$qqrpv
-0x0040d258	MATCH	67	gfxRes.cpp	@ResourceTypeGFXPalette@destruct$qqrpv
 0x0040d29c	MATCH	8	Dgfx/code/gfxRes	@ResourceTypeGFXFont@construct$qqrp8StreamIOi
-0x0040d29c	MATCH	8	gfxRes.cpp	@ResourceTypeGFXFont@construct$qqrp8StreamIOi
 0x0040d2a4	MATCH	13	Dgfx/code/gfxRes	@ResourceTypeGFXFont@destruct$qqrpv
-0x0040d2a4	MATCH	13	gfxRes.cpp	@ResourceTypeGFXFont@destruct$qqrpv
 0x0040d3e4	MATCH	43	calloc.c	___org_calloc
 0x0040d410	MATCH	15	-	@$bdele$qpv
 0x0040d420	MATCH	15	-	@$bdla$qpv
@@ -895,14 +836,11 @@
 -	UNUSED	48	-	@%Vector$tpc%@$bdtr$qqrv	not laid out: nothing the link lays out refers to it (ilink32 keeps a virtual segment only when a laid-out segment refers to it, the first copy in link order); its bytes occur at 16 addresses of the original, the first 0x004024c4 (@%Vector$t14ITRShape@State%@$bdtr$qqrv MATCHes there)
 -	UNUSED	150	-	@%Vector$tpc%@resize$qqri	not laid out: nothing the link lays out refers to it (ilink32 keeps a virtual segment only when a laid-out segment refers to it, the first copy in link order); its bytes occur at 9 addresses of the original, the first 0x004026dc (@%Vector$t22ITRShape@LODLightState%@resize$qqri MATCHes there)
 -	UNUSED	37	-	@BitStream@$bdtr$qqrv	not laid out: nothing the link lays out refers to it (ilink32 keeps a virtual segment only when a laid-out segment refers to it, the first copy in link order); its bytes occur at 11 addresses of the original, the first 0x00402bdc (@Persistent@%TaggedClass$t8ITRShape%@$bdtr$qqrv MATCHes there)
--	UNUSED	37	-	@BitVector@$bdtr$qqrv	not laid out: nothing the link lays out refers to it (ilink32 keeps a virtual segment only when a laid-out segment refers to it, the first copy in link order); its bytes occur at 11 addresses of the original, the first 0x00402bdc (@Persistent@%TaggedClass$t8ITRShape%@$bdtr$qqrv MATCHes there)
 -	UNUSED	97	-	@BlockRWStream@open$qqrr8StreamIO	not laid out: nothing the link lays out refers to it (ilink32 keeps a virtual segment only when a laid-out segment refers to it, the first copy in link order); its bytes occur at 1 address of the original, the first 0x004058fc (@BlockRStream@open$qqrr8StreamIO MATCHes there)
 -	UNUSED	41	-	@BlockRWStream@open$qqrr8StreamIOl	not laid out: nothing the link lays out refers to it (ilink32 keeps a virtual segment only when a laid-out segment refers to it, the first copy in link order); its bytes occur at 1 address of the original, the first 0x004058d0 (@BlockRStream@open$qqrr8StreamIOl MATCHes there)
 -	UNUSED	43	-	@FileWStream@setHandle$qqrpv	not laid out: nothing the link lays out refers to it (ilink32 keeps a virtual segment only when a laid-out segment refers to it, the first copy in link order); its bytes occur at 1 address of the original, the first 0x00405f48 (@FileRWStream@setHandle$qqrpv MATCHes there)
--	UNUSED	319	-	@GFXBitmap@load$qqrpxcul	not laid out: nothing the link lays out refers to it (ilink32 keeps a virtual segment only when a laid-out segment refers to it, the first copy in link order); its bytes occur at 1 address of the original, the first 0x0040a424 (@GFXBitmap@load$qqrpxcul MATCHes there)
--	UNUSED	75	-	@GFXBitmapArray@load$qqrpxcul	not laid out: nothing the link lays out refers to it (ilink32 keeps a virtual segment only when a laid-out segment refers to it, the first copy in link order); its bytes occur at 1 address of the original, the first 0x0040afb8 (@GFXBitmapArray@load$qqrpxcul MATCHes there)
--	UNUSED	37	-	@Persistent@%TaggedClass$t10PaletteMap%@$bdtr$qqrv	not laid out: nothing the link lays out refers to it (ilink32 keeps a virtual segment only when a laid-out segment refers to it, the first copy in link order); its bytes occur at 11 addresses of the original, the first 0x00402bdc (@Persistent@%TaggedClass$t8ITRShape%@$bdtr$qqrv MATCHes there)
--	UNUSED	25	-	@Persistent@%TaggedClass$t10PaletteMap%@dump$xqqrv	not laid out: nothing the link lays out refers to it (ilink32 keeps a virtual segment only when a laid-out segment refers to it, the first copy in link order); its bytes occur at 8 addresses of the original, the first 0x00402bb8 (@Persistent@%TaggedClass$t8ITRShape%@dump$xqqrv MATCHes there)
+-	UNUSED	319	-	@GFXBitmap@load$qqrpxcul	not laid out: nothing the link lays out refers to it (ilink32 keeps a virtual segment only when a laid-out segment refers to it, the first copy in link order); its bytes occur at 1 address of the original, the first 0x0040a424 (@GFXBitmap@load$qqrp8StreamIOul MATCHes there)
+-	UNUSED	75	-	@GFXBitmapArray@load$qqrpxcul	not laid out: nothing the link lays out refers to it (ilink32 keeps a virtual segment only when a laid-out segment refers to it, the first copy in link order); its bytes occur at 1 address of the original, the first 0x0040afb8 (@GFXBitmapArray@load$qqrp8StreamIOul MATCHes there)
 -	UNUSED	47	-	@RLEWStream@attach$qqrr8StreamIO	not laid out: nothing the link lays out refers to it (ilink32 keeps a virtual segment only when a laid-out segment refers to it, the first copy in link order); its bytes occur at 1 address of the original, the first 0x00407a50 (@RLERStream@attach$qqrr8StreamIO MATCHes there)
 -	UNUSED	8	-	@std@%basic_streambuf$tb$t20std@%char_traits$tb%%@setbuf$qpbl	not laid out: nothing the link lays out refers to it (ilink32 keeps a virtual segment only when a laid-out segment refers to it, the first copy in link order); its bytes occur at 1 address of the original, the first 0x004150f8 (__dummy_add_pid MATCHes there)
 -	UNUSED	8	-	@std@%basic_streambuf$tc$t20std@%char_traits$tc%%@setbuf$qpcl	not laid out: nothing the link lays out refers to it (ilink32 keeps a virtual segment only when a laid-out segment refers to it, the first copy in link order); its bytes occur at 1 address of the original, the first 0x004150f8 (__dummy_add_pid MATCHes there)

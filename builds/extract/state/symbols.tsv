@@ -231,7 +231,6 @@
 0x0040539c	@$xt$24Persistent@AbstractClass
 0x004053e0	@GFXBitmap@create$qqrlll
 0x004054e8	@GFXBitmap@load$qqrp8StreamIOul
-0x004054e8	@GFXBitmap@load$qqrpxcul
 0x00405628	@GFXBitmap@read$qqrp8StreamIOul
 0x00405950	@GFXBitmap@readMSBitmap$qqrp8StreamIOul
 0x00405b0c	@GFXBitmap@write$qqrp8StreamIOul
@@ -242,7 +241,6 @@
 0x00405f48	@GFXBitmapArray@$bdtr$qqrv
 0x00405f6c	@GFXBitmapArray@free$qqrv
 0x0040607c	@GFXBitmapArray@load$qqrp8StreamIOul
-0x0040607c	@GFXBitmapArray@load$qqrpxcul
 0x004060c8	@GFXBitmapArray@read$qqrp8StreamIOul
 0x00406264	@GFXBitmapArray@flattenRemap$qqrv
 0x00406334	@GFXBitmapArray@write$qqrp8StreamIOul

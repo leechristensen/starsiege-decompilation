@@ -16,9 +16,7 @@
 0x00401bd0	MATCH	132	-	@BitVector@set$qqrii
 0x00401c54	MATCH	127	Core/code/base	@Phoenix_Assert@$bctr$qqrv
 0x00401cd4	MATCH	35	Core/code/base	@Phoenix_Assert@$bdtr$qqrv
-0x00401cd4	MATCH	35	g_barray.cpp	@GFXBitmapArray@$bdtr$qqrv
 0x00401cf8	MATCH	1	Core/code/base	@Phoenix_Assert@atExit$qqrv
-0x00401cf8	COPY	271	g_barray.cpp	@GFXBitmapArray@free$qqrv	address already matched by Core/code/base: this copy is not the original's
 0x00401cfc	MATCH	4	Core/code/base	@Phoenix_Assert@setFlags$qqrul
 0x00401d00	MATCH	3	Core/code/base	@Phoenix_Assert@installCallback$qqrpqqrpxct1$v
 0x00401d04	MATCH	185	Core/code/base	@Phoenix_Assert@log$qqrpxct1
@@ -87,74 +85,39 @@
 0x00402dbc	MATCH	50	Core/code/streamio	@StreamIO@readString$qqrpc
 0x00402df0	MATCH	38	Core/code/streamio	@StreamIO@readSTString$qqr4bool
 0x00402e18	MATCH	354	Dgfx/code/g_bitmap	@GFXBitmap@create$qqrlll
-0x00402e18	COPY	264	g_bitmap.cpp	@GFXBitmap@create$qqrlll	address already matched by Dgfx/code/g_bitmap: this copy is not the original's
 0x00402f7c	MATCH	140	Dgfx/code/g_bitmap	@GFXBitmap@createSubBitmap$qqrpx5RectI
-0x00402f7c	COPY	187	g_bitmap.cpp	@GFXBitmap@createSubBitmap$qqrpx5RectI	address already matched by Dgfx/code/g_bitmap: this copy is not the original's
 0x00403008	MATCH	225	Dgfx/code/g_bitmap	@GFXBitmap@makeSubBitmap$qqrp9GFXBitmappx5RectI
-0x00403008	COPY	210	g_bitmap.cpp	@GFXBitmap@makeSubBitmap$qqrp9GFXBitmappx5RectI	address already matched by Dgfx/code/g_bitmap: this copy is not the original's
 0x004030ec	MATCH	288	Dgfx/code/g_bitmap	@GFXBitmap@load$qqrpxcul
-0x004030ec	COPY	319	g_bitmap.cpp	@GFXBitmap@load$qqrpxcul	address already matched by Dgfx/code/g_bitmap: this copy is not the original's
 0x0040320c	MATCH	288	Dgfx/code/g_bitmap	@GFXBitmap@load$qqrp8StreamIOul
-0x0040320c	COPY	319	g_bitmap.cpp	@GFXBitmap@load$qqrp8StreamIOul	address already matched by Dgfx/code/g_bitmap: this copy is not the original's
 0x0040332c	MATCH	111	Dgfx/code/g_bitmap	@GFXBitmap@read$qqrpxcul
-0x0040332c	MATCH	111	g_barray.cpp	@GFXBitmapArray@read$qqrpxcul
-0x0040332c	MATCH	111	g_bitmap.cpp	@GFXBitmap@read$qqrpxcul
 0x0040339c	MATCH	947	Dgfx/code/g_bitmap	@GFXBitmap@read$qqrp8StreamIOul
-0x0040339c	COPY	409	g_barray.cpp	@GFXBitmapArray@read$qqrp8StreamIOul	address already matched by Dgfx/code/g_bitmap: this copy is not the original's
-0x0040339c	COPY	808	g_bitmap.cpp	@GFXBitmap@read$qqrp8StreamIOul	address already matched by Dgfx/code/g_bitmap: this copy is not the original's
 0x00403750	MATCH	416	Dgfx/code/g_bitmap	@GFXBitmap@readMSBitmap$qqrp8StreamIOul
-0x00403750	COPY	444	g_bitmap.cpp	@GFXBitmap@readMSBitmap$qqrp8StreamIOul	address already matched by Dgfx/code/g_bitmap: this copy is not the original's
 0x004038f0	MATCH	98	Dgfx/code/g_bitmap	@GFXBitmap@write$qqrpxcul
-0x004038f0	COPY	99	g_bitmap.cpp	@GFXBitmap@write$qqrpxcul	address already matched by Dgfx/code/g_bitmap: this copy is not the original's
 0x00403954	MATCH	446	Dgfx/code/g_bitmap	@GFXBitmap@write$qqrp8StreamIOul
-0x00403954	COPY	447	g_bitmap.cpp	@GFXBitmap@write$qqrp8StreamIOul	address already matched by Dgfx/code/g_bitmap: this copy is not the original's
 0x00403b14	MATCH	517	Dgfx/code/g_bitmap	@GFXBitmap@writeMSBitmap$qqrp8StreamIOul
-0x00403b14	COPY	528	g_bitmap.cpp	@GFXBitmap@writeMSBitmap$qqrp8StreamIOul	address already matched by Dgfx/code/g_bitmap: this copy is not the original's
 0x00403d1c	MATCH	28	Dgfx/code/g_bitmap	@GFXBitmap@getSaveSize$qqrv
-0x00403d1c	COPY	28	g_bitmap.cpp	@GFXBitmap@getSaveSize$qqrv	address already matched by Dgfx/code/g_bitmap: this copy is not the original's
-0x00403d38	MATCH	49	g_bm.asm	_gfxBitmapInvert
+0x00403d38	MATCH	49	Dgfx/code/g_bm.asm	_gfxBitmapInvert
 0x00403d6c	MATCH	13	Dgfx/code/g_pal	@GFXPalette@notePaletteChanged$qqrv
-0x00403d6c	MATCH	13	g_pal.cpp	@GFXPalette@notePaletteChanged$qqrv
 0x00403d7c	MATCH	41	Dgfx/code/g_pal	@GFXPalette@isAllowed$xqqri
-0x00403d7c	MATCH	41	g_pal.cpp	@GFXPalette@isAllowed$xqqri
 0x00403da8	MATCH	252	Dgfx/code/g_pal	@GFXPalette@GetNearestColor$qqriii
-0x00403da8	MATCH	252	g_pal.cpp	@GFXPalette@GetNearestColor$qqriii
 0x00403ea4	MATCH	458	Dgfx/code/g_pal	@GFXPalette@$bctr$qqrv
-0x00403ea4	COPY	278	g_pal.cpp	@GFXPalette@$bctr$qqrv	address already matched by Dgfx/code/g_pal: this copy is not the original's
 0x00404070	MATCH	33	Dgfx/code/g_pal	@GFXPalette@set$qqrpx15tagPALETTEENTRY
-0x00404070	MATCH	33	g_pal.cpp	@GFXPalette@set$qqrpx15tagPALETTEENTRY
 0x00404094	MATCH	60	Dgfx/code/g_pal	@GFXPalette@set$qqrpx10tagRGBQUAD
-0x00404094	MATCH	60	g_pal.cpp	@GFXPalette@set$qqrpx10tagRGBQUAD
 0x004040d0	MATCH	22	Dgfx/code/g_pal	@GFXPalette@get$qqrp15tagPALETTEENTRY
-0x004040d0	MATCH	22	g_pal.cpp	@GFXPalette@get$qqrp15tagPALETTEENTRY
 0x004040e8	MATCH	43	Dgfx/code/g_pal	@GFXPalette@get$qqrp10tagRGBQUAD
-0x004040e8	MATCH	43	g_pal.cpp	@GFXPalette@get$qqrp10tagRGBQUAD
 0x00404114	MATCH	63	Dgfx/code/g_pal	@GFXPalette@create$qqrpx15tagPALETTEENTRY
-0x00404114	MATCH	63	g_pal.cpp	@GFXPalette@create$qqrpx15tagPALETTEENTRY
 0x00404154	MATCH	63	Dgfx/code/g_pal	@GFXPalette@create$qqrpx10tagRGBQUAD
-0x00404154	MATCH	63	g_pal.cpp	@GFXPalette@create$qqrpx10tagRGBQUAD
 0x00404194	MATCH	137	Dgfx/code/g_pal	@GFXPalette@load$qqrpxcul
-0x00404194	COPY	123	g_pal.cpp	@GFXPalette@load$qqrpxcul	address already matched by Dgfx/code/g_pal: this copy is not the original's
 0x00404220	MATCH	140	Dgfx/code/g_pal	@GFXPalette@load$qqrp8StreamIOul
-0x00404220	COPY	126	g_pal.cpp	@GFXPalette@load$qqrp8StreamIOul	address already matched by Dgfx/code/g_pal: this copy is not the original's
 0x004042ac	MATCH	118	Dgfx/code/g_pal	@GFXPalette@read$qqrpxcul
-0x004042ac	MATCH	118	g_pal.cpp	@GFXPalette@read$qqrpxcul
 0x00404324	MATCH	1176	Dgfx/code/g_pal	@GFXPalette@read$qqrp8StreamIOul
-0x00404324	COPY	1208	g_pal.cpp	@GFXPalette@read$qqrp8StreamIOul	address already matched by Dgfx/code/g_pal: this copy is not the original's
 0x004047bc	MATCH	90	Dgfx/code/g_pal	@GFXPalette@setWindowsColors$qqrv
-0x004047bc	MATCH	90	g_pal.cpp	@GFXPalette@setWindowsColors$qqrv
 0x00404818	MATCH	548	Dgfx/code/g_pal	@GFXPalette@readMSPal$qqrp8StreamIOul
-0x00404818	MATCH	548	g_pal.cpp	@GFXPalette@readMSPal$qqrp8StreamIOul
 0x00404a3c	MATCH	98	Dgfx/code/g_pal	@GFXPalette@write$qqrpxcul
-0x00404a3c	COPY	99	g_pal.cpp	@GFXPalette@write$qqrpxcul	address already matched by Dgfx/code/g_pal: this copy is not the original's
 0x00404aa0	MATCH	594	Dgfx/code/g_pal	@GFXPalette@write$qqrp8StreamIOul
-0x00404aa0	COPY	607	g_pal.cpp	@GFXPalette@write$qqrp8StreamIOul	address already matched by Dgfx/code/g_pal: this copy is not the original's
 0x00404cf4	MATCH	213	Dgfx/code/g_pal	@GFXPalette@writeMSPal$qqrp8StreamIOul
-0x00404cf4	MATCH	213	g_pal.cpp	@GFXPalette@writeMSPal$qqrp8StreamIOul
 0x00404dcc	MATCH	49	Dgfx/code/g_pal	@GFXPalette@initQuantizationInfo$qqrv
-0x00404dcc	MATCH	49	g_pal.cpp	@GFXPalette@initQuantizationInfo$qqrv
 0x00404e00	MATCH	26	Dgfx/code/g_pal	@GFXPalette@stripQuantizationInfo$qqrv
-0x00404e00	MATCH	26	g_pal.cpp	@GFXPalette@stripQuantizationInfo$qqrv
 0x00404e1c	MATCH	30	memchr.ASM	___org_memchr
 0x00404e3c	MATCH	36	memcpy.ASM	___org_memcpy
 0x00404e60	MATCH	74	memmove.ASM	___org_memmove

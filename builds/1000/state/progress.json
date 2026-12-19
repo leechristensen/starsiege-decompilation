@@ -1,8 +1,8 @@
 {
  "functions": {
-  "MATCH": 16078,
-  "COPY": 255,
-  "UNUSED": 652
+  "MATCH": 14747,
+  "COPY": 30,
+  "UNUSED": 628
  },
  "open": 0,
  "text_bytes_matched": 2830336,
@@ -14,16 +14,6 @@
   "fill": 2196,
   "padding": 20822
  },
- "image": {
-  "file_differ": 0,
-  "identical": true,
-  "sha256": "42569d3408848481f994cf7684135d18a286a33554845d574e326711b8a8a298",
-  "text_even": 0,
-  "data_even": 0,
-  "text_linked": 0,
-  "data_linked": 0,
-  "open_items": 0,
-  "other_items": 0
- },
- "image_note": "image (the last link, current): .text 0 and .data 0 bytes differ with the open functions at their original size (0 open functions of another size, 0 items of other causes); as linked .text 0, .data 0; the file is identical"
+ "image": null,
+ "image_note": "image: not measured (link.order changed since the last link): `ssm link` and `ssm image` measure it"
 }

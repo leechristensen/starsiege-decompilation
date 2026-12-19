@@ -13,7 +13,6 @@
 0x004019a8	WinMain
 0x00401bd0	@BitVector@set$qqrii
 0x00401c54	@Phoenix_Assert@$bctr$qqrv
-0x00401cd4	@GFXBitmapArray@$bdtr$qqrv
 0x00401cd4	@Phoenix_Assert@$bdtr$qqrv
 0x00401cf8	@Phoenix_Assert@atExit$qqrv
 0x00401cfc	@Phoenix_Assert@setFlags$qqrul
@@ -91,7 +90,6 @@
 0x004030ec	@GFXBitmap@load$qqrpxcul
 0x0040320c	@GFXBitmap@load$qqrp8StreamIOul
 0x0040332c	@GFXBitmap@read$qqrpxcul
-0x0040332c	@GFXBitmapArray@read$qqrpxcul
 0x0040339c	@GFXBitmap@read$qqrp8StreamIOul
 0x00403750	@GFXBitmap@readMSBitmap$qqrp8StreamIOul
 0x004038f0	@GFXBitmap@write$qqrpxcul

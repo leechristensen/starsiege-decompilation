@@ -396,25 +396,21 @@
 0x0040d4d0	MATCH	137	Core/code/resManager	@RawData@$bctr$qr8StreamIOi
 0x0040d574	MATCH	48	Core/code/resManager	@RawData@$bdtr$qv
 0x0040d5e8	MATCH	68	-	@%VectorPtr$tp12ResourceType%@$bdtr$qv
-0x0040d62c	MATCH	49	g_bm.asm	_gfxBitmapInvert
+0x0040d62c	MATCH	49	Dgfx/code/g_bm.asm	_gfxBitmapInvert
 0x0040d660	MATCH	280	Dgfx/code/palMap	_STCON0_
 0x0040d778	MATCH	51	Dgfx/code/palMap	_STDES0_
 0x0040d7ac	MATCH	10	Dgfx/code/palMap	@PaletteMap@getClass$qv
-0x0040d7ac	COPY	6	palMap.cpp	@PaletteMap@getClass$qqrv	address already matched by Dgfx/code/palMap: this copy is not the original's
 0x0040d7b8	MATCH	404	Dgfx/code/palMap	@PaletteMap@$bctr$qv
 0x0040d94c	MATCH	55	Dgfx/code/palMap	@BitVector@$bctr$qv
 0x0040d984	MATCH	68	Dgfx/code/palMap	@BitVector@$bdtr$qv
 0x0040d9c8	MATCH	35	Dgfx/code/palMap	@BitVector@setSize$qi
 0x0040d9ec	MATCH	41	Dgfx/code/palMap	@BitVector@set$qv
 0x0040da34	MATCH	10	Dgfx/code/palMap	@PaletteMap@version$qv
-0x0040da34	COPY	6	palMap.cpp	@PaletteMap@version$qqrv	address already matched by Dgfx/code/palMap: this copy is not the original's
 0x0040da40	MATCH	309	Dgfx/code/palMap	@PaletteMap@read$qr8StreamIOii
-0x0040da40	COPY	329	palMap.cpp	@PaletteMap@read$qqrr8StreamIOii	address already matched by Dgfx/code/palMap: this copy is not the original's
 0x0040db78	MATCH	14	Dgfx/code/palMap	@BitVector@begin$qv
 0x0040db88	MATCH	22	Dgfx/code/palMap	@StreamIO@read$qpf
 0x0040dba0	MATCH	59	Dgfx/code/palMap	@StreamIO@read$qp4bool
 0x0040dbdc	MATCH	307	Dgfx/code/palMap	@PaletteMap@write$qr8StreamIOii
-0x0040dbdc	COPY	344	palMap.cpp	@PaletteMap@write$qqrr8StreamIOii	address already matched by Dgfx/code/palMap: this copy is not the original's
 0x0040dd10	MATCH	23	Dgfx/code/palMap	@StreamIO@write$qf
 0x0040dd28	MATCH	31	Dgfx/code/palMap	@StreamIO@write$q4bool
 0x0040dd48	MATCH	82	-	@%Vector$tui%@$bctr$qs
@@ -456,45 +452,29 @@
 0x0040fe8b	MATCH	524	Dgfx/code/g_font	_STCON0_
 0x00410097	MATCH	100	Dgfx/code/g_font	_STDES0_
 0x004100fc	MATCH	10	Dgfx/code/g_font	@GFXFont@getClass$qv
-0x004100fc	COPY	6	g_font.cpp	@GFXFont@getClass$qqrv	address already matched by Dgfx/code/g_font: this copy is not the original's
 0x00410108	MATCH	206	Dgfx/code/g_font	@GFXFont@$bctr$qv
 0x004101d8	MATCH	33	Dgfx/code/g_font	@Point2I@$bctr$qv
 0x00410214	MATCH	181	Dgfx/code/g_font	@GFXFont@$bdtr$qv
 0x004102cc	MATCH	780	Dgfx/code/g_font	@GFXFont@getCharInfo$qippx9GFXBitmapp5RectIpp14tagGFXCharInfo
-0x004102cc	COPY	935	g_font.cpp	@GFXFont@getCharInfo$qqrippx9GFXBitmapp5RectIpp14tagGFXCharInfo	address already matched by Dgfx/code/g_font: this copy is not the original's
 0x004105d8	MATCH	23	Dgfx/code/g_font	@max_UInt8$qucuc
 0x004105f0	MATCH	92	Dgfx/code/g_font	@RectI@$bctr$qllll
 0x0041064c	MATCH	204	Dgfx/code/g_font	@GFXFont@getStrWidth$qpxv
-0x0041064c	COPY	135	g_font.cpp	@GFXFont@getStrWidth$qqrpxv	address already matched by Dgfx/code/g_font: this copy is not the original's
 0x00410718	MATCH	55	Dgfx/code/g_font	@RectI@$bctr$qv
 0x00410750	MATCH	176	Dgfx/code/g_font	@GFXFont@getStrHeight$qpxv
-0x00410750	COPY	120	g_font.cpp	@GFXFont@getStrHeight$qqrpxv	address already matched by Dgfx/code/g_font: this copy is not the original's
 0x00410800	MATCH	61	Dgfx/code/g_font	@GFXFont@remapColors$qpuc
-0x00410800	COPY	41	g_font.cpp	@GFXFont@remapColors$qqrpuc	address already matched by Dgfx/code/g_font: this copy is not the original's
 0x00410840	MATCH	20	Dgfx/code/g_font	@GFXFont@remapColors$qp10GFXPalette
-0x00410840	COPY	10	g_font.cpp	@GFXFont@remapColors$qqrp10GFXPalette	address already matched by Dgfx/code/g_font: this copy is not the original's
 0x00410854	MATCH	20	Dgfx/code/g_font	@GFXFont@shadeColors$qp10GFXPalette
-0x00410854	COPY	10	g_font.cpp	@GFXFont@shadeColors$qqrp10GFXPalette	address already matched by Dgfx/code/g_font: this copy is not the original's
 0x00410868	MATCH	77	Dgfx/code/g_font	@GFXFont@setForeColor$ql
-0x00410868	COPY	51	g_font.cpp	@GFXFont@setForeColor$qqrl	address already matched by Dgfx/code/g_font: this copy is not the original's
 0x004108b8	MATCH	81	Dgfx/code/g_font	@GFXFont@setBackColor$ql
-0x004108b8	COPY	51	g_font.cpp	@GFXFont@setBackColor$qqrl	address already matched by Dgfx/code/g_font: this copy is not the original's
 0x0041090c	MATCH	451	Dgfx/code/g_font	@GFXFont@read$qr8StreamIOii
-0x0041090c	COPY	369	g_font.cpp	@GFXFont@read$qqrr8StreamIOii	address already matched by Dgfx/code/g_font: this copy is not the original's
 0x00410ad0	MATCH	97	Dgfx/code/g_font	@GFXFont@load$qp8StreamIO
 0x00410b8c	MATCH	203	Dgfx/code/g_font	@GFXFont@write$qr8StreamIOii
-0x00410b8c	COPY	176	g_font.cpp	@GFXFont@write$qqrr8StreamIOii	address already matched by Dgfx/code/g_font: this copy is not the original's
 0x00410c58	MATCH	10	Dgfx/code/g_font	@GFXFont@version$qv
-0x00410c58	COPY	6	g_font.cpp	@GFXFont@version$qqrv	address already matched by Dgfx/code/g_font: this copy is not the original's
 0x00410c64	MATCH	103	Dgfx/code/g_font	@SetMonoBits$qp9GFXBitmapululull
 0x00410ccc	MATCH	10	Dgfx/code/g_font	@GFXObsoleteFont@getClass$qv
-0x00410ccc	COPY	6	g_font.cpp	@GFXObsoleteFont@getClass$qqrv	address already matched by Dgfx/code/g_font: this copy is not the original's
 0x00410cd8	MATCH	73	Dgfx/code/g_font	@GFXObsoleteFont@read$qr8StreamIOii
-0x00410cd8	COPY	12	g_font.cpp	@GFXObsoleteFont@read$qqrr8StreamIOii	address already matched by Dgfx/code/g_font: this copy is not the original's
 0x00410d24	MATCH	7	Dgfx/code/g_font	@GFXObsoleteFont@version$qv
-0x00410d24	COPY	3	g_font.cpp	@GFXObsoleteFont@version$qqrv	address already matched by Dgfx/code/g_font: this copy is not the original's
 0x00410d2c	MATCH	10	Dgfx/code/g_font	@GFXObsoleteFont@write$qr8StreamIOii
-0x00410d2c	COPY	12	g_font.cpp	@GFXObsoleteFont@write$qqrr8StreamIOii	address already matched by Dgfx/code/g_font: this copy is not the original's
 0x00410d38	MATCH	25	Dgfx/code/g_font	@Point2I@$bcall$qll
 0x00410e78	MATCH	68	-	@Persistent@%TaggedClass$t15GFXObsoleteFont%@$bdtr$qv
 0x00410ebc	MATCH	68	-	@Persistent@%TaggedClass$t7GFXFont%@$bdtr$qv
@@ -521,21 +501,13 @@
 0x004122cc	MATCH	72	Dgfx/code/gfxRes	@ResourceTypeGFXBitmapArray@$bctr$qpxc
 0x00412314	MATCH	72	Dgfx/code/gfxRes	@ResourceTypeGFXFont@$bctr$qpxc
 0x0041235c	MATCH	18	Dgfx/code/gfxRes	@ResourceTypeGFXBitmap@construct$qp8StreamIOi
-0x0041235c	COPY	13	gfxRes.cpp	@ResourceTypeGFXBitmap@construct$qqrp8StreamIOi	address already matched by Dgfx/code/gfxRes: this copy is not the original's
 0x00412370	MATCH	43	Dgfx/code/gfxRes	@ResourceTypeGFXBitmap@destruct$qpv
-0x00412370	COPY	133	gfxRes.cpp	@ResourceTypeGFXBitmap@destruct$qqrpv	address already matched by Dgfx/code/gfxRes: this copy is not the original's
 0x0041239c	MATCH	18	Dgfx/code/gfxRes	@ResourceTypeGFXBitmapArray@construct$qp8StreamIOi
-0x0041239c	COPY	10	gfxRes.cpp	@ResourceTypeGFXBitmapArray@construct$qqrp8StreamIOi	address already matched by Dgfx/code/gfxRes: this copy is not the original's
 0x004123b0	MATCH	43	Dgfx/code/gfxRes	@ResourceTypeGFXBitmapArray@destruct$qpv
-0x004123b0	COPY	13	gfxRes.cpp	@ResourceTypeGFXBitmapArray@destruct$qqrpv	address already matched by Dgfx/code/gfxRes: this copy is not the original's
 0x004123dc	MATCH	18	Dgfx/code/gfxRes	@ResourceTypeGFXPalette@construct$qp8StreamIOi
-0x004123dc	COPY	10	gfxRes.cpp	@ResourceTypeGFXPalette@construct$qqrp8StreamIOi	address already matched by Dgfx/code/gfxRes: this copy is not the original's
 0x004123f0	MATCH	67	Dgfx/code/gfxRes	@ResourceTypeGFXPalette@destruct$qpv
-0x004123f0	COPY	67	gfxRes.cpp	@ResourceTypeGFXPalette@destruct$qqrpv	address already matched by Dgfx/code/gfxRes: this copy is not the original's
 0x00412434	MATCH	14	Dgfx/code/gfxRes	@ResourceTypeGFXFont@construct$qp8StreamIOi
-0x00412434	COPY	8	gfxRes.cpp	@ResourceTypeGFXFont@construct$qqrp8StreamIOi	address already matched by Dgfx/code/gfxRes: this copy is not the original's
 0x00412444	MATCH	67	Dgfx/code/gfxRes	@ResourceTypeGFXFont@destruct$qpv
-0x00412444	COPY	13	gfxRes.cpp	@ResourceTypeGFXFont@destruct$qqrpv	address already matched by Dgfx/code/gfxRes: this copy is not the original's
 0x004126a4	MATCH	68	Dgfx/code/gfxRes	@ResourceTypeGFXFont@$bdtr$qv
 0x004126e8	MATCH	68	Dgfx/code/gfxRes	@ResourceTypeGFXBitmapArray@$bdtr$qv
 0x0041272c	MATCH	68	Dgfx/code/gfxRes	@ResourceTypeGFXPalette@$bdtr$qv

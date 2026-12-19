@@ -420,7 +420,6 @@
 0x0040a300	@%Vector$t36Persistent@AbstractTaggedClass@Field%@$bctr$qqrs
 0x0040a31c	@GFXBitmap@create$qqrlll
 0x0040a424	@GFXBitmap@load$qqrp8StreamIOul
-0x0040a424	@GFXBitmap@load$qqrpxcul
 0x0040a564	@GFXBitmap@read$qqrp8StreamIOul
 0x0040a88c	@GFXBitmap@readMSBitmap$qqrp8StreamIOul
 0x0040aa48	@GFXBitmap@write$qqrp8StreamIOul
@@ -431,7 +430,6 @@
 0x0040ae84	@GFXBitmapArray@$bdtr$qqrv
 0x0040aea8	@GFXBitmapArray@free$qqrv
 0x0040afb8	@GFXBitmapArray@load$qqrp8StreamIOul
-0x0040afb8	@GFXBitmapArray@load$qqrpxcul
 0x0040b004	@GFXBitmapArray@read$qqrp8StreamIOul
 0x0040b1a0	@GFXBitmapArray@flattenRemap$qqrv
 0x0040b270	@GFXBitmapArray@write$qqrp8StreamIOul

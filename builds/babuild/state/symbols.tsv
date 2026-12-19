@@ -124,7 +124,6 @@
 0x004034d0	@GFXBitmap@load$qqrpxcul
 0x00403610	@GFXBitmap@load$qqrp8StreamIOul
 0x00403750	@GFXBitmap@read$qqrpxcul
-0x00403750	@GFXBitmapArray@read$qqrpxcul
 0x004037c0	@GFXBitmap@read$qqrp8StreamIOul
 0x00403ae8	@GFXBitmap@readMSBitmap$qqrp8StreamIOul
 0x00403ca4	@GFXBitmap@write$qqrp8StreamIOul
@@ -135,12 +134,9 @@
 0x004040e0	@GFXBitmapArray@$bdtr$qqrv
 0x00404104	@GFXBitmapArray@free$qqrv
 0x00404214	@GFXBitmapArray@load$qqrp8StreamIOul
-0x00404214	@GFXBitmapArray@load$qqrpxcul
 0x00404260	@GFXBitmapArray@read$qqrp8StreamIOul
 0x004043fc	@GFXBitmapArray@flattenRemap$qqrv
-0x004044cc	@GFXBitmap@write$qqrpxcul
 0x004044cc	@GFXBitmapArray@write$qqrpxcul
-0x004044cc	@GFXPalette@write$qqrpxcul
 0x00404530	@GFXBitmapArray@write$qqrp8StreamIOul
 0x004046a0	@GFXBitmapArray@getSaveSize$qqrv
 0x00404864	@GFXFont@getClass$qqrv

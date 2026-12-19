@@ -1,7 +1,7 @@
 {
  "functions": {
   "MATCH": 1091,
-  "COPY": 36,
+  "COPY": 12,
   "UNUSED": 128
  },
  "open": 0,
