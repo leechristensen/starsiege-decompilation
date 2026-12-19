@@ -19,7 +19,7 @@ def in_view(rel):
     return os.path.join(c.src, rel[len("src/"):]) if rel.startswith("src/") else os.path.abspath(rel)
 
 FILE = "src/game/code/ssMountableTypes.cpp"
-WHAT = "ssDescribeSingleMountedType"     # MATCH at 0x0041a5a4: i EDX, slot EAX, matchingBitCount and descriptionTag EBX
+WHAT = "describeSingleMountedType"     # MountPoint::, MATCH at 0x0041a5a4: i EDX, matchingBitCount and descriptionTag EBX
 # (two loops, four named candidates, no stand-in; registerOrReplaceEntry served until its `(void) manager;` went)
 # a variant that breaks the match: descriptionTag declared (and zeroed) at the top, live across the first loop
 BREAK = (("   Int32 matchingBitCount = 0;", "   Int32 descriptionTag = 0;\n   Int32 matchingBitCount = 0;"),
@@ -413,13 +413,56 @@ void f( Node *list, Perm *perm, Int32 count )
 
 
 PAD_FILE = "src/game/code/ssPilotSummary.cpp"
-PAD_SUB = ("newExtent = Point2I( ctl->extent.x, ( (TextFormat *) ctl )->getHeight() );",
-           "newExtent.set( ctl->extent.x, ( (TextFormat *) ctl )->getHeight() );")
+# GuiPilotSummaryCtrl::load as at 172f013 and a9ffbe3 (2026-12-02; that history is gone), from today's text: the bio
+# control through `ctl` in both, as it was then; the head and skill controls through `ctl` (172f013, with its
+# `newExtent = Point2I( .. )` already written `newExtent.set( .. )`) or through pointers of their own (a9ffbe3)
+PAD_BIO = (("   TextFormat *bio = (TextFormat *) root->getContentControl()->findControlWithTag( IDPSC_CTRL_FORMAT_BIO );\n"
+            "   bio->formatControlString( pilot->bioRichText ? pilot->bioRichText : empty, bio->extent.x );\n"
+            "   newExtent.set( bio->extent.x, bio->getHeight() );\n"
+            "   bio->resize( Point2I( bio->position.x, y ), newExtent );\n",
+            "   ctl = root->getContentControl()->findControlWithTag( IDPSC_CTRL_FORMAT_BIO );\n"
+            "   ( (TextFormat *) ctl )->formatControlString( pilot->bioRichText ? pilot->bioRichText : empty, ctl->extent.x );\n"
+            "   newExtent.set( ctl->extent.x, ( (TextFormat *) ctl )->getHeight() );\n"
+            "   ctl->resize( Point2I( ctl->position.x, y ), newExtent );\n"),
+           ("   newExtent.set( extent.x, bio->position.y + bio->extent.y );",
+            "   newExtent.set( extent.x, ctl->position.y + ctl->extent.y );"),
+           ("   bio->setUpdate();", "   ctl->setUpdate();"))
+PAD_OLD = (("   GuiHeadAnimate *head = (GuiHeadAnimate *) root->getContentControl()->findControlWithTag( IDPSC_CTRL_ANIMATE_HEAD );\n"
+            "   head->loadSmackerMovie( pilot->headMedia );\n"
+            "   head->setSeekToEnd( true );\n",
+            "   Control *ctl = root->getContentControl()->findControlWithTag( IDPSC_CTRL_ANIMATE_HEAD );\n"
+            "   ( (GuiHeadAnimate *) ctl )->loadSmackerMovie( pilot->headMedia );\n"
+            "   ( (GuiHeadAnimate *) ctl )->setSeekToEnd( true );\n"),
+           ("   Control *ctl = root->getContentControl()->findControlWithTag( IDPSC_CTRL_TEXT_NAME );",
+            "   ctl = root->getContentControl()->findControlWithTag( IDPSC_CTRL_TEXT_NAME );"))
+PAD_NEW = (("   ctl = root->getContentControl()->findControlWithTag( IDPSC_CTRL_TEXT_PILOT );\n"
+            "   ( (SimpleText *) ctl )->setText( pilot->pilotSkillLabel() ? pilot->pilotSkillLabel() : empty );\n",
+            "   SimpleText *skill = (SimpleText *) root->getContentControl()->findControlWithTag( IDPSC_CTRL_TEXT_PILOT );\n"
+            "   skill->setText( pilot->pilotSkillLabel() ? pilot->pilotSkillLabel() : empty );\n"),)
 
 
-def _git_show(rev, path):
-    import subprocess
-    return subprocess.run(["git", "show", "%s:%s" % (rev, path)], cwd=ROOT, capture_output=True, text=True).stdout
+OLD_TEXTS = "reference/alloc/old-texts"
+
+
+def old_text(name):
+    """An excerpt of a file as it stood before a match (reference/alloc/old-texts): its first line names the file,
+    the lines and the commit; the text comes back with the lines before the excerpt blank, so every line keeps its
+    number.  The history it was taken from is not every checkout's (the published tree has none of it)."""
+    import re
+    with open(os.path.join(ROOT, OLD_TEXTS, name), newline="", encoding="latin-1") as f:
+        head, body = f.read().split("\n", 1)
+    first = int(re.search(r" lines (\d+)-\d+", head).group(1))
+    return "\n" * (first - 1) + body
+
+
+def edited(path, subs):
+    """The text of `path` (its view's file) with each (old, new) replaced, each old once."""
+    with open(in_view(path), newline="", encoding="latin-1") as f:
+        text = f.read()
+    for old, new in subs:
+        assert text.count(old) == 1, "%s: %r occurs %d times: rewrite the fixture" % (path, old, text.count(old))
+        text = text.replace(old, new)
+    return text
 
 
 def section_armed(cfg):
@@ -464,10 +507,7 @@ def section_pad(cfg):
     instruction (599 of 605, 2241 bytes).  Five debugged compiles."""
     good = True
     src = in_view(PAD_FILE)
-    old, new = _git_show("172f013", PAD_FILE), _git_show("a9ffbe3", PAD_FILE)
-    if not check(old.count(PAD_SUB[0]) == 1 and new, "the texts of 172f013 and a9ffbe3"):
-        return False
-    old = old.replace(*PAD_SUB)
+    old, new = edited(PAD_FILE, PAD_BIO + PAD_OLD), edited(PAD_FILE, PAD_BIO + PAD_NEW)
     # one table at a time: a variant's copy lives in the listing's scratch, which the next table() replaces
     t, why = alloc.table(cfg, src, "0x004dbd40", old)
     if not check(t is not None, "the table of the old text (%s)" % (why or "")):
@@ -549,9 +589,9 @@ def section_table(cfg):
         good = False
     # a file-static function: --rewrite scores it (the debugged compile did not fail; the unit was not found by the
     # table's mangled name).  self (c11, 3.00) put just above n (c10, 3.01) gives the original's code
-    # (its text before it matched as a Vehicle member, 0ea8ee05^)
-    src = in_view("src/game/code/ssSquadCommand.cpp")
-    t, why = alloc.table(cfg, src, "0x004adb90", _git_show("0ea8ee05^", "src/game/code/ssSquadCommand.cpp") or None)
+    # (its text before it matched as a Vehicle member: today's text with the member put back as that static, SQUAD_OLD)
+    src = in_view(SQUAD_FILE)
+    t, why = alloc.table(cfg, src, "0x004adb90", edited(SQUAD_FILE, SQUAD_OLD))
     if check(t is not None, "the table of ssRunCallbackOverSetMembers (%s)" % (why or "")):
         res = alloc.cmd_rewrite(cfg, src, t, ["c11@7"], log=lambda s: None)
         good &= check(res[0][1] is not None and res[0][1]["status"] == "DIFF" and res[1][1] is not None
@@ -560,6 +600,21 @@ def section_table(cfg):
     else:
         good = False
     return good
+
+
+SQUAD_FILE = "src/game/code/ssSquadCommand.cpp"
+# Vehicle::runCallbackOverSetMembers as the file-static ssRunCallbackOverSetMembers( Vehicle *self, .. ) it was before
+# it matched as a member (2026-12-08): a prototype beside its twin's, the switch arm's call, `self->` for the implicit this
+SQUAD_OLD = (("static bool runCallbackOverSet( Vehicle *self, SSObjectEvent *ev );\n",
+              "static bool runCallbackOverSet( Vehicle *self, SSObjectEvent *ev );\n"
+              "static bool ssRunCallbackOverSetMembers( Vehicle *self, SSObjectEvent *ev );\n"),
+             ("return runCallbackOverSetMembers( ev );", "return ssRunCallbackOverSetMembers( this, ev );"),
+             ("bool Vehicle::runCallbackOverSetMembers( SSObjectEvent *ev )\n{\n   Int32 n = 1;\n"
+              "   for( SimSetIterator itr( (SimSet *) getGroup() ); *itr; ++itr )",
+              "static bool ssRunCallbackOverSetMembers( Vehicle *self, SSObjectEvent *ev )\n{\n   Int32 n = 1;\n"
+              "   for( SimSetIterator itr( (SimSet *) self->getGroup() ); *itr; ++itr )"),
+             ("      if( getId() != h->getId() )\n      {\n         issueFormation( h, ev->targetId,",
+              "      if( self->getId() != h->getId() )\n      {\n         issueFormation( h, ev->targetId,"))
 
 
 def _solve_with(n, gives, limit=80):
@@ -1542,7 +1597,7 @@ def section_variants_pick(cfg):
         v = livemod.variant_text(cfg, a, src)
         good &= check(v is not None and v[0] == text.replace(old, BREAK[0][1], 1) and "first" in v[1],
                       "alloc --variants F --pick first: the picked block's text is compiled (%s)" % (v and v[1]))
-        r = subprocess.run([os.path.join(ROOT, "bin", "ssm"), "alloc", FILE, WHAT, "--table", "--variants", vf],
+        r = subprocess.run([os.path.join(ROOT, "bin", "ssm"), "alloc", in_view(FILE), WHAT, "--table", "--variants", vf],
                            capture_output=True, text=True)
         good &= check(r.returncode != 0 and "--pick LABEL" in r.stdout + r.stderr and "'first'" in r.stdout + r.stderr,
                       "alloc --variants without --pick names the labels (%s)" % (r.stdout + r.stderr).strip()[-120:])
@@ -1664,7 +1719,8 @@ def section_frame_verdict():
 
 
 # ssVehicleStatsFitCaps as it stood before it matched (d34b0d56^), with that revision's rounding macro.  The whole old
-# file no longer compiles against today's headers, so the fixture is today's file with this one function put back.
+# file no longer compiles against today's headers, so the fixture is today's file with this one function put back in
+# place of what it became (Vehicle::statsFitCaps, whose definition goes; its declaration and callers stay).
 FRAME_OPEN_OLD = """#define SS_STAT_ROUND1_OLD( x ) ( (long double) (Int32) ( ( ( x ) + 0.05f ) * 10.0f ) * 0.1L )
 //@WRITTEN 0x00479eb4 ssVehicleStatsFitCaps
 bool ssVehicleStatsFitCaps( Vehicle *vehicle, float capMass, float addMass, float capCombat,
@@ -1693,8 +1749,7 @@ def section_frame_open(cfg):
     home before `have`."""
     with open(in_view("src/game/code/ssVehicleModule.cpp"), errors="replace") as f:
         now = f.read()
-    marker = "//@WRITTEN 0x00479eb4 ssVehicleStatsFitCaps\n"
-    a = now.find(marker)
+    a = now.find("//@WRITTEN 0x00479eb4 ")
     b = now.find("\n}\n", a) if a >= 0 else -1
     if b < 0:
         return check(False, "--frame on ssVehicleStatsFitCaps: the function's marker is no longer in the file")
@@ -1712,7 +1767,8 @@ def section_frame_open(cfg):
 
 # --source --target (ssm/wsolve.py): the five functions that matched by weight-only rewrites, from the text each proof
 # was run on (the table rewrite that said what the original's table is), with the compiler's table of that text kept in
-# reference/alloc/solve-source-tables-2026-12-03.json (no debugger needed).  `answer`: the rewrites of the match that the
+# reference/alloc/solve-source-tables-2026-12-03.json (no debugger needed; its `rev` names the commit of history since
+# rewritten: the text is reference/alloc/old-texts/wsolve-<case>.cpp).  `answer`: the rewrites of the match that the
 # model must put among the combinations it compiles first (the code-only rewrite a round adds is not the model's:
 # ChatPlugin's flushChannel branch sense, L352 reversecond [flip])
 WSOLVE_TABLES = "reference/alloc/solve-source-tables-2026-12-03.json"
@@ -1752,9 +1808,11 @@ WSOLVE_ANSWERS = {
 
 
 def _wsolve_text(name, case):
-    """The text a known answer's proof ran on: the commit before the match, with the form the proof had (Damage::repair's
-    self arm first, ChatPlugin's killChannel `<=` with the delete in the else)."""
-    text = _git_show(case["rev"], case["file"])
+    """The text a known answer's proof ran on: the commit before the match (its excerpt in reference/alloc/old-texts,
+    the function and 60 lines either side: the model reads no further, but the file's own spelling of NULL is among
+    them), with the form the proof had (Damage::repair's self arm first, ChatPlugin's killChannel `<=` with the delete
+    in the else)."""
+    text = old_text("wsolve-%s.cpp" % name)
     if name == "chat":
         a, b, c, d = WSOLVE_CHAT
         assert text.count(a) == 1 and text.count(c) == 1
@@ -1972,8 +2030,8 @@ def main():
     cfg = config.Config()
     # an address names a file-static function: state/ has its plain name, the listing a mangled proc name
     from ssm import live as livemod
-    got, why = livemod.select(cfg, ["@ssAddVehicleQuotaAtTier$qpxn8SaveGame9Inventoryl", "@other$qv"], "0x004f0c48")
-    good &= check(got == ["@ssAddVehicleQuotaAtTier$qpxn8SaveGame9Inventoryl"],
+    got, why = livemod.select(cfg, ["@addVehicleQuotaAtTier$qpxn8SaveGame9Inventoryl", "@other$qv"], "0x004f0c48")
+    good &= check(got == ["@addVehicleQuotaAtTier$qpxn8SaveGame9Inventoryl"],
                   "an address selects a file-static function's proc (%s)" % (got or why))
     good &= section_variants_pick(cfg)
     # each run its own scratch, under the lane's directory; a killed run's is removed by the next
@@ -2001,7 +2059,7 @@ def main():
     # two solves started together in one checkout and one lane both finish (they shared alloc/solve-0, and
     # one's cleanup deleted the other's gdb script)
     import subprocess
-    runs = [subprocess.Popen([os.path.join(ROOT, "bin", "ssm"), "alloc", FILE, w, "--solve", "--limit", "2", "-j", "1"],
+    runs = [subprocess.Popen([os.path.join(ROOT, "bin", "ssm"), "alloc", in_view(FILE), w, "--solve", "--limit", "2", "-j", "1"],
                              stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
             for w in (WHAT, "findRegistryEntryByKey")]
     outs = [p.communicate()[0] for p in runs]
@@ -2099,14 +2157,14 @@ def main():
     s = t["dump"]["SORTED"]
     col = {e.rec: e for e in t["dump"]["COLOURED"]}
     got = {e.name: col[e.rec].reg() for e in s if not e.temp}
-    want = {"i": "EDX", "slot": "EAX", "matchingBitCount": "EBX", "descriptionTag": "EBX"}
+    want = {"i": "EDX", "this": "EAX", "matchingBitCount": "EBX", "descriptionTag": "EBX"}
     good &= check(all(got.get(k) == v for k, v in want.items()), "a matched function: the table's registers are its code's (%s)" % got)
     live = {v: var.regs for v, var in t["fn"].vars.items()}
     good &= check(all(got[k] in live.get(k, []) for k in want), "the same registers as the listing's ?live comments")
     good &= check(all(s[k].w >= s[k + 1].w for k in range(len(s) - 1)), "the sorted table is descending")
     model = [r[0] for r in t["fn"].weights() if r[0] in want]
     comp = [e.name for e in s if e.name in want]
-    good &= check(model == comp, "the live model orders i, slot, matchingBitCount, descriptionTag as the compiler does (%s; compiler %s)" % (model, comp))
+    good &= check(model == comp, "the live model orders i, this, matchingBitCount, descriptionTag as the compiler does (%s; compiler %s)" % (model, comp))
     base, dump = alloc.compile_scored(cfg, src, WHAT, t["ordinal"], [], 0)
     good &= check(base is not None and base[0] == "MATCH", "the object compiled under the debugger, unchanged, matches")
     k = next(i for i, e in enumerate(s) if e.name == "descriptionTag")

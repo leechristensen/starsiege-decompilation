@@ -4,7 +4,9 @@
 
 `ssHudMtrRadar.cpp` opens with the ten `static` functions of the query headers, and the original has
 the same ten, byte for byte, at 0x00516af0 .. 0x00516bc8, immediately before the `HudMtrRadar`
-constructor at 0x00516be4, which is DIFF.  The file is judged alone (as `ssm tu` judges it):
+constructor at 0x00516be4.  The constructor has matched since (2026-12-09), so every case makes it DIFF
+in the loaded object: one fixed byte of it changed, its `//@` marker keeping its address.  The file is
+judged alone (as `ssm tu` judges it):
 
 - positive: the ten are placed at the original's addresses and MATCH;
 - negative: one fixed byte of one function of the run changed in the loaded object (the first, a
@@ -25,12 +27,14 @@ WANT = [0x00516af0, 0x00516b08, 0x00516b10, 0x00516b20, 0x00516b48, 0x00516b64, 
 
 
 def judge(cfg, image, obj, src, change=None):
-    """Load the object afresh, let `change(units)` alter it, resolve it alone; the code units in order."""
+    """Load the object afresh, make the constructor DIFF and let `change(units)` alter it too, resolve it
+    alone; the code units in order."""
     scanmod._IMG, scanmod._ROOT, scanmod._SOURCES = image, cfg.obj, {label_of(cfg, src): src}
     path, err, loaded = scanmod._load(obj)
     assert err is None, err
     objs = [o for o, _ in loaded]
     units = [u for _, us in loaded for u in us]
+    flip(len(WANT))(units)
     if change:
         change(units)
     seeds = load_symbols(cfg)

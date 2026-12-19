@@ -52,20 +52,42 @@ u = matched[0]
 data, un, calls = flow.link(u, u.va, {}, None)
 check(len(un) > 0 or not u.fixups(), "with no symbol table the operands are reported unresolved, not guessed")
 
-# --- a callee that is open (DIFF or REF) elsewhere has the address state/functions.tsv gives it
-fns = flow.state_functions(cfg)
-check(fns.get("@ssVehicleStatsFitCaps$qqrp7Vehicleffff") == 0x00479eb4,
-      "state_functions: a DIFF function's address by its linker name (ssVehicleStatsFitCaps, 0x00479eb4)")
+# --- a callee that is open (DIFF or REF) elsewhere has the address state/functions.tsv gives it.  Every function has
+# matched since (Vehicle::statsFitCaps, 0x00479eb4, on 2026-12-08), so the case is made: a copy of state/functions.tsv
+# with its row DIFF, and handleTargetedVehicleEvent linked with a symbol table that lacks it, as state/symbols.tsv
+# lacks an open function
+import shutil  # noqa: E402
+import tempfile  # noqa: E402
+import types  # noqa: E402
+FIT, FIT_VA = "@Vehicle@statsFitCaps$qqrffff", 0x00479eb4
+open_state = tempfile.mkdtemp(prefix="test_flow_state_")
+with open(os.path.join(cfg.state, "functions.tsv")) as fh, open(os.path.join(open_state, "functions.tsv"), "w") as out:
+    made = 0
+    for line in fh:
+        f_ = line.split("\t")
+        if len(f_) > 4 and f_[0] == "0x%08x" % FIT_VA and f_[4].strip() == FIT:
+            f_[1] = "DIFF"
+            line = "\t".join(f_)
+            made += 1
+        out.write(line)
+fns = flow.state_functions(types.SimpleNamespace(state=open_state))
+shutil.rmtree(open_state)
+check(made == 1 and fns.get(FIT) == FIT_VA,
+      "state_functions: a DIFF function's address by its linker name (Vehicle::statsFitCaps made DIFF, 0x00479eb4)")
 _, pres = units_of("game/code/PlayerManager.cpp")
 pr = pres["resolver"]
 hu = next(x for x in pres["units"] if x.is_code and "handleTargetedVehicleEvent" in x.name)
-_, un0, calls0 = flow.link(hu, 0x00420f60, pr.symbols, pr)
-_, un1, calls1 = flow.link(hu, 0x00420f60, pr.symbols, pr, fns)
-check(any("ssVehicleStatsFitCaps" in n for _, n, _ in un0) and not any("ssVehicleStatsFitCaps" in n for _, n, _ in un1)
-      and 0x00479eb4 in calls1 and 0x00479eb4 not in calls0,
-      "handleTargetedVehicleEvent's call to the DIFF ssVehicleStatsFitCaps links to 0x00479eb4, not a fake address")
+syms = {k: v for k, v in pr.symbols.items() if k != FIT}
+_, un0, calls0 = flow.link(hu, 0x00420f60, syms, pr)
+_, un1, calls1 = flow.link(hu, 0x00420f60, syms, pr, fns)
+check(any("statsFitCaps" in n for _, n, _ in un0) and not any("statsFitCaps" in n for _, n, _ in un1)
+      and FIT_VA in calls1 and FIT_VA not in calls0,
+      "handleTargetedVehicleEvent's call to the DIFF Vehicle::statsFitCaps links to 0x00479eb4, not a fake address")
 
-# --- a string literal our pool lays out elsewhere: linked to where the original has that string in the module's data
+# --- a string literal our pool lays out elsewhere: linked to where the original has that string in the module's data.
+# The module's data is the original's since it matched, so the case is made: buildMapObjectList's operand at the string
+# pointed at a copy of our segment with the string appended after its end, where the original has other bytes
+import copy  # noqa: E402
 import struct  # noqa: E402
 mimage, mres = units_of("game/code/ssMapViewSave.cpp")
 mr = mres["resolver"]
@@ -73,23 +95,46 @@ mu = next(x for x in mres["units"] if x.is_code and "buildMapObjectList" in x.na
 want = b"Gui::MapCheat\0"
 sites = [o for (o, k, t, a) in mu.fixups() if k == flow.ABS and not isinstance(t, str) and not t.virtual
          and not t.is_code and bytes(t.data[a:a + len(want)]) == want]
+
+
+class Moved:
+    """The unit with the operand at `site` aimed at its string's copy past the end of the segment."""
+    def __init__(self, unit, site):
+        self.unit, self.site, self.fix = unit, site, []
+        for (o, k, t, a) in unit.fixups():
+            if o == site:
+                t2 = copy.copy(t)
+                t2.data = bytes(t.data) + b"\0" + want
+                a = len(t.data) + 1
+                t = t2
+            self.fix.append((o, k, t, a))
+
+    def fixups(self):
+        return self.fix
+
+    def __getattr__(self, name):
+        return getattr(self.unit, name)
+
+
 ranges = flow.data_ranges(cfg)
-d0, _, _ = flow.link(mu, 0x00510c04, mr.symbols, mr, fns)
-d1, _, _ = flow.link(mu, 0x00510c04, mr.symbols, mr, fns, ranges)
+mm = Moved(mu, sites[0]) if sites else mu
+d0, _, _ = flow.link(mm, 0x00510c04, mr.symbols, mr, fns)
+d1, _, _ = flow.link(mm, 0x00510c04, mr.symbols, mr, fns, ranges)
+dm, _, _ = flow.link(mu, 0x00510c04, mr.symbols, mr, fns, ranges)
 v0 = struct.unpack_from("<I", d0, sites[0])[0] if sites else None
 v1 = struct.unpack_from("<I", d1, sites[0])[0] if sites else None
 check(len(sites) == 1 and v1 == 0x006f1c21 and mimage.bytes_at(v0, len(want)) != want,
-      "buildMapObjectList's \"Gui::MapCheat\": the base plus our offset lands on other bytes (0x%x); linked to the "
-      "original's one copy of the string in the module's data, 0x006f1c21 (0x%x)" % (v0 or 0, v1 or 0))
+      "buildMapObjectList's \"Gui::MapCheat\" put elsewhere in our pool: the base plus our offset lands on other bytes "
+      "(0x%x); linked to the original's one copy of the string in the module's data, 0x006f1c21 (0x%x)" % (v0 or 0, v1 or 0))
 other = [o for (o, k, t, a) in mu.fixups() if o not in sites]
-check(all(d0[o:o + 4] == d1[o:o + 4] for o in other), "no other operand of it changes")
+check(all(d0[o:o + 4] == d1[o:o + 4] == dm[o:o + 4] for o in other) and d1 == dm,
+      "no other operand of it changes; as it is (its pool the original's) it links the same")
 lo, hi = ranges[("game/code/ssMapViewSave", "_DATA")]
 check(flow._pool_address(mimage, want, (lo, hi)) == 0x006f1c21 and flow._pool_address(mimage, want, (lo, 0x006f1c20)) is None,
       "the string is found only inside the module's range")
 dup = mimage.bytes_at(0x006f1c21, len(want)) * 2
 check(flow._pool_address(type("I", (), {"mem": b"\0" + dup, "base": 0})(), want, (0, len(dup) + 1)) is None,
       "two copies in the range: left as it is")
-
 # --- the batching: overlapping ranges and calls into another member go to separate images
 items = [(0, 0x1000, b"\x90" * 0x40, set(), 0x30), (1, 0x1030, b"\x90" * 0x10, set(), 0x10),
          (2, 0x2000, b"\x90" * 0x10, {0x1000}, 0x10), (3, 0x3000, b"\x90" * 0x10, set(), 0x10)]
@@ -232,20 +277,20 @@ else:
     c = flow.compare(rows[(u.va, u.size)], mine[0])
     check(c["same"] and c["n_orig"] > 0, "a MATCH function patched into a copy of the image signs as the original (%d features)"
           % c["n_orig"])
-    code, out = ssm("diff", "src/game/code/ssSubsystemState.cpp", "0x0054f380", "--flow")
+    code, out = ssm("diff", "game/code/ssSubsystemState.cpp", "0x0054f380", "--flow")
     check(code == 0 and "same computation" in out, "Reactor::capacity (an add for a lea, registers renamed) is the same "
           "computation")
-    code, out = ssm("diff", "src/game/code/ssShapeObject.cpp", "0x00452028", "--flow")
+    code, out = ssm("diff", "game/code/ssShapeObject.cpp", "0x00452028", "--flow")
     # it matched on 2026-12-02 (a getter read twice): while it differed the flow named the second read
     check(code == 0 and (re.search(r"count: original 2 x LOAD\( \(EAX \+ 0x200\) \); ours 1", out) is not None
                          or (out.startswith("MATCH") and "same computation" in out)),
           "StaticShape::shapeFlagsChanged: the member read twice was named while it differed; matched, the same computation")
-    code, out = ssm("diff", "src/game/code/ssVehicleModule.cpp", "0x00469ee4", "--flow")
+    code, out = ssm("diff", "game/code/ssVehicleModule.cpp", "0x00469ee4", "--flow")
     # 2026-12-02: `vehicleDefinition` read 8 times in the original, 7 in ours; `regions` is defined on one of its lines
     check(code == 0 and ("reread: ours holds it in the local `regions` (defined L" in out
                          and "--shapes reread,rereadunsafe" in out or out.startswith("MATCH")),
           "Vehicle::buildDamageRegionNodeTables: a member read more often in the original names our local and the command")
-    code, out = ssm("diff", "src/game/code/PlayerManager.cpp", "0x00420f60", "--flow", "--summary")
+    code, out = ssm("diff", "game/code/PlayerManager.cpp", "0x00420f60", "--flow", "--summary")
     check(code == 0 and "unresolved" not in out and "only original: CALL loadPersistentFromMemory" not in out,
           "handleTargetedVehicleEvent: the DIFF callee's arguments are compared, not set aside on one side")
 

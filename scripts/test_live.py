@@ -18,20 +18,18 @@ cfg = Config()
 ROOT = cfg.root
 FILE = os.path.join(cfg.src, "game", "code", "ssMountableTypes.cpp")
 NAME = "registerOrReplaceEntry"
-MENTION = "         (void) manager;\n"
-# The cases below read registerOrReplaceEntry as it matched, with its `(void) manager;` stand-in (removed from src/ by
-# a6fec27: the function is DIFF there now): a copy of the file with the mention put back where the OPEN line says it
-# stood, compiled through `live --with` / `try --text` (FIXED).  Each case still proves what it did.
-STOOD = re.compile(r"^ *// OPEN \(stand-in removed[^\n]*\n", re.M)
+MENTION = "   manager;\n"
+# The cases below read registerOrReplaceEntry as it matches, with its bare `manager;` (the studio's mention of an unused
+# parameter, which homes it), through a copy of the file compiled by `live --with` / `try --text` (FIXED): a variant
+# drops the mention.  It stood as a `(void) manager;` stand-in inside the loop when the cases were written; the
+# registers and weights below are the same either way.
 FIXED = os.path.join(cfg.work, "test_live_fixture", "ssMountableTypes.cpp")
 
 
 def fixture():
     with open(FILE, newline="", encoding="latin-1") as f:
         text = f.read()
-    if MENTION not in text:
-        assert len(STOOD.findall(text)) == 1, "the stand-in's OPEN line is gone from %s: rewrite the fixture" % FILE
-        text = STOOD.sub(MENTION, text)
+    assert text.count(MENTION) == 1, "registerOrReplaceEntry's `manager;` is gone from %s: rewrite the fixture" % FILE
     os.makedirs(os.path.dirname(FIXED), exist_ok=True)
     with open(FIXED, "w", newline="", encoding="latin-1") as f:
         f.write(text)
@@ -390,14 +388,12 @@ def test_model_2026_12_03():
     toks = live.tokens(["void f( int n, int x ) { do { h( x ); } while( n-- ); for( ;; ) { h( x ); } }"])
     b, level, weight = live.block_weights(toks)
     assert [weight[k] for k in live.mentions(toks, "x") if k > b] == [256, 1024], [weight[k] for k in live.mentions(toks, "x")]
-    # the text the four weights were measured on: onRender before it matched (feeb119e changed its body)
-    import subprocess
-    old = subprocess.run(["git", "show", "feeb119e^:src/engine/SimGui/code/ssHudMtrRadar.cpp"], cwd=ROOT,
-                         capture_output=True, text=True)
-    if old.returncode != 0:
-        print("model 2026-12-03: no git history (skipped)")
-        return
-    lines = old.stdout.split("\n")
+    # the text the four weights were measured on: onRender before it matched (2026-12-08), its lines as they were
+    # numbered then (reference/alloc/old-texts: the history is gone from the tree)
+    with open(os.path.join(ROOT, "reference", "alloc", "old-texts", "onRender-2026-12-03.cpp"), newline="",
+              encoding="latin-1") as f:
+        head, body = f.read().split("\n", 1)
+    lines = ("\n" * (int(re.search(r" lines (\d+)-", head).group(1)) - 1) + body).split("\n")
     it = [i for i in units.items("\n".join(lines)) if i.kind == "func" and (i.name or "").endswith("HudMtrRadar::onRender")]
     if not it:
         print("model 2026-12-03: onRender not found (skipped)")
@@ -447,7 +443,7 @@ def test_induction():
 
 def test_slot_records():
     """The variable records: a stack home, an arrival register, an aggregate that is no candidate."""
-    code, out = ssm("live", os.path.join(cfg.src, "game", "code", "ssShippedCSDelegate.cpp"), "ESCSDelegate::simConnect")
+    code, out = ssm("live", os.path.join(cfg.src, "game", "code", "ESCSDelegate.cpp"), "ESCSDelegate::simConnect")
     assert code == 0, out
     rows = table(out)
     assert rows["buf"][0] == "array" and rows["bstream"][0] == "object", rows
@@ -521,7 +517,7 @@ def test_names():
     share takes none of them and lists them with their addresses; a signature or an address (of a
     function that does not match too) picks one."""
     code, out = ssm("live", os.path.join(cfg.src, "engine", "SimGui", "code", "ssGuiIRCServerFancyList.cpp"),
-                    "ssIrcCompareEntries", "--against")
+                    "ircCompareEntries", "--against")
     assert code == 0 and re.search(r"against the original: (DIFF|MATCH) at 0x004c4d2c", out), out
     wait = os.path.join(cfg.src, "game", "code", "ssWaitRoomDelegate.cpp")
     code, out = ssm("live", wait, "WaitRoomDelegate::load")
@@ -562,8 +558,8 @@ def test_lineup():
     """The constants the listing lays down after the last `ret` (`align 4`, `db ...`) are no
     instructions in either side; an instruction the listing writes as data (`__emit__`) leaves
     the counts unequal, and the two are lined up by operation instead of giving up."""
-    proj = os.path.join(cfg.src, "game", "code", "ssShippedProjectile.cpp")
-    code, out = ssm("live", proj, "ssProjectilePointVisibleToLocalView", "--against")
+    proj = os.path.join(cfg.src, "game", "code", "projectile.cpp")
+    code, out = ssm("live", proj, "projectilePointVisibleToLocalView", "--against")
     assert code == 0 and re.search(r"against the original: (DIFF|MATCH) at 0x0044d9ac, \d+ of \d+ instructions paired$",
                                    out, re.M), out
     assert re.search(r"^   original: ", out, re.M), out
@@ -581,15 +577,93 @@ def test_lineup():
     print("lineup: a function's constants and switch tables are left out; an emitted byte is lined up around")
 
 
-def _open_case(path, name, *args):
-    """`ssm live --against` on a function that was open when the test was written: (output, True)
-    while it still differs; a function that has since matched is reported and skipped."""
-    code, out = ssm("live", path, name, "--against", *args)
-    assert code == 0, out
-    if re.search(r"against the original: MATCH", out):
-        print("  (%s matches now: that case is skipped; pick another open function for it)" % name)
-        return out, False
-    return out, True
+# Functions that were open when these cases were written, as they stood then: today's text with each (today's, then)
+# pair put back.  All have matched since (2026-12-08 and 2026-12-09), and the history is gone from the tree.
+BEFORE = {
+    "projectilePointVisibleToLocalView": ("projectile.cpp", "0x0044d9ac", ((
+        "                                               const Point3F *point,\n",
+        "                                               const Point3F &point,\n"), (
+        "   Point3F offset = *point - viewPos;\n"
+        "   &point;                  // see above: the address taken, nothing else\n",
+        "   Point3F offset = point - viewPos;\n"), (
+        "      && !projectilePointVisibleToLocalView(getManager(),&position,ownerId) );\n",
+        "      && !projectilePointVisibleToLocalView(getManager(),position,ownerId) );\n"),)),
+    "loadTeamDisableSettings": ("ssHostDelegate.cpp", "0x0053568c", ((
+        "      char text[ 82 ];\n",
+        "      char text[ 80 ];\n"), (
+        "      ActiveCtrl *ctrl = static_cast<ActiveCtrl *>( content->findControlWithTag( IDEDT_TEAM_COMBAT_VALUE ) );\n"
+        "      ctrl->active = teamGame;\n"
+        "      ctrl->setUpdate();\n"
+        "      ctrl = static_cast<ActiveCtrl *>( content->findControlWithTag( IDEDT_TEAM_MASS ) );\n"
+        "      ctrl->active = teamGame;\n"
+        "      ctrl->setUpdate();\n",
+        "      ActiveCtrl *combatLimit = static_cast<ActiveCtrl *>( content->findControlWithTag( IDEDT_TEAM_COMBAT_VALUE ) );\n"
+        "      combatLimit->active = teamGame;\n"
+        "      combatLimit->setUpdate();\n"
+        "      ActiveCtrl *massLimit = static_cast<ActiveCtrl *>( content->findControlWithTag( IDEDT_TEAM_MASS ) );\n"
+        "      massLimit->active = teamGame;\n"
+        "      massLimit->setUpdate();\n"), (
+        "      ctrl = static_cast<ActiveCtrl *>( content->findControlWithTag( IDSTR_UDP_PORT_NUMBER ) );\n"
+        "      if( ctrl )\n"
+        "      {\n"
+        "         ctrl->active = udpPort;\n"
+        "         ctrl->setUpdate();\n"
+        "      }\n"
+        "      ctrl = static_cast<ActiveCtrl *>( content->findControlWithTag( IDSTR_IPX_PORT ) );\n"
+        "      if( ctrl )\n"
+        "      {\n"
+        "         ctrl->active = ipxPort;\n"
+        "         ctrl->setUpdate();\n"
+        "      }\n",
+        "      ActiveCtrl *udpField = static_cast<ActiveCtrl *>( content->findControlWithTag( IDSTR_UDP_PORT_NUMBER ) );\n"
+        "      if( udpField )\n"
+        "      {\n"
+        "         udpField->active = udpPort;\n"
+        "         udpField->setUpdate();\n"
+        "      }\n"
+        "      ActiveCtrl *ipxField = static_cast<ActiveCtrl *>( content->findControlWithTag( IDSTR_IPX_PORT ) );\n"
+        "      if( ipxField )\n"
+        "      {\n"
+        "         ipxField->active = ipxPort;\n"
+        "         ipxField->setUpdate();\n"
+        "      }\n"),)),
+    "setupWaitRoomCallbacks": ("ssHostDelegate.cpp", "setupWaitRoomCallbacks", ((
+        "      if( !sDel->activateUDP( Console->getIntVariable( \"$server::UDPPortNumber\", 0 ) ) )\n",
+        "      Int32 port = Console->getIntVariable( \"$server::UDPPortNumber\", 0 );\n"
+        "      if( !sDel->activateTransport( \"IP\", port ) )\n"), (
+        "      if( !sDel->activateIPX( Console->getIntVariable( \"$server::IPXPortNumber\", 0 ) ) )\n",
+        "      Int32 port = Console->getIntVariable( \"$server::IPXPortNumber\", 0 );\n"
+        "      if( !sDel->activateTransport( \"IPX\", port ) )\n"),)),
+    "HudDlgChat::onKeyDown": ("ssHudDlgChat.cpp", "HudDlgChat::onKeyDown", ((
+        "         for (char *q = p; *q; q++)\n"
+        "            if (*q == '\"')\n"
+        "               *q = '\\'';\n",
+        "         while (*p) {\n"
+        "            if (*p == '\"')\n"
+        "               *p = '\\'';\n"
+        "            p++;\n"
+        "         }\n"),)),
+}
+
+
+def _open_case(name, *args):
+    """`ssm live --against` on a function as it stood when it was open (BEFORE): a variants file of its pairs, the
+    output; it must differ from the original still."""
+    file, what, subs = BEFORE[name]
+    path = os.path.join(cfg.src, "game", "code", file)
+    text = read(path)
+    vfile = os.path.join(cfg.work, "test_live_before.txt")
+    with open(vfile, "w", newline="", encoding="latin-1") as f:
+        f.write("== before\n")
+        for old, new in subs:
+            assert text.count(old) == 1, "%s: %r occurs %d times: rewrite BEFORE" % (file, old[:60], text.count(old))
+            f.write("<<<<\n%s====\n%s>>>>\n" % (old, new))
+    try:
+        code, out = ssm("live", path, what, "--against", "--variants", vfile, "--pick", "before", *args)
+    finally:
+        os.unlink(vfile)
+    assert code == 0 and re.search(r"against the original: DIFF", out), out
+    return out
 
 
 def test_slots():
@@ -598,13 +672,11 @@ def test_slots():
     code, out = ssm("live", FILE, NAME, *fixture(), "--against", "--sub", "SSComponent *e = ", "SSComponent * volatile e = ")
     assert code == 0, out
     assert "   original: EBX holds what ours keeps in slot [esp+0x4] (e)" in out, out
-    out, live_ = _open_case(os.path.join(cfg.src, "game", "code", "ssShippedProjectile.cpp"), "ssProjectilePointVisibleToLocalView")
-    if live_:
-        assert "   original: EDI holds what ours keeps in slot [esp+0x0] (ownerId)" in out, out
-        assert "   original: keeps point in a slot [esp+0x0] where ours has EDI" in out, out
-    out, live_ = _open_case(os.path.join(cfg.src, "game", "code", "ssHostDelegate.cpp"), "0x0053568c")
-    if live_:
-        assert "   original: EBP holds what ours keeps in slot [esp+0x8] (teams)" in out, out
+    out = _open_case("projectilePointVisibleToLocalView")
+    assert "   original: EDI holds what ours keeps in slot [esp+0x0] (ownerId)" in out, out
+    assert "   original: keeps point in a slot [esp+0x0] where ours has EDI" in out, out
+    out = _open_case("loadTeamDisableSettings")
+    assert "   original: EBP holds what ours keeps in slot [esp+0x8] (teams)" in out, out
     print("slots: a slot of ours in a register of the original, and the reverse, by the slot's name")
 
 
@@ -614,14 +686,11 @@ def test_temporaries():
     says neither."""
     code, out = ssm("live", FILE, NAME, *fixture(), "--against")
     assert code == 0 and not re.search(r"^   (inside|order|original: \S+ holds|original: keeps)", out, re.M), out
-    host = os.path.join(cfg.src, "game", "code", "ssHostDelegate.cpp")
-    out, live_ = _open_case(host, "setupWaitRoomCallbacks")
-    if live_:
-        assert "   inside: EDX [original ECX], EAX [original EDX] (temporaries" in out, out
-    out, live_ = _open_case(os.path.join(cfg.src, "game", "code", "ssHudDlgChat.cpp"), "HudDlgChat::onKeyDown")
-    if live_:
-        assert ("   order: ours [xor ecx,ecx; mov edx,esi; mov eax,DWORD PTR [ebx+0x44]], "
-                "original [mov eax,DWORD PTR [ebx+0x44]; xor ecx,ecx; mov edx,esi]") in out, out
+    out = _open_case("setupWaitRoomCallbacks")
+    assert "   inside: EDX [original ECX], EAX [original EDX] (temporaries" in out, out
+    out = _open_case("HudDlgChat::onKeyDown")
+    assert ("   order: ours [xor ecx,ecx; mov edx,esi; mov eax,DWORD PTR [ebx+0x44]], "
+            "original [mov eax,DWORD PTR [ebx+0x44]; xor ecx,ecx; mov edx,esi]") in out, out
     print("temporaries: a scratch register's pairing and an argument order are shown; a match shows neither")
 
 
@@ -645,20 +714,87 @@ def test_one_to_one():
     print("one to one: oldPlaying stays EDX, the original's AL is `changed`, which ours keeps in a slot")
 
 
+# The three functions that matched from a scope label, at their texts before (2026-12-02; that history is gone from
+# the tree): today's text with the scope put back, each (old, new) once in the file
+SCOPE_BEFORE = {
+    "ssMissionLoco.cpp": ((
+        "   CollisionSurface surface;\n"
+        "   if( terrain->getSurfaceInfo( Point2F( pos.x, pos.y ), &surface ) )\n"
+        "      groundZ = surface.position.z;\n",
+        "   {\n"
+        "      CollisionSurface surface;\n"
+        "      if( terrain->getSurfaceInfo( Point2F( pos.x, pos.y ), &surface ) )\n"
+        "         groundZ = surface.position.z;\n"
+        "   }\n"),),
+    "ssGuiEncyEntry.cpp": ((
+        "   Point2I from( box.upperL.x, box.upperL.y );\n"
+        "   Point2I to( box.lowerR.x, box.upperL.y );\n"
+        "   sfc->drawLine2d( &from, &to, ENCY_RULE_COLOR );\n",
+        "   {\n"
+        "      Point2I from( box.upperL.x, box.upperL.y );\n"
+        "      Point2I to( box.lowerR.x, box.upperL.y );\n"
+        "      sfc->drawLine2d( &from, &to, ENCY_RULE_COLOR );\n"
+        "   }\n"), (
+        "   Point2I bottomFrom( box.upperL.x, box.lowerR.y - 1 );\n"
+        "   Point2I bottomTo( box.lowerR.x, box.lowerR.y - 1 );\n"
+        "   sfc->drawLine2d( &bottomFrom, &bottomTo, ENCY_RULE_COLOR );\n",
+        "   {\n"
+        "      Point2I from( box.upperL.x, box.lowerR.y - 1 );\n"
+        "      Point2I to( box.lowerR.x, box.lowerR.y - 1 );\n"
+        "      sfc->drawLine2d( &from, &to, ENCY_RULE_COLOR );\n"
+        "   }\n")),
+    "ssWaitRoomDelegate.cpp": ((
+        "   int j;\n"
+        "   for( j = 0; j < 9; j++ )\n"
+        "   {\n"
+        "      m_text[ j ] = new GuiTextFormat;\n"
+        "      m_text[ j ]->extent.x = source->extent.x;\n"
+        "      manager->addObject( m_text[ j ] );\n"
+        "      holder->addObject( m_text[ j ] );\n"
+        "      m_text[ j ]->setFont( 0, IDFNT_LUCIDA_9_3 );\n"
+        "      m_text[ j ]->setFont( 1, IDFNT_LUCIDA_9_5 );\n"
+        "      m_text[ j ]->setFont( 2, IDFNT_FONTIS_12_2 );\n"
+        "      m_text[ j ]->setFont( 3, IDFNT_LUCIDA_7_2 );\n",
+        "   for( int i = 0; i < 9; i++ )\n"
+        "   {\n"
+        "      m_text[ i ] = new GuiTextFormat;\n"
+        "      m_text[ i ]->extent.x = source->extent.x;\n"
+        "      manager->addObject( m_text[ i ] );\n"
+        "      holder->addObject( m_text[ i ] );\n"
+        "      m_text[ i ]->setFont( 0, IDFNT_LUCIDA_9_3 );\n"
+        "      m_text[ i ]->setFont( 1, IDFNT_LUCIDA_9_5 );\n"
+        "      m_text[ i ]->setFont( 2, IDFNT_FONTIS_12_2 );\n"
+        "      m_text[ i ]->setFont( 3, IDFNT_LUCIDA_7_2 );\n"),),
+}
+
+
+def scope_before(name):
+    """SCOPE_BEFORE's text of a file, written to scratch for `--text`."""
+    text = read(os.path.join(cfg.src, "game", "code", name))
+    for old, new in SCOPE_BEFORE[name]:
+        assert text.count(old) == 1, "%s: %r occurs %d times: rewrite SCOPE_BEFORE" % (name, old[:60], text.count(old))
+        text = text.replace(old, new)
+    path = os.path.join(cfg.work, "test_live_fixture", name)
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "w", newline="", encoding="latin-1") as f:
+        f.write(text)
+    return path
+
+
 def test_scope_labels():
     """`ssm live --scope` on the three functions that matched from a scope label, at their texts before: each flags
     the label that was the cause; and the reverse hint on a matched function given the other form."""
-    cases = (("ssMissionLoco.cpp", "0x0049f8fc", "25d7316f", "start of a bare block L1732-1736 declaring surface",
+    cases = (("ssMissionLoco.cpp", "0x0049f8fc", r"start of a bare block L(\d+)-(\d+) declaring surface",
               "the window that ends at this label"),
-             ("ssGuiEncyEntry.cpp", "0x00502bac", "25d7316f", "start of a bare block L132-136 declaring from, to",
+             ("ssGuiEncyEntry.cpp", "0x00502bac", r"start of a bare block L(\d+)-(\d+) declaring from, to",
               "the window that ends at this label"),
-             ("ssWaitRoomDelegate.cpp", "0x0053f410", "afa89042~1", "start of the for header L614-624 declaring i",
+             ("ssWaitRoomDelegate.cpp", "0x0053f410", r"start of the for header L(\d+)-(\d+) declaring i",
               "the original's order crosses this label"))
-    for name, va, rev, label, flag in cases:
-        rc, out = ssm("live", os.path.join(cfg.src, "game", "code", name), va, "--text", rev, "--scope")
+    for name, va, label, flag in cases:
+        rc, out = ssm("live", os.path.join(cfg.src, "game", "code", name), va, "--text", scope_before(name), "--scope")
         assert rc == 0, out
         lines = out.split("\n")
-        k = next((i for i, l in enumerate(lines) if label in l), None)
+        k = next((i for i, l in enumerate(lines) if re.search(label, l)), None)
         assert k is not None and flag in lines[k + 1], "%s: the cause not flagged:\n%s" % (name, out)
         assert sum(1 for l in lines if l.strip().startswith(("!", "*"))) == 1, "%s: more than the cause flagged:\n%s" % (name, out)
     pm = os.path.join(cfg.src, "game", "code", "PlayerManager.cpp")
