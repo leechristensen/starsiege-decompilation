@@ -212,7 +212,7 @@
 -   if (pTextureCache->supportsSGIMultiTexture() == true) {
 +   if (pTextureCache->supportsARBMultiTexture() == true) {
        // Use mTex Ext.
-       emitPoly2PassMultiTexture(io_pSurface);
+       finishPoly2PassSGI(io_pSurface);
        OGL_ERROR_CHECK(__LINE__);
 @@ -715,6 +715,61 @@
        OGL_ERROR_CHECK(__LINE__);

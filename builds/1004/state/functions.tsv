@@ -11741,7 +11741,7 @@
 0x0063a510	MATCH	11	engine/Ts3/Code/ts_shapeInst	@TS@ShapeInstance@Thread@setPriority$qqri
 0x0063a51c	MATCH	24	engine/Ts3/Code/ts_shapeInst	@TS@ShapeInstance@NodeInstance@animateRootUndo$qqrp16TS@ShapeInstance
 0x0063a534	MATCH	904	engine/Ts3/Code/ts_shapeInst	@TS@ShapeInstance@NodeInstance@animateThis$qqrp16TS@ShapeInstance
-0x0063a8bc	MATCH	250	engine/Ts3/Code/ts_shapeInst	@TS@ShapeInstance@NodeInstance@animateSubtree$qqrp16TS@ShapeInstance
+0x0063a8bc	MATCH	250	engine/Ts3/Code/ts_shapeInst	@TS@ShapeInstance@NodeInstance@animate$qqrp16TS@ShapeInstance
 0x0063a9b8	MATCH	202	engine/Ts3/Code/ts_shapeInst	@TS@ShapeInstance@NodeInstance@collideLineParts$qqrrx7Point3Ft1r25%Vector$t13TS@ObjectInfo%4bool
 0x0063aa84	MATCH	199	engine/Ts3/Code/ts_shapeInst	@TS@ShapeInstance@NodeInstance@collidePlaneParts$qqrrx7Point3Ffr25%Vector$t13TS@ObjectInfo%4bool
 0x0063ab4c	MATCH	211	engine/Ts3/Code/ts_shapeInst	@TS@ShapeInstance@NodeInstance@collideTubeParts$qqrrx7Point3Ft1fr25%Vector$t13TS@ObjectInfo%4bool
@@ -12198,7 +12198,7 @@
 0x00651f78	MATCH	236	engine/Dgfx/code/gOGLFn	@OpenGL@__UNNS__gOGLFn@setupBitmapTexCoords$qqrp10GFXSurfacepx9GFXBitmapffff
 0x00652064	MATCH	12	engine/Dgfx/code/gOGLFn	@OpenGL@externCheckCache$qqrp14OpenGL@Surface
 0x00652070	MATCH	392	engine/Dgfx/code/gOGLFn	@OpenGL@AddVertexVTC$qqrp10GFXSurfacepx7Point3Fpx7Point2Fpx13GFXColorInfoFul
-0x006521f8	MATCH	1008	engine/Dgfx/code/gOGLFn	@OpenGL@emitPoly2PassMultiTexture$qqrp14OpenGL@Surface
+0x006521f8	MATCH	1008	engine/Dgfx/code/gOGLFn	@OpenGL@finishPoly2PassSGI$qqrp14OpenGL@Surface
 0x006525e8	MATCH	980	engine/Dgfx/code/gOGLFn	@OpenGL@EmitPoly2Pass$qqrp14OpenGL@Surface
 0x006529bc	MATCH	386	engine/Dgfx/code/gOGLFn	@OpenGL@EmitPoly2PassITRHack$qqrp14OpenGL@Surface
 0x00652b40	MATCH	222	engine/Dgfx/code/gOGLFn	@OpenGL@EmitPoly2PassTerrHack$qqrp14OpenGL@Surface

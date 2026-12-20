@@ -559,9 +559,9 @@ AddVertexVTC(GFXSurface*          io_pSurface,
    pSurface->incCurrVertexIndex();
 }
 
-//@WRITTEN 0x00642864 emitPoly2PassMultiTexture
+//@WRITTEN 0x00642864 finishPoly2PassSGI
 void 
-emitPoly2PassMultiTexture(Surface* io_pSurface)
+finishPoly2PassSGI(Surface* io_pSurface)
 {
    Surface::TextureCache* pTextureCache = io_pSurface->getTextureCache();
    HandleCache* pHandleCache   = io_pSurface->getHandleCache();
@@ -650,7 +650,7 @@ EmitPoly2Pass(Surface* io_pSurface)
 
 
       // Use mTex Ext.
-      emitPoly2PassMultiTexture(io_pSurface);
+      finishPoly2PassSGI(io_pSurface);
       OGL_ERROR_CHECK(__LINE__);
    } else {
       HandleCache* pHandleCache   = io_pSurface->getHandleCache();

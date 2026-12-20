@@ -458,8 +458,8 @@ ShapeInstance::NodeInstance::animateThis( ShapeInstance *pShapeInst )
 }
 
 //---------------------------------------------------------------------------
-//@WRITTEN 0x0062b97c TS::ShapeInstance::NodeInstance::animateSubtree
-void ShapeInstance::NodeInstance::animateSubtree( ShapeInstance *shapeInstance )
+//@WRITTEN 0x0062b97c TS::ShapeInstance::NodeInstance::animate
+void ShapeInstance::NodeInstance::animate( ShapeInstance *shapeInstance )
 {
    animateThis( shapeInstance );
    nodeTraversalStack.clear();
@@ -666,7 +666,7 @@ ShapeInstance::NodeInstance::render( ShapeInstance *pShapeInst,
       if( node )
       {
          node->renderThis( pShapeInst, rc );
-         // Same shared stack as animateSubtree: null links are pushed as well.
+         // Same shared stack as animate: null links are pushed as well.
          nodeTraversalStack.push_back( node->fpNext );
          nodeTraversalStack.push_back( node->fpChild );
       }
@@ -1937,10 +1937,10 @@ ShapeInstance::animate()
       {
    		// Animate always nodes first
          if ( fAlwaysNode )
-            fAlwaysNode->animateSubtree( this );
+            fAlwaysNode->animate( this );
 
          // Animate the current detail level
-         getDetail()->animateSubtree( this );
+         getDetail()->animate( this );
          
          setLastAnimatedDetail( fDetailLevel );
       }
@@ -1960,7 +1960,7 @@ ShapeInstance::animateDetail(int dl)
       // make sure this detail level exists
       AssertFatal(dl<fpShape->fDetails.size(),
             "TS::ShapeInstance::animateDetail:  detail level out of range.");
-      getDetail(dl)->animateSubtree( this );
+      getDetail(dl)->animate( this );
       
       setLastAnimatedDetail( dl );
    }
