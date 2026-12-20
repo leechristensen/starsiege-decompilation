@@ -58,7 +58,7 @@ bool Flyer::processCollision( MovementInfo *info )
             lVelocity.set();
             aVelocity.set();
             orientationGate = true;
-            movementFlags.set( AtRest );
+            SimMovement::flags.set( AtRest );
             return true;
          }
          m_mul( surface.position, surfaces.tWorld, &point );
@@ -333,11 +333,11 @@ void Flyer::initVehicleCollisionBox()
    boundingBox.fMin = -halfExtents;
    boundingBox.fMax = halfExtents;
 
-   movementFlags |= RotateBoundingBox;
-   movementFlags |= UseFriction;
-   movementFlags |= UseElasticity;
-   movementFlags |= UseAngulerVelocity;
-   movementFlags |= UseDrag;
+   SimMovement::flags |= RotateBoundingBox;
+   SimMovement::flags |= UseFriction;
+   SimMovement::flags |= UseElasticity;
+   SimMovement::flags |= UseAngulerVelocity;
+   SimMovement::flags |= UseDrag;
    orientationGate = 0;
    coefficient.drag = 1.0f;
    coefficient.elasticity = 0.35f;

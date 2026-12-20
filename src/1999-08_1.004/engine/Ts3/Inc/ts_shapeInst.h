@@ -162,7 +162,7 @@ public:
       void animateRoot( ShapeInstance *pShapeInst );
       void animateRootUndo( ShapeInstance *pShapeInst );
       void animateThis( ShapeInstance *pShapeInst );
-      void animateSubtree( ShapeInstance *shapeInstance );
+      void animate( ShapeInstance *shapeInstance );
       void renderThis( ShapeInstance *pShapeInst, RenderContext & rc );
       void render( ShapeInstance *pShapeInst, RenderContext & rc );
 

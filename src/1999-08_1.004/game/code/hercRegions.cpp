@@ -338,10 +338,10 @@ void Herc::initCollisionAndPhysics()
 
    altVelocity.active = 0;
 
-   movementFlags |= UseFriction;
-   movementFlags &= ~UseElasticity;
-   movementFlags |= UseAngulerVelocity;
-   movementFlags |= UseDrag;
+   SimMovement::flags |= UseFriction;
+   SimMovement::flags &= ~UseElasticity;
+   SimMovement::flags |= UseAngulerVelocity;
+   SimMovement::flags |= UseDrag;
    coefficient.drag = 1.0f;
 
    if( isGhost() )

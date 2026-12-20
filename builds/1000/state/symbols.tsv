@@ -11124,7 +11124,7 @@
 0x0061abec	@TS@ShapeInstance@Thread@setPriority$qqri
 0x0061abf8	@TS@ShapeInstance@NodeInstance@animateRootUndo$qqrp16TS@ShapeInstance
 0x0061ac10	@TS@ShapeInstance@NodeInstance@animateThis$qqrp16TS@ShapeInstance
-0x0061af98	@TS@ShapeInstance@NodeInstance@animateSubtree$qqrp16TS@ShapeInstance
+0x0061af98	@TS@ShapeInstance@NodeInstance@animate$qqrp16TS@ShapeInstance
 0x0061b094	@TS@ShapeInstance@NodeInstance@collideLineParts$qqrrx7Point3Ft1r25%Vector$t13TS@ObjectInfo%4bool
 0x0061b160	@TS@ShapeInstance@NodeInstance@collidePlaneParts$qqrrx7Point3Ffr25%Vector$t13TS@ObjectInfo%4bool
 0x0061b228	@TS@ShapeInstance@NodeInstance@collideTubeParts$qqrrx7Point3Ft1fr25%Vector$t13TS@ObjectInfo%4bool
@@ -11512,7 +11512,7 @@
 0x00630044	@OpenGL@__UNNS__gOGLFn@setupBitmapTexCoords$qqrp10GFXSurfacepx9GFXBitmapffff
 0x00630130	@OpenGL@externCheckCache$qqrp14OpenGL@Surface
 0x0063013c	@OpenGL@AddVertexVTC$qqrp10GFXSurfacepx7Point3Fpx7Point2Fpx13GFXColorInfoFul
-0x006302b8	@OpenGL@emitPoly2PassMultiTexture$qqrp14OpenGL@Surface
+0x006302b8	@OpenGL@finishPoly2PassSGI$qqrp14OpenGL@Surface
 0x00630674	@OpenGL@EmitPoly2Pass$qqrp14OpenGL@Surface
 0x00630a48	@OpenGL@EmitPoly$qqrp10GFXSurface
 0x00631008	@OpenGL@SetTransparency$qqrp10GFXSurface4bool

@@ -78,7 +78,7 @@ bool Tank::resolvePlaneContact( TMat3F *transform, Point3F *normal, float planeD
       return false;
 
    contact = true;
-   if( movementFlags.test( AtRest ) )
+   if( SimMovement::flags.test( AtRest ) )
    {
       lVelocity.set( 0.0f, 0.0f, 0.0f );
       aVelocity.set( 0.0f, 0.0f, 0.0f );
