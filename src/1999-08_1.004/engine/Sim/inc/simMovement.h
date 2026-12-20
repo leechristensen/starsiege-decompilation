@@ -197,7 +197,7 @@ protected:
 		AlwaysCalcAVelocity = BIT(8),
 	};
 public:
-	BitSet32 movementFlags;      // Flags enum: UseFriction..AlwaysCalcAVelocity (ctor 0x181, AtRest = 0x80)
+	BitSet32 flags;              // Flags enum: UseFriction..AlwaysCalcAVelocity (ctor 0x181, AtRest = 0x80)
 
 	// Dynamics
 	float timeSlice;
@@ -385,7 +385,7 @@ inline float SimMovement::getElasticity()
 
 inline bool SimMovement::isAtRest()
 {
-	return movementFlags.test(AtRest);
+	return flags.test(AtRest);
 }
 
 inline bool SimMovement::didContact()
@@ -405,7 +405,7 @@ inline const Vector3F& SimMovement::getAngulerPosition()
 
 inline void SimMovement::clearRestFlag()
 {
-	movementFlags.clear(AtRest);
+	flags.clear(AtRest);
 }
 
 #endif

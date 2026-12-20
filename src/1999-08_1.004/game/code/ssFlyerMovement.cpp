@@ -592,7 +592,7 @@ void Flyer::integrateMovementStep()
 
    publishedTransform = *(const TMat3F *) &transform;
 
-   grounded = (bool) movementFlags.test( AtRest );
+   grounded = (bool) SimMovement::flags.test( AtRest );
    if( grounded )
    {
       lVelocity.set();

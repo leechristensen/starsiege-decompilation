@@ -442,9 +442,9 @@ SimDebris::SimDebris(const SimDebris &from)
       strcpy(shapeName, from.shapeName);
    }
 
-   movementFlags.set(UseAngulerVelocity);
-   movementFlags.set(UseElasticity);
-   movementFlags.clear(AlwaysCalcAVelocity);
+   flags.set(UseAngulerVelocity);
+   flags.set(UseElasticity);
+   flags.clear(AlwaysCalcAVelocity);
    image.shape=0;
    hitThisTime=hitLastTime=false;
    collisionMask = 0;
@@ -486,9 +486,9 @@ SimDebris::SimDebris(int id, int index, float spawnTO, bool ghost)
 	AssertFatal(id==-1 || index==-1,"SimDebris::SimDebris:  either id or index must be -1");
 	ghostMe=ghost;
 	spawnTimeout=spawnTO;
-	movementFlags.set(UseAngulerVelocity);
-	movementFlags.set(UseElasticity);
-   movementFlags.clear(AlwaysCalcAVelocity);
+	flags.set(UseAngulerVelocity);
+	flags.set(UseElasticity);
+   flags.clear(AlwaysCalcAVelocity);
    image.shape=0;
    shapeDetailScale=NULL;
    hitThisTime=hitLastTime=false;
@@ -865,7 +865,7 @@ bool SimDebris::onSimTimerEvent(const SimTimerEvent *event)
    {
       lVelocity.set(0,0,0);
       setAngulerVelocity(Vector3F(0,0,0));
-      movementFlags.set(AtRest);
+      flags.set(AtRest);
    }
 
    if (curTime>timeout)
@@ -913,7 +913,7 @@ bool SimDebris::onSimMessageEvent(const SimMessageEvent *)
          SimExplosion * exp = new SimExplosion(spawnedExplosionId);
          exp->setPosition(getTransform().p);
          exp->setSound(false);
-         if (inCloud && movementFlags.test(AtRest))
+         if (inCloud && flags.test(AtRest))
             exp->disableLight(true);
          manager->addObject(exp);
       }
@@ -971,7 +971,7 @@ bool SimDebris::bounce(TMat3F & objectToWorld, Point3F & normal, float k)
    // if we're at rest, we're satisfied with box collision
    // no need to find point of contact or do detailed collision check
    // we were at rest, remain at rest
-   if (movementFlags.test(AtRest))
+   if (flags.test(AtRest))
    {
       lVelocity.set(0,0,0);
       setAngulerVelocity(Vector3F(0,0,0));

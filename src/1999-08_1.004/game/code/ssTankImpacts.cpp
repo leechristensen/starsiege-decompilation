@@ -469,10 +469,10 @@ void Tank::initSpawnPhysics()
    boundingBox.fMax.set( radius, radius, radius );
    boundingBox.fMax += center;
 
-   movementFlags |= UseFriction;                                                                     // four separate read-modify-writes
-   movementFlags &= ~UseElasticity;
-   movementFlags |= UseAngulerVelocity;
-   movementFlags |= UseDrag;
+   SimMovement::flags |= UseFriction;                                                                     // four separate read-modify-writes
+   SimMovement::flags &= ~UseElasticity;
+   SimMovement::flags |= UseAngulerVelocity;
+   SimMovement::flags |= UseDrag;
    coefficient.drag = 1.0f;
 
    if( isGhost() )
