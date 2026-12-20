@@ -4,11 +4,13 @@
 (sha256 `7dde1c9c...c185b`). `Starsiege_1004_ssp.exe` is the second target, `bin/ssm --build 1004`'s
 (sha256 `59f6d94e...2e37`). The others are kept to say what the targets are and to check them; two of them are
 built byte for byte as well, `Starsiege_1002_dynamix.exe` by `bin/ssm --build 1002` and `Starsiege_1000_dynamix.exe`
-by `bin/ssm --build 1000` (the repository's README.md, "The 1.002 build", "The 1.000 build").
+by `bin/ssm --build 1000` (the repository's README.md, "The 1.002 build", "The 1.000 build"), and so is the
+demo's, `Starsiege_demo_dynamix.exe`, by `bin/ssm --build demo` ("The demo build").
 
 | file | version | built | sha256 | how it was obtained |
 |---|---|---|---|---|
 | `Starsiege_1000_dynamix.exe` | 1.000 | Feb 20 1999 | `42569d34...` | retail Disc 1, `data1.cab` (archive.org, Dynamix PC CD Image Collection: `Starsiege (USA) (Disc 1) (Buddy)`) |
+| `Starsiege_demo_dynamix.exe` | the demo, `V 001.000r` | Mar 26 1999 (linked Apr 7) | `13fe836b...` | the Starsiege demo's install, `starsiege.exe` |
 | `Starsiege_1002_dynamix.exe` | 1.002 | Apr 10 1999 | `00177f0d...` | 1.000 + Sierra's `s1to1002.exe` |
 | `Starsiege_1003_dynamix.exe` | 1.003 | Jun 7 1999 | `6063265a...` | 1.002 + `s1002to1003usa.exe`; 1.000 + `s1000to1003usa.exe` gives the same file |
 | `Starsiege_1004_dynamix.exe` | 1.004 | Aug 13 1999 | `a77e83e2...` | 1.003 + `s1003to1004_usa.exe`; the same file is on Sierra's later CD (`Starsiege (USA) (v1.02)`, `OEM_Source_Files`) |

@@ -66,6 +66,14 @@
    "order": "builds/1000/link.order",
    "file_flags": {"engine/Dgfx/code/glLoader.cpp": "-DSTARSIEGE_DYNAMIX"}
   },
+  "demo": {
+   "exe": "reference/exe/Starsiege_demo_dynamix.exe",
+   "version": "1999-03_demo",
+   "state": "builds/demo/state",
+   "functions": "",
+   "order": "builds/demo/link.order",
+   "file_flags": {"engine/Dgfx/code/glLoader.cpp": "-DSTARSIEGE_DYNAMIX"}
+  },
   "1002": {
    "exe": "reference/exe/Starsiege_1002_dynamix.exe",
    "version": "1999-04_1.002",
