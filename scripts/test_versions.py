@@ -275,6 +275,20 @@ def main():
                                 os.path.join(src, "tools")], cwd=ROOT, capture_output=True, text=True)
         check(clash.returncode != 0 and "mount lib" in clash.stderr,
               "a mount with the name of a version's directory is refused")
+        # a version's own copy of a mount's file (the demo's darkstar/Dgfx/code/b_blit.asm) replaces it
+        own_t = os.path.join(top, "ov", "tools", "T", "code", "t.cpp")
+        write(own_t, "int t() { return 9; }\n")
+        ov = versions.merged([os.path.join(top, "ov"), os.path.join(src, "base")], {"tools": os.path.join(src, "tools")})
+        check(ov.get(os.path.join("tools", "T", "code", "t.cpp")) == own_t
+              and ov.get(os.path.join("lib", "code", "a.cpp")) == a_base,
+              "a version's copy of a mount's file replaces the mount's, the rest as before")
+        write(os.path.join(top, "ov", "tools", "T", "code", "new.cpp"), "int n;\n")
+        stray = subprocess.run([sys.executable, "-c", "from ssm import versions; import sys; "
+                                "versions.merged([sys.argv[1]], {'tools': sys.argv[2]})", os.path.join(top, "ov"),
+                                os.path.join(src, "tools")], cwd=ROOT, capture_output=True, text=True)
+        check(stray.returncode != 0 and "mount tools" in stray.stderr,
+              "a version's file under a mount's name that the mount does not have is refused")
+        shutil.rmtree(os.path.join(top, "ov"))
         from ssm import msvc
         ms = make_cfg(top, "child", real, msvc={"drive": {"letter": "D", "root": "lib", "as": "darkstar",
                                                           "mount": {"Tools": "tools"}}})

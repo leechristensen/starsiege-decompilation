@@ -125,8 +125,21 @@ def compare(root, a, b, paths=(), everything=False, ws=False):
     """[(path, status, a's real file, b's real file, opcodes or None, a's kept lines, b's kept lines)] for the
     files that differ, in path order; status M (changed), A (added), D (removed), B (binary, changed).  And the
     number of files whose only differences were left out (blank lines, markers, whitespace)."""
-    ma = versions.merged(versions.chain(root, a))
-    mb = versions.merged(versions.chain(root, b))
+    ca, cb = versions.chain(root, a), versions.chain(root, b)
+    ma = versions.merged(ca)
+    mb = versions.merged(cb)
+    # A version's copy of a mounted version's file (the demo's `darkstar/Dgfx/code/b_blit.asm`) is compared with
+    # the file it replaces: on the side that has no copy, the mounted version's own.
+    tops = set(versions.names(root))
+    for mine, theirs, chain in ((ma, mb, ca), (mb, ma, cb)):
+        held = {os.path.basename(d) for d in chain}
+        have = {k.lower() for k in mine}
+        for rel in list(theirs):
+            top, _, rest = rel.partition(os.sep)
+            if rel.lower() not in have and rest and top in tops and top not in held:
+                p = os.path.join(root, top, rest)
+                if os.path.isfile(p):
+                    mine[rel] = p
     la = {k.lower(): k for k in ma}
     lb = {k.lower(): k for k in mb}
     keys = sorted(set(la) | set(lb), key=lambda k: ((lb.get(k) or la.get(k)).replace(os.sep, "/"), k))

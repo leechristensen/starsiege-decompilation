@@ -188,6 +188,8 @@
 #define IDBMP_DAMAGE_TAR_LOW                     (160023)   // dam_tar_low.bmp
 #define IDBMP_STR_CIRCLE_LOW                     (160025)   // strCircle_low.bmp
 #define IDBMP_SHIELDS_LOW                        (160026)   // shields_low.bmp
+#define IDBMP_DYNA_LOW                           (160027)   // dyna_low.bmp
+#define IDBMP_DYNA_HIGH                          (160028)   // dyna_high.bmp
 #define IDBMP_PASSLOCK                           (160030)   // passLock.bmp
 #define IDBMP_LOADING                            (160044)   // loadConnect.bmp
 #define IDBMP_LIGHTNING_LOW                      (160045)   // lightning_low.bmp

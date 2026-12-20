@@ -141,14 +141,19 @@ def merged(dirs, mounts=None):
             low = rel.lower()
             want[low] = (want[low][0] if low in want else spelled(rel), p)
     for name, mdir in sorted((mounts or {}).items()):
-        clash = [k for k in want if k.split(os.sep)[0] == name.lower()]
+        if not os.path.isdir(mdir):
+            raise SystemExit("ssm: the mount %s: %s is not a directory" % (name, mdir))
+        files = {os.path.join(name, rel).lower(): (os.path.join(name, rel), p) for rel, p in _files(mdir).items()}
+        # A version may hold its own copy of a mount's FILE, under the mount's name and the file's path
+        # (the demo's `darkstar/Dgfx/code/b_blit.asm`): the copy replaces the mount's file in that version's
+        # builds, as a version's copy replaces its parent's.  Anything else of a version under a mount's name
+        # is a directory clash, and refused.
+        clash = [k for k in want if k.split(os.sep)[0] == name.lower() and k not in files]
         if clash:
             raise SystemExit("ssm: the mount %s (%s) has the name of a directory the versions have: %s"
                              % (name, mdir, want[clash[0]][1]))
-        if not os.path.isdir(mdir):
-            raise SystemExit("ssm: the mount %s: %s is not a directory" % (name, mdir))
-        for rel, p in _files(mdir).items():
-            want[os.path.join(name, rel).lower()] = (os.path.join(name, rel), p)
+        for low, (rel, p) in files.items():
+            want[low] = (rel, want[low][1]) if low in want else (rel, p)
     return dict(want.values())
 
 
