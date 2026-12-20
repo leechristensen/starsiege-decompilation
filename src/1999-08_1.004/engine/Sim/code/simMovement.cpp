@@ -39,7 +39,7 @@ SimMovement::SimMovement()
 	collisionMask = -1;
 	collisionRetryCount = DefaultCollisionRetryCount;
 
-	movementFlags = UseFriction | AtRest | AlwaysCalcAVelocity;
+	flags = UseFriction | AtRest | AlwaysCalcAVelocity;
 	forceMask = 0;
 
 	currentDrag = 0.0f;
@@ -161,7 +161,7 @@ void SimMovement::setForceSpeed()
 		itr != forceList.end(); itr++)
 		vec += (*itr).vector;
 	forceSpeed = vec.len();
-	movementFlags.clear(AtRest);
+	flags.clear(AtRest);
 }
 
 
@@ -200,7 +200,7 @@ void SimMovement::applyImpulse(const Vector3F& force)
 	lVelocity.x += force.x * coefficient.invMass;
 	lVelocity.y += force.y * coefficient.invMass;
 	lVelocity.z += force.z * coefficient.invMass;
-	movementFlags.clear(AtRest);
+	flags.clear(AtRest);
 }
 
 void SimMovement::applyImpulse(const Point3F& pos, const Vector3F& force)
@@ -212,7 +212,7 @@ void SimMovement::applyImpulse(const Point3F& pos, const Vector3F& force)
 		"SimMovement::applyImpulse: Cannot apply impulse to mass-free object.");
 
         float posSq = m_dot(pos,pos);
-	if (!movementFlags.test(UseAngulerVelocity) || posSq < 0.1f)
+	if (!flags.test(UseAngulerVelocity) || posSq < 0.1f)
 		applyImpulse(force);
 	else
 	{
@@ -233,7 +233,7 @@ void SimMovement::applyImpulse(const Point3F& pos, const Vector3F& force)
 		aVelocity.x += dw.x * f2;
 		aVelocity.y += dw.y * f2;
 		aVelocity.z += dw.z * f2;
-		movementFlags.clear(AtRest);
+		flags.clear(AtRest);
 		redoRM = true;
 	}
 }
@@ -281,7 +281,7 @@ void SimMovement::collide(const Point3F& point,const Point3F& normal)
 	aVelocity += dw;
 
 	//
-	movementFlags.clear(AtRest);
+	flags.clear(AtRest);
 	redoRM = true;
 }
 
@@ -291,14 +291,14 @@ void SimMovement::collide(const Point3F& point,const Point3F& normal)
 void SimMovement::setAngulerVelocity(const Vector3F& vel)
 {
 	aVelocity = vel;
-	movementFlags.clear(AtRest);
+	flags.clear(AtRest);
 	redoRM = true;
 }	
 
 void SimMovement::setLinearVelocity(const Vector3F& vel)
 {
 	lVelocity = vel;
-	movementFlags.clear(AtRest);
+	flags.clear(AtRest);
 }
 
 void SimMovement::setDisplacementVelocity(Vector3F vel)
@@ -314,7 +314,7 @@ void SimMovement::setDisplacementVelocity(Vector3F vel)
 			lVelocity.x += (vel.x - vel.x * f1);
 			lVelocity.y += (vel.y - vel.y * f1);
 			lVelocity.z += (vel.z - vel.z * f1);
-			movementFlags.clear(AtRest);
+			flags.clear(AtRest);
 		}
 	}
 }
@@ -359,7 +359,7 @@ void SimMovement::updateLinearVelocity()
 	lVelocity.z += lAcceleration.z * timeSlice;
 
 	// Drag
-	if (movementFlags.test(UseDrag) && containerDrag != 0.0f) {
+	if (flags.test(UseDrag) && containerDrag != 0.0f) {
 		float dc = coefficient.drag * containerDrag * timeSlice;
 		lVelocity.x -= lVelocity.x * dc;
 		lVelocity.y -= lVelocity.y * dc;
@@ -367,7 +367,7 @@ void SimMovement::updateLinearVelocity()
 	}
 
 	// Current
-	if (movementFlags.test(UseCurrent) && currentSpeed != 0.0f) {
+	if (flags.test(UseCurrent) && currentSpeed != 0.0f) {
 		float dc = m_dot(lVelocity,currentDirection);
 		dc = (currentSpeed - dc) * coefficient.drag * currentDrag * timeSlice;
 		lVelocity.x += currentDirection.x * dc;
@@ -396,8 +396,8 @@ void SimMovement::updatePosition(const Point3F& lVel,TMat3F* mat)
 void SimMovement::updateRotation(TMat3F* mat)
 {
 	// New anguler position into matrix
-	if (movementFlags.test(UseAngulerVelocity)) {
-		if (redoRM || movementFlags.test(AlwaysCalcAVelocity)) {
+	if (flags.test(UseAngulerVelocity)) {
+		if (redoRM || flags.test(AlwaysCalcAVelocity)) {
 			dRM.set( EulerF(aVelocity.x * timeSlice,aVelocity.y * timeSlice,aVelocity.z * timeSlice) );
 			redoRM=false;
 		}
@@ -480,7 +480,7 @@ bool SimMovement::testPosition(TMat3F mat,MovementInfo* info)
 bool SimMovement::setPosition(TMat3F mat,bool force)
 {
 	contact = false;
-	movementFlags.clear(AtRest);
+	flags.clear(AtRest);
 
 	// If no collisions, then just force the position.
 	if (!collisionMask || force) {
@@ -521,7 +521,7 @@ bool SimMovement::setPosition(TMat3F mat,bool force)
 		}
 	}
 
-	movementFlags.set(AtRest);
+	flags.set(AtRest);
 	lVelocity.set(0.0f,0.0f,0.0f);
 	aVelocity.set(0.0f,0.0f,0.0f);
 	redoRM = true;
@@ -537,7 +537,7 @@ bool SimMovement::setPosition(TMat3F mat,bool force)
 bool SimMovement::stepPosition(TMat3F target,float minDist,float maxDist)
 {
 	contact = false;
-	movementFlags.clear(AtRest);
+	flags.clear(AtRest);
 
 	MovementInfo info;
 	info.target = &target;
@@ -593,7 +593,7 @@ bool SimMovement::stepPosition(TMat3F target,float minDist,float maxDist)
 		}
 	}
 
-	movementFlags.set(AtRest);
+	flags.set(AtRest);
 	setTransform(transform);
 	lVelocity.set(0.0f,0.0f,0.0f);
 	aVelocity.set(0.0f,0.0f,0.0f);
@@ -608,7 +608,7 @@ bool SimMovement::stepPosition(TMat3F target,float minDist,float maxDist)
 bool SimMovement::moveSphere(TMat3F mat,float radius)
 {
 	contact = false;
-	movementFlags.clear(AtRest);
+	flags.clear(AtRest);
 
 	// If no collisions, then just force the position.
 	if (!collisionMask) {
@@ -657,7 +657,7 @@ bool SimMovement::moveSphere(TMat3F mat,float radius)
 		}
 	}
 
-	movementFlags.set(AtRest);
+	flags.set(AtRest);
 	setTransform(transform);
 	lVelocity.set(0.0f,0.0f,0.0f);
 	aVelocity.set(0.0f,0.0f,0.0f);
@@ -672,7 +672,7 @@ bool SimMovement::moveSphere(TMat3F mat,float radius)
 bool SimMovement::movePoint(TMat3F mat)
 {
 	contact = false;
-	movementFlags.clear(AtRest);
+	flags.clear(AtRest);
 
 	// If no collisions, then just force the position.
 	if (!collisionMask) {
@@ -720,7 +720,7 @@ bool SimMovement::movePoint(TMat3F mat)
 		}
 	}
 
-	movementFlags.set(AtRest);
+	flags.set(AtRest);
 	setTransform(transform);
 	lVelocity.set(0.0f,0.0f,0.0f);
 	aVelocity.set(0.0f,0.0f,0.0f);
@@ -740,7 +740,7 @@ void SimMovement::testRestCondition()
 	// current force affecting the object.  If the linear velocity
 	// after contact is less than the current forces applied in
 	// this last timeslice, we are a rest.
-	if (contact && !movementFlags.test(AtRest)) {
+	if (contact && !flags.test(AtRest)) {
 		float vtol = forceSpeed * timeSlice * SimMovementForceRestTolerance;
 		float atol = SimMovementRotationalRestTolerance;
 		if (lVelocity.x > -vtol && lVelocity.x < vtol && 
@@ -753,7 +753,7 @@ void SimMovement::testRestCondition()
 				aAcceleration.x + aAcceleration.y + aAcceleration.z == 0.0f) {
 			//lVelocity.set(0,0,0);
 			//aVelocity.set(0,0,0);
-			movementFlags.set(AtRest);
+			flags.set(AtRest);
 		}
 	}
 }
@@ -806,7 +806,7 @@ bool SimMovement::displaceObjects(const TMat3F& mat)
 		state.object->setPosition(state.transform,true);
 		state.object->lVelocity = state.lVelocity;
 		state.object->collisionMask = state.collisionMask;
-		state.object->movementFlags = state.flags;
+		state.object->flags = state.flags;
 	}
 	return false;
 }
@@ -840,7 +840,7 @@ bool SimMovement::displaceContacts(StateList& stateList,const Vector3F& dVec)
 		state.transform = obj->transform;
 		state.lVelocity = obj->lVelocity;
 		state.collisionMask = obj->collisionMask;
-		state.flags = obj->movementFlags;
+		state.flags = obj->flags;
 
 		//
 		if (!displaceObject(obj,dVec)) {
@@ -904,7 +904,7 @@ bool SimMovement::displaceCollisions(StateList& stateList,const Vector3F& dVec)
 			state.transform = obj->transform;
 			state.lVelocity = obj->lVelocity;
 			state.collisionMask = obj->collisionMask;
-			state.flags = obj->movementFlags;
+			state.flags = obj->flags;
 
 			// Have the object displace any moveable objects it's
 			// intersecting.
@@ -945,7 +945,7 @@ bool SimMovement::displaceObject(SimMovement* obj,const Vector3F& dVec)
 	Vector3F oVec = dVec;
 	int originalMask = obj->collisionMask;
 	int originalType = obj->type;
-	obj->movementFlags.clear(UseFriction | UseElasticity);
+	obj->flags.clear(UseFriction | UseElasticity);
 	// Restrict collision to Terrain and Interior
 	obj->collisionMask &= SimTerrainObjectType | SimInteriorObjectType;
 
@@ -1118,7 +1118,7 @@ void SimMovement::buildContainerBox(const TMat3F& mat,Box3F* box)
 {
 	// Transform our local bounding box into a bounding box
 	// axis aligned in world space.
-   if (movementFlags.test(RotateBoundingBox))
+   if (flags.test(RotateBoundingBox))
       m_mul(boundingBox, mat, box);
    else {
       // if an object's bound box is defined by a radius then it doesn't
@@ -1314,7 +1314,7 @@ void SimMovement::findFirstPoint(SimCollisionInfoList& cList,Point3F* cpoint)
 bool SimMovement::processCollision(MovementInfo* info)
 {
 	bool hit = false;
-	BitSet32 tflags = movementFlags;
+	BitSet32 tflags = flags;
 	if (info->retryCount)
 		tflags.clear(UseFriction | TrackContacts);
 
