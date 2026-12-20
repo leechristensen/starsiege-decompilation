@@ -24,7 +24,10 @@ version (`game/code/turret.cpp`); `ssm` refuses a copy the build does not compil
 byte for byte as well: a change to a file it reads must leave `bin/ssm --build 1002 scan --check` at 0 open, +0, -0.
 `--build 1000` is 1.000 (`src/1999-02_1.000`, parent 1.002; `rounds/build-1000.md`), byte for byte: a change to a
 file it reads (every 1.002 file it has no copy of) must leave `bin/ssm --build 1000 scan --check` at 0 open, +0, -0,
-and RemapArt's version now hangs off it. The studio's tools' own files are in no version: `src/tools/<tool>/`, which every build
+and RemapArt's version now hangs off it. `--build demo` is the demo (`src/1999-03_demo`, parent 1.000;
+`rounds/build-demo.md`), byte for byte: a change to a file it reads (every 1.000 file it has no copy of, and the
+`darkstar/` assembler modules but `b_blit.asm` and `p_rastdc.asm`) must leave `bin/ssm --build demo scan --check` at
+0 open, +0, -0. The studio's tools' own files are in no version: `src/tools/<tool>/`, which every build
 sees as `tools/` (README.md, "Versions"). A third build, `--build mstrsvr`, is another program: the studio's master server,
 `src/tools/MasterServer` (README.md, "The master server"). Three more, `--build extract`, `vtlist` and `vt`,
 are the volume tools, `src/tools/Vt` with the engine's Core, gfxio, Ts3 and Ml code, compiled and linked by

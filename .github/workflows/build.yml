@@ -16,7 +16,7 @@
 # map and linker log.
 #
 # One job per build with a single variant whose compiler is Borland C++ 5.02 as well (README.md,
-# "Status"): 1.000 and 1.002 (Dynamix's alone), the master server, RemapArt and RemapSkins. Each is
+# "Status"): 1.000, the demo and 1.002 (Dynamix's alone), the master server, RemapArt and RemapSkins. Each is
 # checked byte for byte against its original and published as an artifact with its map and linker log.
 # The builds of Borland C++ 5.3, Visual C++ 6.0 and MASM 6.11d (the other tools) are not built here:
 # those compilers are not redistributable and CI has no source for them (README.md, "Other compilers").
@@ -205,6 +205,10 @@ jobs:
             output: xrBStarsiege.exe
             original: reference/exe/Starsiege_1000_dynamix.exe
             sha256: 42569d3408848481f994cf7684135d18a286a33554845d574e326711b8a8a298
+          - build: demo
+            output: xrBStarsiege.exe
+            original: reference/exe/Starsiege_demo_dynamix.exe
+            sha256: 13fe836be06238ff926d67c58a14892d7e4b35c220222c810083fe4b189ca9d1
           - build: "1002"
             output: xrBStarsiege.exe
             original: reference/exe/Starsiege_1002_dynamix.exe

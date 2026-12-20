@@ -9,6 +9,7 @@
 #     docker build --output out --build-arg VERSION=1004 --build-arg VARIANT=dynamix .   # Dynamix's own 1.004
 #     docker build --output out --build-arg VERSION=1002 .       # Dynamix's 1.002 (its only variant)
 #     docker build --output out --build-arg VERSION=1000 .       # Dynamix's 1.000, the retail release
+#     docker build --output out --build-arg VERSION=demo .       # Dynamix's demo (V 001.000r)
 #     docker build --output out --build-arg VERSION=mstrsvr .    # the master server (no variants)
 #     docker build --output out --build-arg VERSION=remapart .   # RemapArt (and remapskins: RemapSkins)
 #
@@ -102,7 +103,7 @@ CMD ["bash"]
 FROM tools AS build
 ARG VARIANT=ssp
 # the release: 1003 (ssm.json's own build) or a key of its `builds` built by Borland C++ 5.02 (1004, 1002,
-# 1000; mstrsvr, the master server; remapart, remapskins)
+# 1000, demo; mstrsvr, the master server; remapart, remapskins)
 ARG VERSION=1003
 COPY . .
 # The scratch (wine prefixes, objects) stays in RAM and out of the layer. The scan is checked
@@ -118,7 +119,7 @@ case "$VERSION" in
   1003|1004)
     bin/ssm image /out/xrBStarsiege.exe
     python3 reference/exe/verify.py --version "$VERSION" --target "$VARIANT" /out/xrBStarsiege.exe ;;
-  1000|1002)          # Dynamix's alone, whichever VARIANT
+  1000|1002|demo)     # Dynamix's alone, whichever VARIANT
     bin/ssm image /out/xrBStarsiege.exe
     cmp /out/xrBStarsiege.exe "reference/exe/Starsiege_${VERSION}_dynamix.exe" ;;
   mstrsvr)

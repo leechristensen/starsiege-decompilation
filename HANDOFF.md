@@ -55,6 +55,10 @@ for byte; the fetched `rb*.lib` (`scripts/fetch_libs.py`, gone) and the three `r
 fell where a library member's row stood beside our source's at one address; no address was lost and every image
 is still its original.
 
+**2026-12-19: the Starsiege demo is its original too** (`bin/ssm --build demo scan`: 14753 MATCH, 0 open; `link`,
+`image`: `file: identical (3444736 bytes, sha256 13fe836b...a9d1)`; README.md, "The demo build"). It is the version
+`src/1999-03_demo`, 28 files over 1.000, Dynamix's variant alone; "2026-12-19 (later): the demo" below.
+
 **2026-12-15: the master server, `mstrsvr.exe`, is its original too** (`bin/ssm --build mstrsvr scan`: 53 MATCH, 0
 open; `link`, `image`: `file: identical (17920 bytes, sha256 d356d75c...8a6f)`; README.md, "The master server"). Its
 sources are the studio's later ones taken back to the binary's revision (`reference/mstrsvr/README.md`); the tool
@@ -3790,6 +3794,43 @@ Proven: every module the links take is assembled from source to the member's byt
 image is its original byte for byte without the libraries. Likely: the studio assembled these same texts with
 these flags (the members' THEADR and dependency records name `code\x.asm` and `inc\..`, `C:\Phoenix\Inc\..`, as
 BORLAND.MAK's rule would). Unknown: whether its debug builds passed `-DDEBUG` (no source tests it).
+
+### 2026-12-19 (later): the demo
+
+    bin/ssm --build demo scan --check      # functions: 14753 MATCH  0 REF  0 DIFF  0 LOST  0 EXTRA  (0 open)
+    bin/ssm --build demo link              # 556 objects, ilink32 exit 0, 0 unresolved, 0 duplicates, the staged order held
+    bin/ssm --build demo image             # file: identical (3444736 bytes, sha256 13fe836be06238ff926d67c58a14892d7e4b35c220222c810083fe4b189ca9d1)
+
+The Starsiege demo (`V 001.000r`, Mar 26 1999, Dynamix's `reference/exe/Starsiege_demo_dynamix.exe`) as the
+version `src/1999-03_demo` over 1.000: 28 whole files, no `removed`, `-DSTARSIEGE_DYNAMIX` for `glLoader.cpp` (the
+build's `file_flags`, as 1.000's and 1.002's). Against 1.000 with no
+file of its own it left 140 open, against 1.002 98; the demo is 1.000's game, network and memory code with 1.002's
+graphics drivers, and 1.000 as the parent takes 28 files where 1.002 would take about 43 (`rounds/build-demo.md`,
+"Why 1.000 is the parent", "What the demo changes"). Twelve of the 28 are 1.002's (or 1.003's, which 1.002 reads)
+text unchanged; three are 1.002's with 1.000's `setResolution`, `GL_POLYGON` and cache sizes; the rest the demo's
+own: no tutorial, multiplayer or chat, the campaign held to `ha0` and `ha1`, the HUD's Dynamix logo (tags 160027,
+160028 added to the base's `ssTags.h`: macros, no bytes), `regOk` as `DEMO 1.00`, no `dataDump`, the recording
+timeouts, the 8-bit warning turning OpenGL off, `stricmp` in `findPlanetByName`, the build stamp. The link order is
+1.000's, derived (`--derive-order`: 16 hand lines kept, three places where 1.000's order broke). The image was
+identical at the first link after the scan reached 0 open (714 of 714 modules at their address).
+
+Three stand-ins (README.md, "What stands in"): a dead `Int32 lines = 1;` in `HercPlugin::consoleCallback` (one
+allocator entry more, `alloc --rewrite pad@30`; no weight-only rewrite gives it), a declaring block for the
+options' chat tab (an arm that only jumps out), and `short` on two backward jumps of exactly -128 bytes in
+`b_blit.asm` and `p_rastdc.asm`, which Turbo Assembler 5.2 (ours and C++Builder 3's, every `/m`) makes near and the
+demo's assembler made short. For the last, `ssm/versions.py` now lets a version's copy of a mounted file replace
+the mount's (`src/1999-03_demo/darkstar/Dgfx/code/`; a file the mount lacks is still refused, both in
+`scripts/test_versions.py`), and `ssm versions` compares such a copy with the mount's file
+(`reference/versions/1999-02_1.000..1999-03_demo.diff`). No `//@demo` markers: the default build's marker pattern
+would read them; the search places every function. CI builds it in the `other` job's matrix (artifact `demo`), and
+the container with `--build-arg VERSION=demo`.
+
+Gates, after: 1.003 15099 (both configs), 1.004 15296, 1.002 14775, 1.000 14747, remapart 837, all 0 open, +0,
+-0; 1.000 and 1.002 linked identical; `test_versions.py`, `test_link.py` pass.
+
+Proven: the demo byte for byte from these sources; every other build unchanged. Likely: the demo is a branch of
+1.000 that took 1.002's drivers in March. Unknown: the two C++ stand-ins' text, the demo's assembler, and whether
+the demo's drivers differ from 1.002's anywhere the bytes do not see.
 
 ## What MATCH did not cover, found by the above
 

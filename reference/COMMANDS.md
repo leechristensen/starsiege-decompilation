@@ -242,6 +242,7 @@ The full listing, every option, moved here from `README.md` (which keeps the eve
                                                   # its own state (builds/1004/), link order, scratch, `//@1004 0xVA` markers;
                                                   # `--build 1002`: 1.002 (src/1999-04_1.002), byte for byte;
                                                   # `--build 1000`: 1.000 (src/1999-02_1.000), byte for byte;
+                                                  # `--build demo`: the demo (src/1999-03_demo), byte for byte;
                                                   # `--build mstrsvr`: the master server, another program;
                                                   # `--build extract`, `vtlist`, `vt`: the volume tools (Borland C++ 5.3);
                                                   # `remapart`, `remapskins`, `infinitespawn`, `babuild`: four more of the studio's tools;

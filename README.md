@@ -25,6 +25,7 @@ each of them is built byte for byte (`file: identical`) from `src/`:
 | Starsiege 1.004, Dynamix | `reference/exe/Starsiege_1004_dynamix.exe` | `--build 1004`, `dynamix` config | 15,296 | Borland C++ 5.02 | yes |
 | Starsiege 1.002, Dynamix | `reference/exe/Starsiege_1002_dynamix.exe` | `--build 1002` | 14,775 | Borland C++ 5.02 | yes |
 | Starsiege 1.000, Dynamix (retail) | `reference/exe/Starsiege_1000_dynamix.exe` | `--build 1000` | 14,747 | Borland C++ 5.02 | yes |
+| the Starsiege demo, Dynamix | `reference/exe/Starsiege_demo_dynamix.exe` | `--build demo` | 14,753 | Borland C++ 5.02 | yes |
 | the master server | `reference/mstrsvr/mstrsvr.exe` | `--build mstrsvr` | 53 | Borland C++ 5.02 | yes |
 | RemapArt | `reference/tools/RemapArt.exe` | `--build remapart` | 837 | Borland C++ 5.02 | yes |
 | RemapSkins | `reference/tools/RemapSkins.exe` | `--build remapskins` | 473 | Borland C++ 5.02 | yes |
@@ -48,7 +49,7 @@ With Docker, one command builds the game and checks it is the original:
 
 `out/xrBStarsiege.exe` is the result. The build fails if it differs from the original by one byte.
 `--build-arg VERSION=1004` builds 1.004 instead, `--build-arg VARIANT=dynamix` Dynamix's own release;
-`VERSION=1002`, `1000`, `mstrsvr`, `remapart` or `remapskins` the others the container can build.
+`VERSION=1002`, `1000`, `demo`, `mstrsvr`, `remapart` or `remapskins` the others the container can build.
 
 Without Docker, on Debian 12:
 
@@ -85,7 +86,7 @@ Two ways: a container that has everything, or the same steps by hand on Linux.
 
 `--build-arg VARIANT=dynamix` (or `ssm-config dynamix`) targets Dynamix's own release instead
 (`reference/exe/README.md`), `--build-arg VERSION=1004` (inside: `bin/ssm --build 1004 ...`) 1.004, and
-`VERSION=1002`, `1000`, `mstrsvr`, `remapart` or `remapskins` those builds. The container has Borland C++
+`VERSION=1002`, `1000`, `demo`, `mstrsvr`, `remapart` or `remapskins` those builds. The container has Borland C++
 5.02 only: the builds of other compilers are not in it ("Other compilers").
 
 **By hand** (Debian 12, as the container; other distributions: the same packages by their names):
@@ -117,7 +118,7 @@ Two ways: a container that has everything, or the same steps by hand on Linux.
        export SSM_CONFIG=$PWD/ssm.ssp.json
 
    `dynamix` instead of `ssp` targets Dynamix's own releases; either config serves 1.003 and, with
-   `--build 1004`, 1.004, and every other build in "Status" (1.000 and 1.002 are Dynamix's alone, and
+   `--build 1004`, 1.004, and every other build in "Status" (1.000, the demo and 1.002 are Dynamix's alone, and
    the tools have no variants: their entries keep their own originals and flags, so either config builds
    them the same). `tasm` defaults to `TASM` beside `bc`, which is where tribes-build-image has it. Or
    edit `ssm.json` itself: `bc` and `wine_template` (`exe` already names the target in `reference/exe/`;
@@ -276,6 +277,30 @@ files' changes (`rounds/build-1000.md`, "Where the text came from"). A change to
 too, and must leave this build as it is.
 Like 1.002 it has Dynamix's variant alone, `glLoader.cpp`'s define in its own entry.
 
+## The demo build
+
+The tree builds the Starsiege demo (`V 001.000r`, compiled Mar 26 1999, linked Apr 7) byte for byte as well:
+Dynamix's own `reference/exe/Starsiege_demo_dynamix.exe` (sha256 `13fe836b...a9d1`, 3,444,736 bytes). Every
+command takes `--build demo` first; the build compiles the version `1999-03_demo`, whose parent is `1999-02_1.000`:
+28 whole files whose demo text differs, and no `removed` ("Versions", `rounds/build-demo.md`). Its state is
+`builds/demo/state/`, its link order `builds/demo/link.order`:
+
+    bin/ssm --build demo scan --check      # functions: 14753 MATCH  0 REF  0 DIFF  0 LOST  0 EXTRA  (0 open)
+    bin/ssm --build demo link
+    bin/ssm --build demo image             # file: identical (3444736 bytes, sha256 13fe836be06238ff926d67c58a14892d7e4b35c220222c810083fe4b189ca9d1)
+
+The demo is 1.000's game, network and memory code with most of 1.002's graphics drivers (the OpenGL and Glide
+texture caches, `gfxPlugin`, the shadows), and its own changes: no tutorial, multiplayer or IRC chat (the main
+menu greys those buttons and rebuilds its tab list, the options' chat tab selects nothing, the CD checks are
+gone), the campaign held to the human campaign's first two missions (`ha0`, `ha1`), a Dynamix logo in the HUD's
+corner (`IDBMP_DYNA_LOW`, `IDBMP_DYNA_HIGH`), `regOk` setting `$Version` to `DEMO 1.00` with no registry check, no
+`dataDump` console command, the recording timeouts of the attract mode (60 s) and the player (32 s), and the 8-bit
+warning turning OpenGL off. Two of its assembler modules (`b_blit.asm`, `p_rastdc.asm`) have a backward jump of
+exactly -128 bytes short where Turbo Assembler 5.2 makes it near: the demo's copies of those two `darkstar/` files
+say `short` (a version's copy of a mounted file replaces the mount's, "Versions"). A change to a 1.000 file is a
+change to the demo too, and must leave this build as it is. Like 1.000 it has Dynamix's variant alone,
+`glLoader.cpp`'s define in its own entry.
+
 ## Versions
 
 `src/` holds one directory per version of the sources, named `yyyy-mm_version`: the compile date inside the
@@ -289,6 +314,7 @@ its own directory:
     src/1999-04_1.002/version.json      {"parent": "1999-06_1.003", "removed": ["game/code/FearMissionEditor.cpp", ..]}
     src/1999-02_1.000/version.json      {"parent": "1999-04_1.002", "removed": []}
     src/1999-02_remapart/version.json   {"parent": "1999-02_1.000", "removed": []}
+    src/1999-03_demo/version.json       {"parent": "1999-02_1.000", "removed": []}
     src/darkstar/version.json           {"parent": null, "removed": []}
     src/1999-02_matilda2/version.json   {"parent": "darkstar", "removed": []}
 
@@ -300,7 +326,7 @@ own, a second base: the engine's Tribes branch, which the zed tools and matilda2
 with `<tribes>`'s directory names (`Core/`, `Dgfx/`, `Interior/`, `Ml/`, `Ts3/`, `console/` at its top, no
 `engine/`) and changed only where the bytes say so (`src/darkstar/README.md` lists each file and why). A build
 names its version (`ssm.json`'s `"version"`, and a build's own): the default build (1.003) and the other tool builds
-`1999-06_1.003`, `--build 1004` `1999-08_1.004`, `--build 1002` `1999-04_1.002`, `--build 1000` `1999-02_1.000`, `--build remapart` `1999-02_remapart`, `zedshape`, `zedbuild`,
+`1999-06_1.003`, `--build 1004` `1999-08_1.004`, `--build 1002` `1999-04_1.002`, `--build 1000` `1999-02_1.000`, `--build demo` `1999-03_demo`, `--build remapart` `1999-02_remapart`, `zedshape`, `zedbuild`,
 `zedlight`, `zed` and `mpmerger` `darkstar` (their modules `Core/code/base`, `Interior/code/itrportal`, ..), and
 `matilda2` `1999-02_matilda2`, a child of `darkstar` of one header (its `.bss` order; "matilda2").
 `ssm` finds a file in the build's version first, then its parent's, and so on (`ssm/versions.py`). No source
@@ -341,7 +367,10 @@ compiles the mount's C++ sources. A module of the mount assembles in its library
 `inc` and the mount's other `inc` directories as its include path, as the studio's `inc;C:\Phoenix\Inc` did. Each
 object is the library member it replaces byte for byte in its code, data, fixups and unwritten bytes (the members
 of TribesRebirth's `darkstar-libs-v1` release and the copies the project was measured with alike; `types.asm`,
-`m_trig.asm` and `mipBlit.asm`, which the game links as objects, included).
+`m_trig.asm` and `mipBlit.asm`, which the game links as objects, included). A version may hold its own copy of
+a mounted file under the mount's name (`src/1999-03_demo/darkstar/Dgfx/code/b_blit.asm`): it replaces the mount's
+file in that version's view and its children's; a file under a mount's name that the mount does not have is
+refused. `ssm versions` compares such a copy with the mount's file.
 
 Name a file by its real path (`src/1999-06_1.003/game/code/PlayerManager.cpp`), by its path under the version
 (`game/code/PlayerManager.cpp`: the build's own copy), or by the old `src/game/code/PlayerManager.cpp`; a real
@@ -362,7 +391,7 @@ out unless `--all` is given: blank lines (so a pad, the blank lines that keep an
 the lines it stands for show as what they are; hunks carry the files' own line numbers) and the address-marker
 lines (`//@ 0xVA`, `//@1004 0xVA`, `//@WRITTEN 0xVA ..`; a file differing in them alone is not listed). `-w`
 leaves out whitespace inside a line; `-U N` sets the context. `reference/versions/` holds the diff of every
-dated version against its parent, older first (`1999-02_remapart..1999-02_1.000.diff`, `1999-02_1.000..1999-04_1.002.diff`,
+dated version against its parent, older first (`1999-02_remapart..1999-02_1.000.diff`, `1999-02_1.000..1999-03_demo.diff`, `1999-02_1.000..1999-04_1.002.diff`,
 `1999-04_1.002..1999-06_1.003.diff`, `1999-06_1.003..1999-08_1.004.diff`), written by `bin/ssm versions --write reference/versions`;
 `scripts/test_versions.py` fails while one is stale. A version's own files are also plain directories:
 
@@ -825,6 +854,9 @@ alone and written in the studio's style.
 | 1002 | `SimGui::ScrollCtrl::read` (`game/code/`, 1.002's copy) | `BYTE temp; sio.read( (bool *) &temp );` for the fifth flag, which 1.002's class has no member for | a stack home for the flag whose store is kept (a `bool` local's is dropped) | the form: `UInt8`, a one-element array, a one-member struct or `volatile` also keep it; the name | `rounds/build-1002.md`, "The last two" |
 | 1002 | `SimGui::HudMtrWeapDisplay::onPreRender` | `baseline` and `headerGap` declared and never read | the optimizer's 32-slot list: without them `m_extraCount` is read from memory again | the names, taken from `onRender`'s | `rounds/build-1002.md`, "The last two" |
 | 1000 | `engine/common/Sim/Code/simVolumetric.cpp` (1.000's copy) | three explicit instantiations, `template class Vector<Box2F>;`, `Vector<SimCanvas*>`, `Vector<Point3F>`, before the drawing code | the same `home()` gap as 1.002's and 1.003's (simVolumetric's five frames); they give 1.000's, as ten stand-in members more in `bitstream.h` would | the form and the place: what 1.000's text had there is not known | `rounds/build-1000.md`, "What the 1.000 bytes showed" |
+| demo | `game/code/ssHercPlugin.cpp` (the demo's copy), `HercPlugin::consoleCallback` | `Int32 lines = 1;` at the top, never read | one register candidate more than the text without `dataDump` (`alloc --rewrite pad@30` gives the original; a dead definition emits no code and pushes one temporary below the cut of 31); no weight-only rewrite gives it (`alloc --source`) | which local: any dead int, pointer or bool there gives it; the name is `dataDump`'s line counter | `rounds/build-demo.md`, "The two stand-ins in C++" |
+| demo | `game/code/dlgOptions.cpp` (the demo's copy), `OptionsDelegate::onMessage` | `case IDOPT_TAB_CHAT: { DWORD panel = IDOPT_PNL_CHAT; } break;` | the original has an arm of its own for the chat tab that does nothing but jump out (its jump table keeps the case); an empty `case X: break;` shares the break and leaves no arm | the form: a declaring block that emits nothing is the one found; the studio's text (likely the panel's call taken out) is not known | `rounds/build-demo.md`, "The two stand-ins in C++" |
+| demo | `darkstar/Dgfx/code/b_blit.asm`, `p_rastdc.asm` (the demo's copies of the mount's) | `jnz short @@byte_loop`, `jl short @@setupLoopStart` | each is a backward jump of exactly -128 bytes, short (2 bytes) in the demo and near (6) from Turbo Assembler 5.2 as the source is, under every `/m` setting and from C++Builder 3's TASM32 as well | not text: the demo's assembler (an older TASM, by the encoding) chose short by itself; `short` stands for that | `rounds/build-demo.md`, "The assembler" |
 | 1002, 1003 | `Core/inc/bitstream.h` (1.002's copy one member, 1.003's two) | stand-in members (`hasError` and another) that shift a type record's gap | `home()` aligns a class home under 4 bytes by a byte of the type record, a compiler-state value moved by any earlier declaration: 0x30 in 1.002, 0x70 in 1.003 for simVolumetric's five frames | which members the studio had; no source form gives the gap | `rounds/build-1002.md`; HANDOFF.md, "1.002's last two" |
 | zedbuild, zedlight | `stamp:` line, "compiler operands" | a `push imm32` bcc32 5.3 never sets (its process's heap address) in `_vector_new_ldtc_` calls | the shape is found in our objects and paired at the original's address; the runtime reads the value only in a handler that does not run | not source: the stamp writes the original's value (2 operands in zedBuild, 6 in zedLight); the judge compares them as wild | `reference/LINK.md`, "Compiler operands"; "zedShape, zedBuild and zedLight" |
 | zed | `src/tools/Zed/earlier/THREDView.cpp`, `link.history` in `ssm.json` | the text of `THREDView.cpp` at the last full link, 41 seconds before the last: `DrawSolid` calling `addPoints( 1, &in_point )`, not the inline `addPoint` | the `.textbss` reserve fixes the full link's sum (0x277..0x476 bytes fewer discarded copies); `THRED.cpp`'s `__TIME__` says it was compiled again, and it cannot account for the sum alone | the file and the change: no evidence beyond the sum and the room; chosen as the one change of its shape (one function of one file not yet calling one inline) that fits, of every such pair in Zed's 57 objects; the wording (any `DrawSolid` of 795..807 bytes without `addPoint`) | `src/tools/Zed/earlier/README.md`; `reference/MSLINK.md` section 7 |
@@ -843,7 +875,7 @@ alone and written in the studio's style.
     bin/ssm stop                       # stop the background wineservers
     bin/ssm versions [A B [PATH..]]    # the sources' versions, and what one changed from another
     bin/ssm --build 1004 CMD ...       # any command against the 1.004 build
-    bin/ssm --build NAME CMD ...       # any command against another build: 1002, 1000, mstrsvr, remapart,
+    bin/ssm --build NAME CMD ...       # any command against another build: 1002, 1000, demo, mstrsvr, remapart,
                                        # remapskins, extract, vtlist, vt, infinitespawn, babuild, zedshape,
                                        # zedbuild, zedlight, launch, textable, mpmerger, vmerge, picanew,
                                        # matilda2, zed (ssm.json's `builds`)
@@ -1032,7 +1064,7 @@ the next (`reference/BCC32-ALLOCATOR.md`, "The `after` key"). Workers do not add
       vdiff.py       `ssm versions`: the versions as a tree, and a diff of two merged trees (pads and markers left out)
     Dockerfile, .github/workflows/build.yml   the container and CI ("Setup")
     ssm.json       paths, the mounts (`mounts`: src/tools as the view's tools/), include order, compiler flags, libraries, the files compiled after a predecessor (`after`),
-                   the builds (`builds`: 1004, 1002, 1000, mstrsvr, extract, vtlist, vt, remapart, infinitespawn, babuild,
+                   the builds (`builds`: 1004, 1002, 1000, demo, mstrsvr, extract, vtlist, vt, remapart, infinitespawn, babuild,
                    zedshape, zedbuild, zedlight, launch, matilda2, zed), a build's link (`link`), its
                    compiler tree (`compiler`: `bcb3`) and its sources (`"sources": "order"`: its link order's)
     link.order     the original's module order for `ssm link` (`ssm link --derive-order` rewrites it from state/)
@@ -1040,7 +1072,8 @@ the next (`reference/BCC32-ALLOCATOR.md`, "The `after` key"). Workers do not add
     src/           the reimplementation, one directory per version ("Versions"): 1999-08_1.004/ (the base:
                    engine/, game/), 1999-06_1.003/ (the files 1.003 differs in), 1999-04_1.002/ (the files
                    1.002 differs in from 1.003), 1999-02_1.000/ (the files
-                   1.000 differs in from 1.002), 1999-02_remapart/ (RemapArt's
+                   1.000 differs in from 1.002), 1999-03_demo/ (the files the demo
+                   differs in from 1.000), 1999-02_remapart/ (RemapArt's
                    older engine), darkstar/ (the engine's Tribes branch, a base of its own: the zed tools',
                    mpMerger's and matilda2's, and every build's assembler sources, mounted as darkstar/
                    in the others' views; its README.md lists what differs from <tribes>'s), each with its
